@@ -3,13 +3,13 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientHarness, nextRefetchInterval } from "@/test-helpers/react";
 
 import {
   useVaxpipeRuns,
-  vaxpipeRunsKey,
   vaxpipeRunsPollMs,
   vaxpipeRunsRefetchInterval,
   vaxpipeRunsRefetchOnFocus,

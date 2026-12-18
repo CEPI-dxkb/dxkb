@@ -330,17 +330,18 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
-  it("handleEditTypeConfirm calls repository.updateObjectType", async () => {
+  it("handleEditTypeConfirm calls repository.updateObjectType, then names the type and closes", async () => {
     const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt", type: "contigs" });
     mockActiveDialog.value = { type: "editType", item };
     const repo = new InMemoryWorkspaceRepository();
+    const options = defaultOptions();
 
     const { result } = renderHook(
-      () => useWorkspaceDialogHandlers(defaultOptions()),
+      () => useWorkspaceDialogHandlers(options),
       { wrapper: makeWrapper(repo) },
     );
-    await act(async () => {
-      await result.current.handleEditTypeConfirm("csv");
+    act(() => {
+      result.current.handleEditTypeConfirm("csv");
     });
 
     await waitFor(() => {
@@ -351,6 +352,36 @@ describe("useWorkspaceDialogHandlers", () => {
         newType: "csv",
       });
     });
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Object type updated", {
+        description: "data.txt is now CSV table.",
+      });
+    });
+    expect(options.clearSelection).toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE" });
+  });
+
+  it("handleEditTypeConfirm says why the type did not change", async () => {
+    const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt", type: "contigs" });
+    mockActiveDialog.value = { type: "editType", item };
+    const repo = new InMemoryWorkspaceRepository({
+      errors: { updateObjectType: new Error("Object is locked by another job") },
+    });
+
+    const { result } = renderHook(
+      () => useWorkspaceDialogHandlers(defaultOptions()),
+      { wrapper: makeWrapper(repo) },
+    );
+    act(() => {
+      result.current.handleEditTypeConfirm("csv");
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Failed to update object type", {
+        description: "Object is locked by another job",
+      });
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("copy onError with overwrite error code -32603 shows 'Can not overwrite'", async () => {
@@ -485,6 +516,104 @@ describe("useWorkspaceDialogHandlers", () => {
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith("Permission denied");
+    });
+  });
+
+  describe("a workspace failure the proxy labels as a bare HTTP 500", () => {
+    const proxyFailure = (method: string) =>
+      new WorkspaceApiError("BV-BRC API error: 500 Internal Server Error", method, {
+        message: "_ERROR_Object not found_ERROR_",
+      });
+
+    it("shows the workspace's own reason when a delete fails", async () => {
+      const item = makeItem({ name: "gone.txt", path: "/testuser/home/gone.txt" });
+      mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { delete: proxyFailure("Workspace.delete") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleConfirmDelete();
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Object not found");
+      });
+    });
+
+    it("shows the workspace's own reason as the title when a move fails", async () => {
+      const item = makeItem({ name: "moved.txt", path: "/testuser/home/moved.txt" });
+      mockActiveDialog.value = { type: "copy", items: [item], mode: "move" };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { copy: proxyFailure("Workspace.copy") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleCopyConfirm("/testuser/home/dest");
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "Object not found",
+          expect.objectContaining({
+            description: JSON.stringify(
+              { message: "_ERROR_Object not found_ERROR_" },
+              null,
+              2,
+            ),
+          }),
+        );
+      });
+    });
+
+    it("shows the workspace's own reason when an object type update fails", async () => {
+      const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt" });
+      mockActiveDialog.value = { type: "editType", item };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { updateObjectType: proxyFailure("Workspace.update_metadata") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      act(() => {
+        result.current.handleEditTypeConfirm("csv");
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Failed to update object type", {
+          description: "Object not found",
+        });
+      });
+    });
+
+    it("condenses a very long delete failure instead of toasting all of it", async () => {
+      const item = makeItem({ name: "big.txt", path: "/testuser/home/big.txt" });
+      mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { delete: new Error("x".repeat(500)) },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleConfirmDelete();
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(`${"x".repeat(300)}…`);
+      });
     });
   });
 

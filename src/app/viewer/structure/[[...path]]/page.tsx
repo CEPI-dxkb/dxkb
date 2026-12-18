@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { readRouteParamSegments } from "@/lib/views/route-params";
+import { viewerFileTitle } from "@/components/viewer/viewer-title";
 import { StructureViewer } from "./structure-viewer";
 
 interface StructurePageProps {
@@ -11,14 +11,8 @@ interface StructurePageProps {
 export async function generateMetadata({
   params,
 }: StructurePageProps): Promise<Metadata> {
-  // `generateMetadata` gets the param already decoded (`route-params.ts`).
-  const segments = readRouteParamSegments(
-    (await params).path ?? [],
-    "metadata",
-  );
-  const fileName = segments.filter(Boolean).at(-1);
   return {
-    title: fileName ? `${fileName} | Structure Viewer` : "Structure Viewer",
+    title: viewerFileTitle((await params).path, "Structure Viewer"),
   };
 }
 

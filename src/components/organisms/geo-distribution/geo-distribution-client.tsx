@@ -8,6 +8,7 @@ import * as topojson from "topojson-client";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { OrganismGeoDistribution } from "@/lib/services/organisms/types";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 import {
   expandGeoDistribution,
@@ -140,19 +141,16 @@ export function GeoDistributionClient({
   const countyTopo = countiesQuery.data ?? null;
   const worldTopo = worldQuery.data ?? null;
   const stateTopoError = statesQuery.error
-    ? statesQuery.error instanceof Error
-      ? statesQuery.error.message
-      : String(statesQuery.error)
+    ? formatUserFacingErrorMessage(statesQuery.error, String(statesQuery.error))
     : null;
   const countyTopoError = countiesQuery.error
-    ? countiesQuery.error instanceof Error
-      ? countiesQuery.error.message
-      : String(countiesQuery.error)
+    ? formatUserFacingErrorMessage(
+        countiesQuery.error,
+        String(countiesQuery.error),
+      )
     : null;
   const worldTopoError = worldQuery.error
-    ? worldQuery.error instanceof Error
-      ? worldQuery.error.message
-      : String(worldQuery.error)
+    ? formatUserFacingErrorMessage(worldQuery.error, String(worldQuery.error))
     : null;
 
   const stateOptions: { fips: string; name: string }[] = [];

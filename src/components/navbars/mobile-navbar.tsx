@@ -1,11 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 import { NavbarThemeSwitcher } from "@/components/navbars/theme-switcher-navbar";
+import {
+  CopilotLauncher,
+  JobStatusPill,
+  UserAvatarDropdown,
+} from "@/components/navbars/navbar-widgets";
 import { Command as CommandIcon, Menu, Search, ChevronUp } from "lucide-react";
 
 import { workspaceUsername } from "@/lib/services/workspace/path-utils";
@@ -14,6 +19,7 @@ import { openCommandPalette } from "@/components/search/command-palette-events";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/lib/auth/provider";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import Logo from "@/components/ui/logo";
 import { SuBanner } from "@/components/auth/su-banner";
 import { SessionUnverifiedBanner } from "@/components/auth/session-unverified-banner";
@@ -28,35 +34,6 @@ const MobileNavSheet = dynamic(
   { ssr: false },
 );
 
-// Signed-in navbar widgets load only for authenticated sessions.
-const JobStatusPill = dynamic(
-  () =>
-    import("@/components/jobs/job-status-pill").then(
-      (module) => module.JobStatusPill,
-    ),
-  { ssr: false },
-);
-
-const CopilotLauncher = dynamic(
-  () =>
-    import("@/components/copilot/copilot-launcher").then(
-      (module) => module.CopilotLauncher,
-    ),
-  { ssr: false },
-);
-
-function AvatarPlaceholder() {
-  return <div className="size-9 shrink-0" aria-hidden="true" />;
-}
-
-const UserAvatarDropdown = dynamic(
-  () =>
-    import("@/components/navbars/user-avatar-dropdown").then(
-      (module) => module.UserAvatarDropdown,
-    ),
-  { ssr: false, loading: AvatarPlaceholder },
-);
-
 const useMobileNavbar = () => {
   const { isAuthenticated, user } = useAuth();
   const wsUsername = workspaceUsername(user);
@@ -65,20 +42,8 @@ const useMobileNavbar = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [sheetMounted, setSheetMounted] = useState(false);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const isMobileViewport = useMediaQuery("(max-width: 63.999rem)");
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 63.999rem)");
-    const updateViewport = () => {
-      setIsMobileViewport(mediaQuery.matches);
-    };
-    updateViewport();
-    mediaQuery.addEventListener("change", updateViewport);
-    return () => {
-      mediaQuery.removeEventListener("change", updateViewport);
-    };
-  }, []);
 
   return (
     <header className="flex flex-col bg-primary lg:hidden">

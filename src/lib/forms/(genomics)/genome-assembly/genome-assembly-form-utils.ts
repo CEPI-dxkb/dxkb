@@ -1,32 +1,21 @@
 import type { GenomeAssemblyFormData } from "./genome-assembly-form-schema";
 import {
-  calculateGenomeSize,
-  genomeSizeDisplay,
-  genomeSizeUnitOptions,
-  rerunAssemblyAdvancedOptions,
+  assemblyRecipeOptions,
   transformAssemblyAdvanced,
   transformAssemblyLibraries,
-  type GenomeSizeDisplay,
 } from "@/lib/forms/assembly-params";
 
-export const genomeAssemblyRecipes = [
-  { value: "auto", label: "Auto" },
-  { value: "unicycler", label: "Unicycler" },
-  { value: "spades", label: "SPAdes" },
-  { value: "canu", label: "Canu" },
-  { value: "meta-spades", label: "metaSPAdes" },
-  { value: "plasmid-spades", label: "plasmidSPAdes" },
-  { value: "single-cell", label: "MDA (single-cell)" },
-  { value: "flye", label: "Flye" },
-  { value: "megahit", label: "MegaHit" },
-];
-
-export {
-  calculateGenomeSize,
-  genomeSizeDisplay,
-  genomeSizeUnitOptions,
-  type GenomeSizeDisplay,
-};
+export const genomeAssemblyRecipes = assemblyRecipeOptions([
+  "auto",
+  "unicycler",
+  "spades",
+  "canu",
+  "meta-spades",
+  "plasmid-spades",
+  "single-cell",
+  "flye",
+  "megahit",
+]);
 
 export function transformGenomeAssemblyParams(
   data: GenomeAssemblyFormData,
@@ -39,5 +28,3 @@ export function transformGenomeAssemblyParams(
     ...transformAssemblyAdvanced(data),
   };
 }
-
-export const rerunGenomeAssemblyAdvancedOptions = rerunAssemblyAdvancedOptions;

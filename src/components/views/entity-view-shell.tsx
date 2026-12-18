@@ -2,8 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import {
-  Suspense,
-  use,
   useOptimistic,
   useState,
   useTransition,
@@ -13,10 +11,8 @@ import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { PageHeader } from "@/components/headers/page-header";
 import { LandingMobileNav } from "@/components/organisms/landing-shell/landing-mobile-nav";
 import { LandingNav } from "@/components/organisms/landing-shell/landing-nav";
-import {
-  applyTabAvailabilityDelta,
-  type TabAvailabilityMap,
-} from "@/components/organisms/landing-shell/tab-availability-delta";
+import { StreamedAvailability } from "@/components/organisms/landing-shell/streamed-availability";
+import type { TabAvailabilityMap } from "@/components/organisms/landing-shell/tab-availability-delta";
 import { PageHelpButton } from "@/components/views/page-help-button";
 import { resolveGuideUrl } from "@/lib/guides/guide-urls";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
@@ -72,18 +68,6 @@ function toNavItems<Key extends string>(tabs: readonly EntityViewTab<Key>[]) {
   return tabs.map((tab) => ({ ...tab, icon: tab.icon ?? null }));
 }
 
-function ResolvedTabs<Key extends string>({
-  baseTabs,
-  availability,
-  children,
-}: {
-  baseTabs: readonly EntityViewTab<Key>[];
-  availability: Promise<TabAvailabilityMap<Key>>;
-  children: (tabs: readonly EntityViewTab<Key>[]) => ReactNode;
-}) {
-  return children(applyTabAvailabilityDelta(baseTabs, use(availability)));
-}
-
 export function EntityViewShell<Key extends string>({
   viewLabel,
   title,
@@ -131,11 +115,9 @@ export function EntityViewShell<Key extends string>({
   // Each rail suspends on its own; the fallback is the same rail over `tabs`.
   const rail = (render: (shown: readonly EntityViewTab<Key>[]) => ReactNode) =>
     streamedAvailability ? (
-      <Suspense fallback={render(tabs)}>
-        <ResolvedTabs baseTabs={tabs} availability={streamedAvailability}>
-          {render}
-        </ResolvedTabs>
-      </Suspense>
+      <StreamedAvailability base={tabs} availability={streamedAvailability}>
+        {render}
+      </StreamedAvailability>
     ) : (
       render(tabs)
     );

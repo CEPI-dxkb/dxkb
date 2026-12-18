@@ -1,7 +1,5 @@
 import {
   optionalNumber,
-  parseCsv,
-  readTable,
   readTableRows,
   requireCount,
   requireInteger,
@@ -20,139 +18,132 @@ function parseError(run: () => unknown): ResultsParseError {
   throw new Error("expected a ResultsParseError");
 }
 
-describe("parseCsv", () => {
+function readCells(text: string): Record<string, string>[] {
+  return readTableRows(text, "x.csv", []).map((row) => row.cells);
+}
+
+describe("quote-aware record reading", () => {
   it("splits plain rows and fields", () => {
-    expect(parseCsv("a,b,c\n1,2,3\n4,5,6\n")).toEqual([
-      ["a", "b", "c"],
-      ["1", "2", "3"],
-      ["4", "5", "6"],
+    expect(readCells("a,b,c\n1,2,3\n4,5,6\n")).toEqual([
+      { a: "1", b: "2", c: "3" },
+      { a: "4", b: "5", c: "6" },
     ]);
   });
 
   it("keeps commas inside quoted fields", () => {
-    expect(parseCsv('name,note\nx,"a,b,c"\n')).toEqual([
-      ["name", "note"],
-      ["x", "a,b,c"],
+    expect(readCells('name,note\nx,"a,b,c"\n')).toEqual([
+      { name: "x", note: "a,b,c" },
     ]);
   });
 
   it('unescapes doubled quotes ("")', () => {
-    expect(parseCsv('a\n"say ""hi"""\n')).toEqual([["a"], ['say "hi"']]);
+    expect(readCells('a\n"say ""hi"""\n')).toEqual([{ a: 'say "hi"' }]);
   });
 
   it("keeps a newline inside a quoted field", () => {
-    expect(parseCsv('a,b\n"line one\nline two",2\n')).toEqual([
-      ["a", "b"],
-      ["line one\nline two", "2"],
+    expect(readCells('a,b\n"line one\nline two",2\n')).toEqual([
+      { a: "line one\nline two", b: "2" },
     ]);
   });
 
   it("reads CRLF line endings", () => {
-    expect(parseCsv("a,b\r\n1,2\r\n")).toEqual([
-      ["a", "b"],
-      ["1", "2"],
-    ]);
+    expect(readCells("a,b\r\n1,2\r\n")).toEqual([{ a: "1", b: "2" }]);
   });
 
-  it("strips a leading byte order mark", () => {
-    expect(parseCsv("﻿a,b\n1,2\n")[0]).toEqual(["a", "b"]);
+  it("strips a leading byte order mark before a quoted header", () => {
+    expect(readCells('\uFEFF"a",b\n1,2\n')).toEqual([{ a: "1", b: "2" }]);
   });
 
   it("drops blank and whitespace-only lines", () => {
-    expect(parseCsv("a,b\n\n1,2\n   \n\n3,4\n\n")).toEqual([
-      ["a", "b"],
-      ["1", "2"],
-      ["3", "4"],
+    expect(readCells("a,b\n\n1,2\n   \n\n3,4\n\n")).toEqual([
+      { a: "1", b: "2" },
+      { a: "3", b: "4" },
     ]);
   });
 
   it("keeps a row of empty cells (it is not a blank line)", () => {
-    expect(parseCsv("a,b\n,\n")).toEqual([
-      ["a", "b"],
-      ["", ""],
-    ]);
+    expect(readCells("a,b\n,\n")).toEqual([{ a: "", b: "" }]);
   });
 
   it("keeps a lone quoted empty cell (only an unquoted empty line is blank)", () => {
-    expect(parseCsv('a\n""\n')).toEqual([["a"], [""]]);
+    expect(readCells('a\n""\n')).toEqual([{ a: "" }]);
   });
 
   it("keeps an empty trailing field", () => {
-    expect(parseCsv("a,b\n1,\n")).toEqual([
-      ["a", "b"],
-      ["1", ""],
-    ]);
-  });
-
-  it("returns no rows for empty text", () => {
-    expect(parseCsv("")).toEqual([]);
+    expect(readCells("a,b\n1,\n")).toEqual([{ a: "1", b: "" }]);
   });
 
   it("rejects an unterminated quoted field instead of swallowing the rest", () => {
-    expect(() => parseCsv('a,b\n1,"never closed\n2,3\n')).toThrow(
-      /unterminated/i,
+    const error = parseError(() =>
+      readCells('a,b\n1,"never closed\n2,3\n'),
+    );
+    expect(error.file).toBe("x.csv");
+    expect(error.message).toBe(
+      "x.csv: unterminated quoted field starting on line 2.",
     );
   });
 
   describe("text after a closing quote", () => {
     it("rejects it instead of appending it to the field", () => {
-      expect(() => parseCsv('"5"0')).toThrow(
-        "unexpected text after a closing quote on line 1",
+      expect(parseError(() => readCells('"5"0')).message).toBe(
+        "x.csv: unexpected text after a closing quote on line 1.",
       );
-      expect(() => parseCsv('a,b\n1,"K"junk\n')).toThrow(
-        "unexpected text after a closing quote on line 2",
+      expect(parseError(() => readCells('a,b\n1,"K"junk\n')).message).toBe(
+        "x.csv: unexpected text after a closing quote on line 2.",
       );
     });
 
     it("rejects a space between a closing quote and the comma (RFC 4180 allows none)", () => {
-      expect(() => parseCsv('"a" ,b\n')).toThrow(
-        "unexpected text after a closing quote on line 1",
+      expect(parseError(() => readCells('"a" ,b\n')).message).toBe(
+        "x.csv: unexpected text after a closing quote on line 1.",
       );
     });
 
     it("still reads quoted fields ended by a comma, a line end or the text's end", () => {
-      expect(parseCsv('"a","b"\r\n"c","d"')).toEqual([
-        ["a", "b"],
-        ["c", "d"],
+      expect(readCells('"a","b"\r\n"c","d"')).toEqual([{ a: "c", b: "d" }]);
+      expect(readCells('"a""b",c\n1,2\n')).toEqual([{ 'a"b': "1", c: "2" }]);
+      expect(readCells('h,x\n"",1\n"y",2\n')).toEqual([
+        { h: "", x: "1" },
+        { h: "y", x: "2" },
       ]);
-      expect(parseCsv('"a""b",c\n')).toEqual([['a"b', "c"]]);
-      expect(parseCsv('"",x\n"y"\n')).toEqual([["", "x"], ["y"]]);
     });
   });
 });
 
-describe("readTable", () => {
+describe("readTableRows header and field checks", () => {
   it("returns records keyed by the header, reading columns by name", () => {
-    const rows = readTable("b,a\n2,1\n4,3\n", "x.csv", ["a", "b"]);
-    expect(rows).toEqual([
+    const rows = readTableRows("b,a\n2,1\n4,3\n", "x.csv", ["a", "b"]);
+    expect(rows.map((row) => row.cells)).toEqual([
       { a: "1", b: "2" },
       { a: "3", b: "4" },
     ]);
   });
 
   it("finds the header behind a BOM and trims header names", () => {
-    const rows = readTable("﻿Position , Count\n2,5\n", "x.csv", [
+    const rows = readTableRows("﻿Position , Count\n2,5\n", "x.csv", [
       "Position",
       "Count",
     ]);
-    expect(rows).toEqual([{ Position: "2", Count: "5" }]);
+    expect(rows.map((row) => row.cells)).toEqual([
+      { Position: "2", Count: "5" },
+    ]);
   });
 
   it("rejects an empty file, naming it", () => {
-    const error = parseError(() => readTable("", "empty.csv", ["a"]));
+    const error = parseError(() => readTableRows("", "empty.csv", ["a"]));
     expect(error.file).toBe("empty.csv");
     expect(error.message).toContain("empty.csv");
   });
 
   it("rejects a header with no data rows (fewer than two lines)", () => {
-    const error = parseError(() => readTable("a,b\n", "head.csv", ["a"]));
+    const error = parseError(() => readTableRows("a,b\n", "head.csv", ["a"]));
     expect(error.file).toBe("head.csv");
     expect(error.message).toMatch(/no data rows/);
   });
 
   it("names the file, the missing columns and the columns found", () => {
     const error = parseError(() =>
-      readTable("Position,WildType\n1,A\n", "freq.csv", [
+      readTableRows("Position,WildType\n1,A\n", "freq.csv", [
         "Position",
         "WildType",
         "Mutation",
@@ -166,13 +157,13 @@ describe("readTable", () => {
   });
 
   it("uses the singular for a single missing column", () => {
-    const error = parseError(() => readTable("a\n1\n", "f.csv", ["a", "b"]));
+    const error = parseError(() => readTableRows("a\n1\n", "f.csv", ["a", "b"]));
     expect(error.message).toMatch(/missing required column: b/);
   });
 
   it("rejects a required column named twice, naming it, instead of letting the last one win", () => {
     const error = parseError(() =>
-      readTable("Position,Count,Count\n1,5,9\n", "dup.csv", [
+      readTableRows("Position,Count,Count\n1,5,9\n", "dup.csv", [
         "Position",
         "Count",
       ]),
@@ -185,14 +176,14 @@ describe("readTable", () => {
 
   it("names every repeated required column, after trimming header names", () => {
     const error = parseError(() =>
-      readTable("a, b,a,b ,c\n1,2,3,4,5\n", "dup.csv", ["a", "b", "c"]),
+      readTableRows("a, b,a,b ,c\n1,2,3,4,5\n", "dup.csv", ["a", "b", "c"]),
     );
     expect(error.message).toMatch(/repeats required columns: a, b,/);
   });
 
   it("rejects an optional column named twice, naming it, just as a required one", () => {
     const error = parseError(() =>
-      readTable("a,q,q\n1,2,3\n", "dup.csv", ["a"], ["q", "r"]),
+      readTableRows("a,q,q\n1,2,3\n", "dup.csv", ["a"], ["q", "r"]),
     );
     expect(error.file).toBe("dup.csv");
     expect(error.message).toBe(
@@ -202,7 +193,7 @@ describe("readTable", () => {
 
   it("names a repeated required and a repeated optional column together", () => {
     const error = parseError(() =>
-      readTable("a,a,q,q\n1,2,3,4\n", "dup.csv", ["a"], ["q"]),
+      readTableRows("a,a,q,q\n1,2,3,4\n", "dup.csv", ["a"], ["q"]),
     );
     expect(error.message).toBe(
       "dup.csv repeats columns: a, q, so which one holds the values is ambiguous. Found: a, a, q, q.",
@@ -210,20 +201,20 @@ describe("readTable", () => {
   });
 
   it("accepts an optional column that is absent or named once", () => {
-    expect(readTable("a\n1\n", "ok.csv", ["a"], ["q"])).toHaveLength(1);
-    expect(readTable("a,q\n1,2\n", "ok.csv", ["a"], ["q"])).toHaveLength(1);
+    expect(readTableRows("a\n1\n", "ok.csv", ["a"], ["q"])).toHaveLength(1);
+    expect(readTableRows("a,q\n1,2\n", "ok.csv", ["a"], ["q"])).toHaveLength(1);
   });
 
   it("accepts a repeated column the file does not require", () => {
-    const rows = readTable("a,extra,extra\n1,2,3\n", "ok.csv", ["a"]);
+    const rows = readTableRows("a,extra,extra\n1,2,3\n", "ok.csv", ["a"]);
     expect(rows).toHaveLength(1);
-    expect(rows[0].a).toBe("1");
+    expect(rows[0].cells.a).toBe("1");
   });
 
   it("rejects a ragged row and names its line in the file", () => {
     // Line 1 header, line 2 blank, line 3 fine, line 4 short.
     const error = parseError(() =>
-      readTable("a,b,c\n\n1,2,3\n4,5\n", "ragged.csv", ["a"]),
+      readTableRows("a,b,c\n\n1,2,3\n4,5\n", "ragged.csv", ["a"]),
     );
     expect(error.file).toBe("ragged.csv");
     expect(error.message).toContain("ragged.csv");

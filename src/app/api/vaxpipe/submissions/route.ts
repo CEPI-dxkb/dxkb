@@ -4,11 +4,11 @@ import { upstreamServices, upstreamTimeoutMs } from "@/lib/api/upstream-failure"
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { withAuth } from "@/lib/auth/server/route";
 import { vaxpipeSubmitSchema } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
+import { property } from "@/lib/utils";
 import { asRecord, asString } from "@/lib/vaxpipe/gowe-types";
 import {
   goweCall,
   goweFailure,
-  property,
   type GoweResult,
 } from "@/lib/vaxpipe/gowe-http";
 import { buildRunList } from "@/lib/vaxpipe/run-list";

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { contentDisposition } from "@/lib/api/content-disposition";
 import {
   downloadFileName,
   downloadFormats,
@@ -29,16 +30,6 @@ import { validateDownloadRequest } from "@/lib/data-api/validation";
 const rateLimitMax = 20;
 const rateLimitWindowMs = 60_000;
 const formContentType = "application/x-www-form-urlencoded";
-
-function contentDisposition(fileName: string): string {
-  const ascii = fileName.replace(/[^\x20-\x7e]/g, "_");
-  const encoded = encodeURIComponent(fileName).replace(
-    /['()*]/g,
-    (character) =>
-      `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
-}
 
 /** Copies a 429's `Retry-After` into its body as `retryAfterMs`, since the iframe reading a form's error cannot see headers. */
 function withRetryAfter(text: string, response: NextResponse): string {
@@ -128,6 +119,7 @@ export async function POST(
       headers: {
         "Content-Type": downloadFormats[download.format].contentType,
         "Content-Disposition": contentDisposition(
+          "attachment",
           downloadFileName(download.fileNameBase, download.format),
         ),
         "Cache-Control": "private, no-store",

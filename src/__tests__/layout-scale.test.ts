@@ -63,9 +63,7 @@ describe("layout spacing scale", () => {
   // wrappers and `inner` the `flex min-w-0 flex-col gap-6` ones, so a wrapper
   // left at the old 32px is caught whichever one it is.
   it.each([
-    ["src/app/organisms/all/views/overview.tsx", 0, 1],
-    ["src/app/organisms/bacteria/views/overview.tsx", 0, 1],
-    ["src/app/organisms/viruses/views/overview.tsx", 0, 1],
+    ["src/components/organisms/landing-shell/landing-overview.tsx", 0, 1],
     ["src/components/organisms/taxon-views/overview.tsx", 1, 0],
     ["src/app/organisms/loading.tsx", 0, 0],
     ["src/app/(views)/taxonomy/[taxonId]/loading.tsx", 0, 0],
@@ -91,12 +89,10 @@ describe("layout spacing scale", () => {
     );
   });
 
-  it.each([
-    "src/app/organisms/all/views/overview.tsx",
-    "src/app/organisms/bacteria/views/overview.tsx",
-    "src/app/organisms/viruses/views/overview.tsx",
-  ])("%s sits its KPI tiles on the flow gap above its titled sections", (file) => {
-    expect(read(file)).toMatch(
+  it("sits the landing overview's KPI tiles on the flow gap above its titled sections", () => {
+    expect(
+      read("src/components/organisms/landing-shell/landing-overview.tsx"),
+    ).toMatch(
       /<div className="flex flex-col gap-flow">\s*<Suspense fallback=\{<DataSummarySkeleton \/>\}>[\s\S]*?<div className="flex min-w-0 flex-col gap-6">/,
     );
   });
@@ -131,7 +127,7 @@ describe("layout spacing scale", () => {
   });
 
   // The body of the first rule whose selector is exactly `selector`, so
-  // `.service-radio-group` does not match `.service-radio-group-item label`.
+  // `.service-radio-group-item` does not match `.service-radio-group-item label`.
   const ruleBody = (css: string, selector: string) =>
     new RegExp(`(?:^|\\s)${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`).exec(
       css,
@@ -241,19 +237,8 @@ describe("layout spacing scale", () => {
     expect(source).not.toContain('<ul className="grid gap-4 sm:grid-cols-2">');
   });
 
-  it.each([
-    "domains",
-    "epitope",
-    "experiment",
-    "feature",
-    "genome",
-    "protein-structure",
-    "serology",
-    "strain",
-    "surveillance",
-    "taxa",
-  ])("advanced-search/[type]/%s-search.tsx stacks its cards on the flow gap", (name) => {
-    const source = read(`src/app/advanced-search/[type]/${name}-search.tsx`);
+  it("advanced-search/[type]/advanced-search-form.tsx stacks its cards on the flow gap", () => {
+    const source = read("src/app/advanced-search/[type]/advanced-search-form.tsx");
     expect(source).toContain(
       '<form onSubmit={handleSubmit} onReset={handleReset} className="space-y-flow">',
     );
@@ -276,8 +261,13 @@ describe("layout spacing scale", () => {
       "src/components/organisms/genera-grid/featured-organism-categories-grid.tsx",
     );
     expect(source).not.toContain("gap-5");
-    // The section (header over categories) and the stack of category groups.
-    expect(source.match(/gap-flow/g) ?? []).toHaveLength(2);
+    expect(source.match(/gap-flow/g) ?? []).toHaveLength(1);
+    // The section both featured grids share: the header over its cards.
+    expect(
+      read("src/components/organisms/genera-grid/featured-organisms-grid.tsx").match(
+        /gap-flow/g,
+      ) ?? [],
+    ).toHaveLength(1);
   });
 
   // The Workspace page: the header card sits on the gutter, and the row under it (the table

@@ -9,6 +9,7 @@ import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
 const outputFolder = "/testuser@bvbrc/home/Jobs";
@@ -156,6 +157,11 @@ describe("FrustraMPNN page", () => {
       screen.getByRole("radio", { name: "Precomputed Structures" }),
     );
     expect(pdbIdBox()).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Upload a PDB File" }));
+    expect(screen.getByLabelText("PDB File")).toBeInTheDocument();
+    await settleBackgroundWork();
+    expect(screen.queryByText("PDB file is required")).toBeNull();
   });
 
   it("submits FrustraMPNN with the PDB ID only, uppercased, and the chosen weights", async () => {

@@ -9,6 +9,7 @@ import {
   ServiceCollapsibleContent,
   ServiceCollapsibleTrigger,
 } from "@/components/services/form-ui/service-collapsible";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { ServiceLibraryHeader } from "@/components/services/form-ui/service-library-header";
 import {
@@ -22,7 +23,6 @@ import type { FluSegment } from "@/lib/influenza-search/types";
 import {
   CheckboxField,
   FluAccessionsField,
-  FluHelpTip,
   FluMultiSelectField,
   type FluOptionSectionProps,
   FluStrainLengthFields,
@@ -84,7 +84,9 @@ function FluPlainSection({ title, help, children }: { title: string; help?: stri
           help ? (
             <span className="flex items-center gap-1">
               {heading}
-              <FluHelpTip name={title} help={help} />
+              <ServiceHelpTip label={title} className="-my-px">
+                {help}
+              </ServiceHelpTip>
             </span>
           ) : (
             heading

@@ -235,7 +235,7 @@ describe("InfluenzaSearch", () => {
       await user.click(searchButton());
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      const rql = "and(in(feature_type,(CDS,mat_peptide)),genome(and(eq(taxon_lineage_ids,2955291),ne(genome_status,Deprecated))),gt(aa_length,500))";
+      const rql = "and(in(feature_type,(CDS,mat_peptide)),genome(and(eq(taxon_lineage_ids,2955291),ne(genome_status,Deprecated))),ge(aa_length,500))";
       expect(pushedRqlOf(mockPush, "/feature")).toBe(rql);
       expect(mockPush).toHaveBeenCalledWith(featureListHref({ rql }));
     });

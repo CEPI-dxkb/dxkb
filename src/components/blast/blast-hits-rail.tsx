@@ -23,6 +23,7 @@ import {
   type DownloadRequest,
   type ResolvedCollectionDownloadSpec,
 } from "@/lib/data-api/downloads";
+import { formatInteger } from "@/lib/number-format";
 import { downloadBlob, formatUserFacingErrorMessage } from "@/lib/utils";
 import {
   idsFromRows,
@@ -110,7 +111,7 @@ function featuresListHref(
   }
   if (ids.length > selectionListMaxIds) {
     return {
-      error: `This selection resolves to ${ids.length.toLocaleString()} feature IDs; Features supports at most ${selectionListMaxIds.toLocaleString()}. ${featuresListAdvice}`,
+      error: `This selection resolves to ${formatInteger(ids.length)} feature IDs; Features supports at most ${formatInteger(selectionListMaxIds)}. ${featuresListAdvice}`,
     };
   }
   const href = featuresHrefFromIds(ids);

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CircleHelp } from "lucide-react";
 import {
   DetailPanel,
   DetailRow,
@@ -17,7 +16,11 @@ import { LogSection } from "@/components/detail-panel/log-section";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import { activeJobStatuses, statusConfig } from "@/lib/jobs/constants";
+import {
+  activeJobStatuses,
+  jobStatusDisplay,
+  outputErrorFallback,
+} from "@/lib/jobs/constants";
 import {
   formatDuration,
   getOutputFile,
@@ -31,8 +34,6 @@ import { serviceDisplayName } from "@/lib/services/service-names";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
-
-const outputErrorFallback = "The job service did not return this output.";
 
 /** One output stream of a BV-BRC job. It reads the log only while its section is open. */
 function JobOutputSection({
@@ -180,10 +181,7 @@ export function JobDetailsPanel({ job }: { job: JobListItem }) {
 function JobDetails({ job }: { job: JobListItem }) {
   const service = serviceDisplayName(job.app, job.parameters);
   const tone = jobStatusTone(job.status);
-  const config = Object.hasOwn(statusConfig, job.status)
-    ? statusConfig[job.status]
-    : undefined;
-  const StatusIcon = config?.icon ?? CircleHelp;
+  const { icon: StatusIcon, label: statusLabel } = jobStatusDisplay(job.status);
   const failed = (failedJobStatuses as readonly string[]).includes(job.status);
   // A duration means something once the job has finished, not while it still runs.
   const ran = activeJobStatuses.includes(job.status)
@@ -207,7 +205,7 @@ function JobDetails({ job }: { job: JobListItem }) {
                   data-tone={tone}
                   className="size-3.5 shrink-0 text-muted-foreground data-[tone=destructive]:text-destructive data-[tone=info]:text-info data-[tone=success]:text-tone-success data-[tone=teal]:text-tone-teal data-[tone=violet]:text-tone-violet data-[tone=warning]:text-warning"
                 />
-                {config?.label ?? job.status}
+                {statusLabel}
               </span>
             </PanelChip>
             {ran !== undefined && (

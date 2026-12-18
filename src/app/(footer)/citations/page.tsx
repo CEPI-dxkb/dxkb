@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { footerPageLinkClass } from "@/components/footers/footer-page-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export default function CitationsPage() {
               </p>
               <p>
                 The DiseaseX Knowledge Base (DXKB):{" "}
-                <Link href="https://dxkb.org/" target="_blank" rel="noopener noreferrer" className="text-primary underline dark:text-link">
+                <Link href="https://dxkb.org/" target="_blank" rel="noopener noreferrer" className={footerPageLinkClass}>
                   https://dxkb.org
                 </Link>
               </p>
@@ -57,7 +58,7 @@ export default function CitationsPage() {
                   href="https://pubmed.ncbi.nlm.nih.gov/36350631/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary underline dark:text-link"
+                  className={footerPageLinkClass}
                 >
                   Introducing the Bacterial and Viral Bioinformatics Resource Center (BV-BRC): a resource combining
                   PATRIC, IRD and ViPR.
@@ -76,14 +77,14 @@ export default function CitationsPage() {
                   href="https://www.ncbi.nlm.nih.gov/pubmed/36350631"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary underline dark:text-link"
+                  className={footerPageLinkClass}
                 >
                   36350631
                 </Link>
               </p>
               <p>
                 The Bacterial and Viral Bioinformatics Resource Center (BV-BRC):{" "}
-                <Link href="https://www.bv-brc.org/" target="_blank" rel="noopener noreferrer" className="text-primary underline dark:text-link">
+                <Link href="https://www.bv-brc.org/" target="_blank" rel="noopener noreferrer" className={footerPageLinkClass}>
                   https://www.bv-brc.org
                 </Link>
               </p>
@@ -103,12 +104,12 @@ export default function CitationsPage() {
               </p>
               <p>
                 DXKB:{" "}
-                <Link href="mailto:help@dxkb.org" className="text-primary underline dark:text-link">
+                <Link href="mailto:help@dxkb.org" className={footerPageLinkClass}>
                   help@dxkb.org
                 </Link>
                 <br />
                 BV-BRC:{" "}
-                <Link href="mailto:help@bv-brc.org" className="text-primary underline dark:text-link">
+                <Link href="mailto:help@bv-brc.org" className={footerPageLinkClass}>
                   help@bv-brc.org
                 </Link>
               </p>

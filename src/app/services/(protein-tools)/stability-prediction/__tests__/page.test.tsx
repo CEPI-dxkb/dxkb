@@ -133,7 +133,7 @@ describe("ThermoMPNN page", () => {
 
     await user.type(pdbId, "12");
     await user.tab();
-    expect(await screen.findByText("Invalid PDB ID")).toBeVisible();
+    expect(await screen.findByText(/^PDB ID must be 4 characters/)).toBeVisible();
     expect(pdbId).toHaveAttribute("aria-invalid", "true");
     expect(submitButton()).toBeDisabled();
 
@@ -143,7 +143,7 @@ describe("ThermoMPNN page", () => {
     await waitFor(() => {
       expect(submitButton()).toBeEnabled();
     });
-    expect(screen.queryByText("Invalid PDB ID")).toBeNull();
+    expect(screen.queryByText(/^PDB ID must be 4 characters/)).toBeNull();
   });
 
   it("submits StabilityPrediction with the legacy defaults and the upper-cased PDB ID", async () => {

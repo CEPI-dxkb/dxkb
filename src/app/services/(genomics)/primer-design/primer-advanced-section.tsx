@@ -1,13 +1,7 @@
 "use client";
 
-import { ChevronDown, HelpCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   ServiceCollapsible,
   ServiceCollapsibleContent,
@@ -17,6 +11,7 @@ import {
   ServiceFieldLabel,
   ServiceFieldSubLabel,
 } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import type { PrimerDesignController } from "./use-primer-design-form";
@@ -58,19 +53,6 @@ const concentrationFields = [
   },
   { label: "Concentration of dNTPs (mM)", name: "PRIMER_DNTP_CONC" },
 ] as const;
-
-function Help({ children }: { children: React.ReactNode }) {
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger aria-label="More information">
-          <HelpCircle className="service-card-tooltip-icon" />
-        </TooltipTrigger>
-        <TooltipContent className="max-w-sm">{children}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
 
 function ScalarFields({
   controller,
@@ -131,10 +113,10 @@ export function PrimerAdvancedSection({
                   <ServiceFieldLabel field={field} className="mb-0!">
                     Number to Return
                   </ServiceFieldLabel>
-                  <Help>
+                  <ServiceHelpTip label="Number to Return">
                     Maximum number of primer pairs to return. Larger values may
                     increase runtime.
-                  </Help>
+                  </ServiceHelpTip>
                 </div>
                 <ServiceInput
                   id={field.name}
@@ -153,10 +135,10 @@ export function PrimerAdvancedSection({
               <ServiceLabel className="mb-0!">
                 Primer Tm ({"\u00B0"}C)
               </ServiceLabel>
-              <Help>
+              <ServiceHelpTip label={"Primer Tm (\u00B0C)"}>
                 Define minimum, optimum, and maximum melting temperatures as
                 well as the maximum pairwise difference.
-              </Help>
+              </ServiceHelpTip>
             </div>
             <ScalarFields
               controller={controller}
@@ -167,9 +149,9 @@ export function PrimerAdvancedSection({
           <div className="space-y-2 md:col-span-2">
             <div className="flex items-center gap-2">
               <ServiceLabel className="mb-0!">Primer GC%</ServiceLabel>
-              <Help>
+              <ServiceHelpTip label="Primer GC%">
                 Specify acceptable GC content range for designed primers.
-              </Help>
+              </ServiceHelpTip>
             </div>
             <ScalarFields
               controller={controller}

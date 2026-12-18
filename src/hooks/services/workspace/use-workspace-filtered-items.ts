@@ -4,11 +4,11 @@ import { useMemo } from "react";
 import { sortItems } from "@/lib/services/workspace/sort-items";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { WorkspaceSortConfig } from "@/types/workspace-browser";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /** A dot-file or an item inside a hidden (dot) folder: shown only with Hidden files on. */
 export function isHiddenWorkspaceItem(item: WorkspaceItem): boolean {
-  const lastSegment = item.path.split("/").filter(Boolean).pop() ?? "";
-  return item.name.startsWith(".") || lastSegment.startsWith(".");
+  return item.name.startsWith(".") || lastSegment(item.path).startsWith(".");
 }
 
 export function useWorkspaceFilteredItems(

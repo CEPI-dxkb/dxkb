@@ -41,11 +41,10 @@ import {
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { CollectionColumnControls } from "@/components/views/collection-filters/types";
 import {
-  resizeColumns,
+  columnResizeStart,
+  followColumnResize,
   stretchedColumnWidths,
-  type ColumnResizeStart,
 } from "./column-resize";
-import { followPointer } from "./pointer-drag";
 import { DraggableTableHeader, getColumnLabel } from "./file-table-header";
 import {
   FileTableWindowBody,
@@ -108,7 +107,6 @@ export interface FileTableProps<T extends RowData> {
    * `<FileTableSpacer edge="bottom" />`. Every row is one `--grid-row-h` tall.
    */
   children: ReactNode;
-  skeleton?: ReactNode;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   ariaLabel?: string;
   tabIndex?: number;
@@ -122,11 +120,6 @@ export interface FileTableProps<T extends RowData> {
    * `TableRow`/`TableCell variant="files"`.
    */
   look?: FileTableLook;
-  /**
-   * Pins the first visible column's header; the owner pins that column's
-   * cells. Ignored with a `selectColumn`, which is always pinned instead.
-   */
-  stickyFirstColumn?: boolean;
   /**
    * A row checkbox column, drawn first whatever order the layout saved; it names a column
    * `defaultColumnOrder` leaves out, so it cannot be moved, resized, hidden or saved. Its header
@@ -483,13 +476,11 @@ function FileTableInner<T extends RowData>(
     onSort,
     dndId = "file-table-dnd",
     children,
-    skeleton,
     onKeyDown,
     ariaLabel = "Data table",
     tabIndex,
     density = "compact",
     look = "grid",
-    stickyFirstColumn = false,
     leadingRowCount = 0,
     cursorIndex,
     selectColumn,
@@ -815,45 +806,24 @@ function FileTableInner<T extends RowData>(
         .filter((cell) => getComputedStyle(cell).display !== "none")
         .map((cell) => cell.dataset.columnId),
     );
-    const leafColumns = table
-      .getVisibleLeafColumns()
-      .filter((column) => rendered.has(column.id));
-    const index = leafColumns.findIndex((column) => column.id === columnId);
-    if (index === -1) return;
-    const start: ColumnResizeStart = {
-      columnIds: leafColumns.map((column) => column.id),
-      sizes: leafColumns.map((column) => column.getSize()),
-      minSizes: leafColumns.map((column) => column.columnDef.minSize ?? 40),
-      maxSizes: leafColumns.map((column) => column.columnDef.maxSize ?? 1000),
-      fixed: leafColumns.map((column) => !column.getCanResize()),
-      index,
-      containerWidth: scrollElement?.clientWidth ?? 0,
-    };
-    const startX = event.clientX;
-    let settings: Record<string, number> = {};
-    const started = followPointer(event, {
-      onMove: (clientX) => {
-        const next = resizeColumns(start, clientX - startX);
-        settings = next.settings;
-        setPointerResize({
-          columnId,
-          widths: Object.fromEntries(
-            start.columnIds.map((id, i) => [id, next.widths[i]]),
-          ),
-          settings: Object.fromEntries(
-            start.columnIds.map((id, i) => [id, settings[id] ?? start.sizes[i]]),
-          ),
-        });
+    const start = columnResizeStart(
+      table
+        .getVisibleLeafColumns()
+        .filter((column) => rendered.has(column.id)),
+      columnId,
+      scrollElement?.clientWidth ?? 0,
+    );
+    if (!start) return;
+    const started = followColumnResize(event, start, {
+      onPreview: (preview) => {
+        setPointerResize({ columnId, ...preview });
       },
-      onEnd: (released) => {
-        // A fixed column has no setting (`columnWidthSettings`), so the select
-        // column saves nothing.
-        if (released && Object.keys(settings).length > 0) {
-          const committed = settings;
-          updateTableLayout((current) => ({
-            widths: { ...current.widths, ...committed },
-          }));
-        }
+      onCommit: (committed) => {
+        updateTableLayout((current) => ({
+          widths: { ...current.widths, ...committed },
+        }));
+      },
+      onEnd: () => {
         setPointerResize(null);
       },
     });
@@ -878,10 +848,6 @@ function FileTableInner<T extends RowData>(
       blank: id === selectColumnId,
     }),
   );
-  const stickyColumnId =
-    stickyFirstColumn && selectColumnId === undefined
-      ? columnOrder.at(0)
-      : undefined;
 
   // The owner moves its cursor in `onKeyDown`, so by the next frame the row scrolled to is the new
   // one. Only an arrow on the region or a row moves it (`gridKeyAction`); one on a Reorder handle,
@@ -995,7 +961,6 @@ function FileTableInner<T extends RowData>(
                         columnSizes[columnId]
                       }
                       isResizing={pointerResize?.columnId === columnId}
-                      sticky={columnId === stickyColumnId}
                       look={look}
                       isDragging={draggedColumn === columnId}
                       dropEdge={dropEdge}
@@ -1017,9 +982,7 @@ function FileTableInner<T extends RowData>(
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              (skeleton ?? (
-                <TableSkeleton columns={skeletonColumns} look={look} />
-              ))
+              <TableSkeleton columns={skeletonColumns} look={look} />
             ) : (
               <FileTableBodyContext.Provider
                 value={

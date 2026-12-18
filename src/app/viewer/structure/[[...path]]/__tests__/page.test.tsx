@@ -80,7 +80,10 @@ describe("/viewer/structure/[[...path]] route composition", () => {
       label: "model 1.cif",
       kind: "workspace",
     });
-    expect(screen.getByText("model 1.cif")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "model 1.cif" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Go back" })).toBeVisible();
   });
 
   it("keeps a literal %2F in a filename as text, not an extra path segment", async () => {

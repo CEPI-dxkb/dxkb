@@ -18,6 +18,10 @@ import { featureHref, genomeHref } from "@/lib/views/hrefs";
 
 // Pieces the selection panels (a protein, an interaction, a bulk selection) share.
 
+export function clip(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 /** A host protein is not a BV-BRC feature, so it never links out. */
 export function featureLinkHref(node: GNode | undefined): string | null {
   if (!node?.featureId || node.kind === "host") return null;

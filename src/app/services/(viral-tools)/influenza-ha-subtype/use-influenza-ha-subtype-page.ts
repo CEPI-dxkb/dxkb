@@ -22,10 +22,6 @@ export function useInfluenzaHaSubtypePage() {
     validators: { onChange: influenzaHaSubtypeFormSchema },
     onSubmit: async ({ value }) => runtime.submitFormData(value),
   });
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const watchedTypes = useSelector(form.store, (state) => state.values.types);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const inputSource = useSelector(
@@ -77,7 +73,6 @@ export function useInfluenzaHaSubtypePage() {
 
   return {
     form,
-    outputPath,
     watchedTypeSet: new Set(watchedTypes),
     inputSource,
     fastaValidationMessage,

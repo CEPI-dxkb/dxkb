@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { genomeFields } from "@/constants/datafields/genome";
 import { featureGridDefaultOrder } from "@/lib/feature-view/query";
-import { dataResources, maxFacetLimit } from "../types";
+import { maxIdentifierLength, maxSelectedRows } from "../limits";
+import { dataResources, maxExportRows, maxFacetLimit } from "../types";
 import { dataQueryKeys } from "../query-options";
 import { resourceRegistry } from "../resources";
 import {
@@ -17,9 +19,6 @@ import {
   taxonomyRecordSchema,
 } from "../schemas";
 import {
-  maxExportRows,
-  maxIdentifierLength,
-  maxSelectedRows,
   validateDataApiRequest,
   validateDownloadRequest,
 } from "../validation";
@@ -378,6 +377,19 @@ describe("data API contracts", () => {
         offset: maxExportRows,
       }),
     ).toThrow("Exports are limited to 10,000 rows");
+  });
+
+  it("writes the export limit with a comma under any locale", () => {
+    stubNumberLocale("de-DE");
+
+    expect(() =>
+      validateDataApiRequest("genome", {
+        operation: "export",
+        fields: ["genome_id"],
+        limit: 1,
+        offset: maxExportRows,
+      }),
+    ).toThrow("Exports are limited to 10,000 rows.");
   });
 
   it("preserves digit-only experiment identifiers as strings", () => {

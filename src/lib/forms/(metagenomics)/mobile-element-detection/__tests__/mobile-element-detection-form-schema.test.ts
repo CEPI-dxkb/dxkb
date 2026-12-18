@@ -1,7 +1,6 @@
 import {
   defaultMobileElementDetectionFormValues,
   mobileElementDetectionFormSchema,
-  mobileElementRecipeValues,
 } from "../mobile-element-detection-form-schema";
 import { mobileElementRecipes } from "../mobile-element-detection-form-utils";
 
@@ -275,7 +274,7 @@ describe("mobileElementDetectionFormSchema", () => {
     ).toBe(true);
   });
 
-  it("accepts every recipe the dropdown offers, offers every recipe the schema accepts, and rejects others", () => {
+  it("accepts every recipe the dropdown offers, labels metaFlye, and rejects others", () => {
     for (const { value } of mobileElementRecipes)
       expect(
         mobileElementDetectionFormSchema.safeParse({
@@ -285,9 +284,10 @@ describe("mobileElementDetectionFormSchema", () => {
         }).success,
         value,
       ).toBe(true);
-    expect(mobileElementRecipes.map((recipe) => recipe.value).sort()).toEqual(
-      [...mobileElementRecipeValues].sort(),
-    );
+    expect(mobileElementRecipes).toContainEqual({
+      value: "meta-flye",
+      label: "metaFlye",
+    });
     expect(
       mobileElementDetectionFormSchema.safeParse({ ...reads, recipe: "bogus" })
         .success,

@@ -586,7 +586,7 @@ const reportsBySubmissionId = new Map<string, GoweTimingReport>(
     .map((entry) => [entry.submission.id, entry]),
 );
 
-export interface GoweTaskLog {
+interface GoweTaskLog {
   task_id: string;
   step_id: string;
   stdout: string;
@@ -656,7 +656,7 @@ const openTaskStates = new Set([
   "RETRYING",
 ]);
 
-export type GoweCancelOutcome =
+type GoweCancelOutcome =
   | { kind: "cancelled"; body: GoweRecord }
   | { kind: "conflict"; state: string }
   | { kind: "missing" };

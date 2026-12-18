@@ -1,8 +1,7 @@
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 
-import { HelpCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { CSSProperties } from "react";
 
 interface SelectedItem {
@@ -17,7 +16,6 @@ interface SelectedItem {
 interface SelectedItemsTableProps {
   title?: string;
   description?: string;
-  tooltipContent?: string;
   items: SelectedItem[];
   onRemove: (id: string) => void;
   emptyMessage?: string;
@@ -28,7 +26,6 @@ interface SelectedItemsTableProps {
 const SelectedItemsTable = ({
   title,
   description,
-  tooltipContent,
   items,
   onRemove,
   emptyMessage = "No items selected",
@@ -69,20 +66,10 @@ const SelectedItemsTable = ({
 
   return (
     <>
-      {(title || description || tooltipContent) && (
+      {(title || description) && (
         <div className="mb-0">
           <div className="flex flex-row items-center gap-2">
             {title && <ServiceLabel>{title}</ServiceLabel>}
-            {tooltipContent && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger aria-label={`${title ?? "Field"} help`}>
-                    <HelpCircle className="service-card-tooltip-icon mb-2" />
-                  </TooltipTrigger>
-                  <TooltipContent>{tooltipContent}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
           </div>
           {description && (
             <p className="service-card-sublabel">{description}</p>

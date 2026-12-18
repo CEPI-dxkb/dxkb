@@ -152,7 +152,7 @@ describe("RunsTable", () => {
         />,
       );
 
-      expect(within(rowFor("going")).getByText("5m 0s so far")).toBeInTheDocument();
+      expect(within(rowFor("going")).getByText("5m so far")).toBeInTheDocument();
     },
   );
 
@@ -286,7 +286,7 @@ describe("RunsTable", () => {
     const { rerender } = render(
       <RunsTable runs={runs} now={tenAmFiveMinutesIn} />,
     );
-    expect(within(rowFor("going")).getByText("5m 0s so far")).toBeInTheDocument();
+    expect(within(rowFor("going")).getByText("5m so far")).toBeInTheDocument();
     vi.mocked(formatDate).mockClear();
 
     rerender(<RunsTable runs={runs} now={tenAmFiveMinutesIn + 1_000} />);
@@ -297,7 +297,7 @@ describe("RunsTable", () => {
     ]);
     expect(within(rowFor("going")).getByText("5m 1s so far")).toBeInTheDocument();
     expect(within(rowFor("done")).getByText("7m 30s")).toBeInTheDocument();
-    expect(within(rowFor("failed")).getByText("1m 0s")).toBeInTheDocument();
+    expect(within(rowFor("failed")).getByText("1m")).toBeInTheDocument();
   });
 
   it("does not re-render a finished row for a tick, but does for a changed run", () => {
@@ -322,6 +322,6 @@ describe("RunsTable", () => {
       />,
     );
     expect(formatDate).toHaveBeenCalledTimes(1);
-    expect(within(rowFor("done")).getByText("9m 0s")).toBeInTheDocument();
+    expect(within(rowFor("done")).getByText("9m")).toBeInTheDocument();
   });
 });

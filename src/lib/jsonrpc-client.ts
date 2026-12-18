@@ -7,6 +7,7 @@ import {
   upstreamServices,
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
+import { errorMessageOf } from "@/lib/utils";
 import { getRequiredEnv } from "./env";
 
 export interface JsonRpcClientOptions {
@@ -131,7 +132,7 @@ export class JsonRpcClient {
         throw error;
       }
       throw new Error(
-        `JSON-RPC call failed: ${error instanceof Error ? error.message : String(error)}`,
+        `JSON-RPC call failed: ${errorMessageOf(error)}`,
         { cause: error },
       );
     }

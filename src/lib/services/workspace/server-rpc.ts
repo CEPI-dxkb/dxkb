@@ -23,24 +23,33 @@ interface JsonRpcEnvelope {
   error?: { message?: string; code?: number };
 }
 
+/** The one server-side Workspace JSON-RPC POST; the caller reads the response. */
+export function postWorkspaceRpc(
+  method: string,
+  params: unknown,
+  token?: string,
+): Promise<Response> {
+  return fetchUpstream(
+    getRequiredEnv("WORKSPACE_API_URL"),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/jsonrpc+json",
+        ...(token ? { Authorization: token } : {}),
+      },
+      body: JSON.stringify({ id: 1, method, params, jsonrpc: "2.0" }),
+    },
+    {
+      service: upstreamServices.workspace,
+      timeoutMs: upstreamTimeoutMs.workspace,
+    },
+  );
+}
+
 export function createServerWorkspaceRpc(token: string): WorkspaceRpcPort {
   return {
     async call<T>(method: string, params: unknown[]): Promise<T> {
-      const response = await fetchUpstream(
-        getRequiredEnv("WORKSPACE_API_URL"),
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/jsonrpc+json",
-            Authorization: token,
-          },
-          body: JSON.stringify({ id: 1, method, params, jsonrpc: "2.0" }),
-        },
-        {
-          service: upstreamServices.workspace,
-          timeoutMs: upstreamTimeoutMs.workspace,
-        },
-      );
+      const response = await postWorkspaceRpc(method, params, token);
 
       // `fetchUpstream`'s budget also bounds the body, so a budget spent or
       // socket dropped mid-body rejects the read, which is an outage too.

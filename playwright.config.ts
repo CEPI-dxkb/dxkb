@@ -49,11 +49,6 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: "setup-public",
-      testMatch: /auth\/public\.setup\.ts$/,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],

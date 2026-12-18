@@ -19,7 +19,7 @@ import { RadioGroupItem } from "@/components/ui/radio-group";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
@@ -244,29 +244,12 @@ export default function SubspeciesClassificationPage() {
                 )}
               </form.Field>
 
-              <form.Field name="output_path">
-                {(outputPathField) => (
-                  <form.Field name="output_file">
-                    {(outputNameField) => (
-                      <ServiceOutputFields
-                        layout="row"
-                        required={false}
-                        outputPath={{
-                          value: outputPathField.state.value,
-                          onChange: outputPathField.handleChange,
-                          errors: <FieldErrors field={outputPathField} />,
-                        }}
-                        outputName={{
-                          value: outputNameField.state.value,
-                          onChange: outputNameField.handleChange,
-                          errors: <FieldErrors field={outputNameField} />,
-                        }}
-                        onOutputNameValidationChange={setIsOutputNameValid}
-                      />
-                    )}
-                  </form.Field>
-                )}
-              </form.Field>
+              <ServiceFormOutputFields
+                form={form}
+                layout="row"
+                required={false}
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </ServiceCardContent>
           </Card>
         </div>
@@ -277,7 +260,6 @@ export default function SubspeciesClassificationPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

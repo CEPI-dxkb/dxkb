@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
+import { usePdbIdUnknown } from "@/hooks/services/use-rcsb-entry-ids";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import {
   caOnlyUnsupportedModel,
@@ -21,6 +22,8 @@ export function useProteinMpnnPage() {
     form.store,
     (state) => state.values.pdb_source,
   );
+  const pdbId = useSelector(form.store, (state) => state.values.pdb_id);
+  const isPdbIdUnknown = usePdbIdUnknown(pdbSource, pdbId);
   const caOnlyDisabled = useSelector(
     form.store,
     (state) => state.values.model_name === caOnlyUnsupportedModel,
@@ -37,12 +40,12 @@ export function useProteinMpnnPage() {
   });
   return {
     form,
-    pdbSource,
+    isPdbIdUnknown,
     caOnlyDisabled,
     handleReset,
     setIsOutputNameValid,
     isSubmitting: runtime.isSubmitting,
     jobParamsDialogProps: runtime.jobParamsDialogProps,
-    canSubmit: canSubmit && isOutputNameValid,
+    canSubmit: canSubmit && isOutputNameValid && !isPdbIdUnknown,
   };
 }

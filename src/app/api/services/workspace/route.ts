@@ -1,46 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/server/route";
-import {
-  fetchUpstream,
-  upstreamServices,
-  upstreamTimeoutMs,
-} from "@/lib/api/upstream-failure";
+import { upstreamServices } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { workspaceErrorReply } from "@/lib/api/workspace-proxy-error";
-import { getRequiredEnv } from "@/lib/env";
+import { postWorkspaceRpc } from "@/lib/services/workspace/server-rpc";
 
 export const POST = withAuth(async (request: NextRequest, { token }) => {
   try {
     const body = (await request.json()) as { method?: unknown; params?: unknown };
     const { method, params } = body;
 
-    if (!method) {
+    if (typeof method !== "string" || !method) {
       return NextResponse.json(
         { error: "method is required" },
         { status: 400 },
       );
     }
 
-    const response = await fetchUpstream(
-      getRequiredEnv("WORKSPACE_API_URL"),
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/jsonrpc+json",
-          Authorization: token,
-        },
-        body: JSON.stringify({
-          id: 1,
-          method,
-          params,
-          jsonrpc: "2.0",
-        }),
-      },
-      {
-        service: upstreamServices.workspace,
-        timeoutMs: upstreamTimeoutMs.workspace,
-      },
-    );
+    const response = await postWorkspaceRpc(method, params, token);
 
     if (!response.ok) {
       const firstParam: unknown = Array.isArray(params) ? params[0] : undefined;

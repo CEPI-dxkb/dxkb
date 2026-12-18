@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import { useRecentWorkspaceFolders } from "@/hooks/use-recent-workspace-folders";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
-import { loadFavorites } from "@/lib/services/workspace/favorites";
+import { workspaceFavoritesQuery } from "@/lib/services/workspace/favorites-query";
 import {
   folderStubItems,
   listingSourceFor,
@@ -44,10 +44,8 @@ export function useWorkspacePickerListing({
   });
   const readsFavorites = source.kind === "favorites" && !!username;
   const favoritesQuery = useQuery({
-    queryKey: workspaceQueryKeys.favorites(username),
-    queryFn: () => loadFavorites(username),
+    ...workspaceFavoritesQuery(username),
     enabled: readsFavorites,
-    staleTime: 2 * 60 * 1000,
   });
   const recentFolders = useRecentWorkspaceFolders(username || undefined);
   const stubPaths =

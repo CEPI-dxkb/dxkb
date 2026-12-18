@@ -111,11 +111,8 @@ export function WastewaterLibrary({
         </ReadInput>
         <SraRunAccessionWithValidation
           key={page.sraResetKey}
-          title="SRA Run Accession"
-          placeholder="SRR..."
           selectedLibraries={page.selectedLibraries}
           setSelectedLibraries={page.handleSetSelectedLibraries}
-          allowDuplicates={false}
           onChange={page.handleSraAccessionChange}
         />
         <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">

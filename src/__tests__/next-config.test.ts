@@ -47,8 +47,6 @@ describe("next.config asset and bundle optimization", () => {
     expect(nextConfig.experimental?.optimizePackageImports).toEqual(
       expect.arrayContaining([
         "@base-ui/react",
-        "@dnd-kit/core",
-        "@dnd-kit/sortable",
         "@visx/geo",
         "@visx/group",
         "@visx/responsive",

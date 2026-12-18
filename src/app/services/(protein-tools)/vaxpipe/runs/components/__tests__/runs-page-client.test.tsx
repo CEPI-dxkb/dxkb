@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
-import { vaxpipeRunsKey } from "@/hooks/services/vaxpipe/use-vaxpipe-runs";
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientHarness, nextRefetchInterval } from "@/test-helpers/react";

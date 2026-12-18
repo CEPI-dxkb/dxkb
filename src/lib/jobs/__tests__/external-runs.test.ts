@@ -3,12 +3,12 @@ import type { JobListItem } from "@/types/workspace";
 import {
   addExternalRunCounts,
   addExternalRunStatusCounts,
-  compareJobsBy,
   filterExternalRuns,
   jobsWindow,
   mergeExternalRuns,
   mergeRecentJobs,
 } from "../external-runs";
+import { compareJobsBy } from "../job-sort";
 
 function job(
   id: string,

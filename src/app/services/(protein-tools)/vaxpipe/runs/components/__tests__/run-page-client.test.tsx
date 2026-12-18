@@ -251,7 +251,7 @@ describe("RunPageClient — a finished run", () => {
       name: /Workflow steps/,
     });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(trigger).toHaveTextContent("5 of 5 steps · 7m 0s");
+    expect(trigger).toHaveTextContent("5 of 5 steps · 7m");
     // Folded, the section keeps its place in the page's heading outline.
     expect(
       screen.getByRole("heading", { level: 2, name: /Workflow steps/ }),
@@ -1188,6 +1188,23 @@ describe("RunPageClient — steps list shapes", () => {
     const list = await screen.findByRole("list", { name: "Workflow steps" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(within(list).queryByRole("button")).toBeNull();
+  });
+
+  it("reads a step's duration as the Jobs page does, in the list and in the failed-steps panel", async () => {
+    const steps = [
+      stepNode("prepare", "COMPLETED", { wallSeconds: 120 }),
+      stepNode("collect", "COMPLETED", { wallSeconds: 3_600 }),
+      stepNode("esm_energy", "FAILED", { wallSeconds: 59.9 }),
+    ];
+    serveRun(failedSnapshot(steps));
+    renderPage();
+
+    const list = await screen.findByRole("list", { name: "Workflow steps" });
+    expect(within(list).getByText("2m")).toBeInTheDocument();
+    expect(within(list).getByText("1h")).toBeInTheDocument();
+    expect(within(list).getByText("1m")).toBeInTheDocument();
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    expect(within(panel).getByText("1m")).toBeInTheDocument();
   });
 
   it("collapses a sub-workflow with nothing running or failed, and expands it on request", async () => {

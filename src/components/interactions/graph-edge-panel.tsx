@@ -11,15 +11,16 @@ import { colors } from "@/lib/interactions/graph-theme";
 import {
   nodeLabel,
   nodeProduct,
-  plural,
   shortId,
   siblingEdges,
 } from "@/lib/interactions/node-insight";
 import type { GEdge, GNode } from "@/lib/interactions/types";
+import { formatCountOf } from "@/lib/number-format";
 
 import {
   EvidenceSwatch,
   MaybeLink,
+  clip,
   featureLinkHref,
   genomeLinkHref,
 } from "./graph-detail-parts";
@@ -30,10 +31,6 @@ const height = 112;
 const leftX = 60;
 const rightX = width - 60;
 const nodeY = 44;
-
-function clip(text: string, max = 14): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
 
 interface GraphEdgePanelProps {
   edge: GEdge;
@@ -169,7 +166,7 @@ export function GraphEdgePanel({
                 textAnchor="middle"
                 fontWeight={active ? 700 : 500}
               >
-                {clip(node ? nodeLabel(node) : shortId(id))}
+                {clip(node ? nodeLabel(node) : shortId(id), 14)}
               </text>
               <text
                 x={x}
@@ -291,7 +288,7 @@ export function GraphEdgePanel({
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold">Also between these two</h3>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {plural(siblings.length, "record", "records")}
+              {formatCountOf(siblings.length, "record", "records")}
             </span>
           </div>
           <ul className="-mx-1 flex flex-col">

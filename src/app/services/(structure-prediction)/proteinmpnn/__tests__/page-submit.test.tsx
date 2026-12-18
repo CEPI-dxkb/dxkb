@@ -212,7 +212,7 @@ describe("ProteinMPNN submit", () => {
     await pickOutputFolder(user);
     await typeOutputName(user, "mpnn-run");
 
-    expect(await screen.findByText("Invalid PDB ID")).toBeInTheDocument();
+    expect(await screen.findByText(/^PDB ID must be 4 characters/)).toBeInTheDocument();
     expect(pdbId).toHaveAttribute("aria-invalid", "true");
 
     // Wait for the name check's verdict (the Workspace was asked and the "Checking" line is gone),
@@ -246,9 +246,59 @@ describe("ProteinMPNN submit", () => {
     await waitFor(() => {
       expect(submit).toBeEnabled();
     });
-    expect(screen.queryByText("Invalid PDB ID")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^PDB ID must be 4 characters/)).not.toBeInTheDocument();
     expect(workspaceGetPaths).toContain(finalPath);
     expect(workspaceGetPaths.at(-1)).toBe(finalPath);
+  });
+
+  it("holds Submit back for a well-formed ID that RCSB does not list", async () => {
+    const user = userEvent.setup();
+    render(<ProteinMpnnPage />, { wrapper: Providers });
+
+    const pdbId = await screen.findByLabelText("PDB ID");
+    await user.type(pdbId, "9zzz");
+    await pickOutputFolder(user);
+    await typeOutputName(user, "mpnn-run");
+
+    expect(
+      await screen.findByText(
+        "Invalid PDB ID: it is not in the RCSB entry list.",
+      ),
+    ).toBeInTheDocument();
+    expect(pdbId).toHaveAttribute("aria-invalid", "true");
+    const submit = screen.getByRole("button", { name: "Submit" });
+    expect(submit).toBeDisabled();
+
+    await user.clear(pdbId);
+    await user.type(pdbId, "1xyz");
+    await waitFor(() => {
+      expect(submit).toBeEnabled();
+    });
+    expect(
+      screen.queryByText("Invalid PDB ID: it is not in the RCSB entry list."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("still takes a 4-character ID when RCSB's list cannot be loaded, and says so", async () => {
+    server.use(
+      http.get(
+        "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
+        () => new HttpResponse("down", { status: 503 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<ProteinMpnnPage />, { wrapper: Providers });
+
+    expect(
+      await screen.findByText(/RCSB did not return its entry list \(HTTP 503\)/),
+    ).toBeVisible();
+    await user.type(screen.getByLabelText("PDB ID"), "9zzz");
+    await pickOutputFolder(user);
+    await typeOutputName(user, "mpnn-run");
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+    });
   });
 
   it("submits an uploaded PDB file by its workspace path, with no id", async () => {

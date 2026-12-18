@@ -47,7 +47,6 @@ export default function MobileElementDetectionPage() {
             onReset={controller.handleReset}
             isSubmitting={controller.isSubmitting}
             submitDisabled={!controller.canSubmit || !controller.state.isOutputNameValid}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

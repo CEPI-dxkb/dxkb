@@ -23,7 +23,7 @@ import {
 } from "@tanstack/react-table";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { toQueryString } from "@/lib/url";
@@ -451,14 +451,11 @@ function TaxonomyTreeInstance({
               </p>
             )}
             {countError && <p>Sub-taxa counts: {countError}</p>}
-            <Button
-              variant="outline"
-              size="sm"
-              aria-busy={isRetrying || undefined}
-              onClick={retryFailedLoads}
-            >
-              {isRetrying ? "Retrying…" : "Retry"}
-            </Button>
+            <QueryRetryButton
+              retrying={isRetrying}
+              onRetry={retryFailedLoads}
+              variant="outline-foreground"
+            />
           </AlertDescription>
         </Alert>
       )}

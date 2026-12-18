@@ -1,16 +1,12 @@
 import {
   compactGeoDistribution,
   encodeGeoMap,
-  expandGeoDistribution,
-  geoTooltipBreakdownLimit,
-  isCompactGeoDistribution,
   isUsCountyKey,
   topBreakdownEntries,
   usStateTopologyNames,
   type CompactGeoDistribution,
-  type CompactGeoEntry,
 } from "@/components/organisms/geo-distribution/compact-geo";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { errorMessageOf, formatUserFacingErrorMessage } from "@/lib/utils";
 
 import { describeGenomeScope, type GenomeScope } from "./genome-scope";
 import type {
@@ -30,17 +26,6 @@ import {
   parseSolrFacetPivot3,
   sharedCountryFacetFetchLimit,
 } from "./utils";
-
-export {
-  compactGeoDistribution,
-  expandGeoDistribution,
-  geoTooltipBreakdownLimit,
-  isCompactGeoDistribution,
-  topBreakdownEntries,
-  usStateTopologyNames,
-  type CompactGeoDistribution,
-  type CompactGeoEntry,
-};
 
 const stateLimit = 1000;
 const countyLimit = 1000;
@@ -115,7 +100,7 @@ async function fetchPivotOrEmpty(
     if (err instanceof Error && err.name === "AbortError") throw err;
     // Pivots are best-effort enrichment; log so an empty tooltip section is
     // distinguishable from missing data.
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessageOf(err);
     console.warn(`[geo-distribution] pivot ${primary},${secondary} failed: ${message}`);
     return {};
   }
@@ -165,7 +150,7 @@ async function fetchPivot3OrEmpty(
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     if (err instanceof Error && err.name === "AbortError") throw err;
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessageOf(err);
     console.warn(`[geo-distribution] pivot ${primary},${secondary},${tertiary} failed: ${message}`);
     return {};
   }

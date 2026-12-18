@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Separator } from "@/components/ui/separator";
+import { ViewerTopBar } from "@/components/viewer/viewer-top-bar";
 import { iframeNeedsScripts } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { IframeViewer } from "@/components/workspace/file-viewer/viewers/iframe-viewer";
 import { reportBackLink } from "@/lib/services/workspace/report-location";
@@ -11,6 +11,7 @@ import {
   readRouteParamSegments,
   type RouteParamSource,
 } from "@/lib/views/route-params";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 interface ReportPageProps {
   params: Promise<{ path?: string[] }>;
@@ -28,16 +29,12 @@ function reportFilePath(
   return readRouteParamSegments(path ?? [], source).join("/");
 }
 
-function fileNameOf(filePath: string): string {
-  return filePath.split("/").filter(Boolean).pop() ?? filePath;
-}
-
 /** "Job_report.html | Report | DXKB" (DXKBCORE-408). */
 export async function generateMetadata({
   params,
 }: Pick<ReportPageProps, "params">): Promise<Metadata> {
   const filePath = reportFilePath((await params).path, "metadata");
-  return { title: filePath ? `${fileNameOf(filePath)} | Report` : "Report" };
+  return { title: filePath ? `${lastSegment(filePath) || filePath} | Report` : "Report" };
 }
 
 /**
@@ -63,14 +60,17 @@ export default async function ReportViewerPage({
     );
   }
 
-  const fileName = fileNameOf(filePath);
+  const fileName = lastSegment(filePath) || filePath;
   const back = reportBackLink(filePath, from);
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-4 py-2">
-        {back && (
-          <>
+      <ViewerTopBar
+        icon={<FileText className="size-4" aria-hidden="true" />}
+        title={fileName}
+        titleAttr={filePath}
+        back={
+          back ? (
             <Link
               href={back.href}
               className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -79,21 +79,9 @@ export default async function ReportViewerPage({
               {back.kind === "job" ? "Back to job" : "Back to folder"}
               <span className="sr-only">: {back.name}</span>
             </Link>
-            <Separator orientation="vertical" className="h-5" />
-          </>
-        )}
-        <h1 className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <FileText
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <span className="truncate" title={filePath}>
-            {fileName}
-          </span>
-        </h1>
-      </div>
-
-      <Separator />
+          ) : null
+        }
+      />
 
       <div className="relative min-h-0 flex-1">
         <IframeViewer

@@ -19,7 +19,6 @@ interface ServiceFormFooterProps {
   submitDisabled?: boolean;
   submitLabel?: string;
   className?: string;
-  spinnerClassName?: string;
 }
 
 /**
@@ -33,7 +32,6 @@ export function ServiceFormFooter({
   submitDisabled = false,
   submitLabel = "Submit",
   className,
-  spinnerClassName,
 }: ServiceFormFooterProps) {
   return (
     <>
@@ -43,7 +41,7 @@ export function ServiceFormFooter({
           Reset
         </Button>
         <Button type="submit" disabled={isSubmitting || submitDisabled}>
-          {isSubmitting ? <Spinner className={spinnerClassName} /> : null}
+          {isSubmitting ? <Spinner /> : null}
           {submitLabel}
         </Button>
       </div>

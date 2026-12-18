@@ -9,6 +9,7 @@ import {
   type VaxpipeBranch,
 } from "./types";
 import { wsLocationToPath } from "./ws-location";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /**
  * Builds the results manifest from a GoWe submission, or `problems` saying why it cannot; never
@@ -47,10 +48,6 @@ interface OutputEntry {
   basename: string;
   location: string;
   size: number;
-}
-
-function lastSegment(location: string): string {
-  return location.split("/").filter(Boolean).pop() ?? location;
 }
 
 function branchOf(value: unknown): VaxpipeBranch | null {
@@ -98,7 +95,7 @@ function readEntries(
     const location = asString(file.location);
     const basename =
       asString(file.basename) ??
-      (location === null ? null : lastSegment(location));
+      (location === null ? null : lastSegment(location) || location);
     if (location === null) {
       problems.push(`${entryLabel(key, index, basename)} has no location.`);
       return null;

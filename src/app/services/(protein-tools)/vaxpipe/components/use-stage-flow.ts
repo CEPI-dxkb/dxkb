@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { reducedMotionQuery } from "@/lib/reduced-motion";
 import {
   iterationsRange,
   mutationsRange,
@@ -270,7 +271,7 @@ export function useStageKeys(flow: StageFlow) {
 /** Brings the inspector into view when a node far above it is picked. */
 export function useInspectorScroll() {
   const ref = useRef<HTMLDivElement>(null);
-  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const reduceMotion = useMediaQuery(reducedMotionQuery);
   function reveal() {
     const element = ref.current;
     if (!element) return;

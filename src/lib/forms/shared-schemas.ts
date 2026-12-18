@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const libraryTypeSchema = z.enum(["paired", "single", "srr_accession"]);
-export type LibraryType = z.infer<typeof libraryTypeSchema>;
 
 export const platformSchema = z.enum(["illumina", "pacbio", "nanopore"]);
 export type Platform = z.infer<typeof platformSchema>;
@@ -39,6 +38,23 @@ export const libraryWithAssemblyOptionsSchema = baseLibrarySchema.extend({
   read_orientation_outward: z.boolean().optional(),
 });
 export type LibraryWithAssemblyOptions = z.infer<typeof libraryWithAssemblyOptionsSchema>;
+
+export const missingLibraryMessage =
+  "At least one library (paired, single, or SRA) must be provided";
+
+export function hasReadLibrary(data: {
+  paired_end_libs?: readonly unknown[];
+  single_end_libs?: readonly unknown[];
+  srr_ids?: readonly unknown[];
+  srr_libs?: readonly unknown[];
+}): boolean {
+  return [
+    data.paired_end_libs,
+    data.single_end_libs,
+    data.srr_ids,
+    data.srr_libs,
+  ].some((libraries) => (libraries?.length ?? 0) > 0);
+}
 
 export const libraryTypeLabels: Record<string, string> = {
   paired: "Paired Read",

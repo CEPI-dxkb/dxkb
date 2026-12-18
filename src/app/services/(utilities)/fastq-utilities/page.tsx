@@ -32,10 +32,8 @@ import {
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 
-import {
-  fastqUtilitiesInfo,
-  readInputFileInfo,
-} from "@/lib/services/info/fastq-utilities";
+import { readInputFileInfo } from "@/lib/services/info/common";
+import { fastqUtilitiesInfo } from "@/lib/services/info/fastq-utilities";
 
 import { platformOptions } from "@/lib/forms/(utilities)/fastq-utilities/fastq-utilities-form-schema";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
@@ -174,11 +172,8 @@ export default function FastqUtilitiesPage() {
 
               <SraRunAccessionWithValidation
                 key={sraResetKey}
-                title="SRA Run Accession"
-                placeholder="SRR..."
                 selectedLibraries={selectedLibraries}
                 setSelectedLibraries={setLibraries}
-                allowDuplicates={false}
               />
 
               <form.Field name="paired_end_libs">
@@ -206,7 +201,6 @@ export default function FastqUtilitiesPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

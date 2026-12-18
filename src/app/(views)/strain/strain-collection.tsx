@@ -1,31 +1,24 @@
 "use client";
 
+import { SingleCollectionView } from "@/components/views/single-collection-view";
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell } from "@/components/views/entity-view-shell";
 import { StrainResourceCollection } from "@/components/views/strain-resource-collection";
 import type { CollectionState } from "@/lib/views/collection-state";
 import { guideUrls } from "@/lib/guides/guide-urls";
 
-interface StrainCollectionProps {
-  initialState: CollectionState;
-}
-
-export function StrainCollection({ initialState }: StrainCollectionProps) {
+export function StrainCollection({ initialState }: { initialState: CollectionState }) {
   return (
-    <EntityViewShell
+    <SingleCollectionView
       viewLabel="Strain View"
       title="Strains"
-      tabs={[{ key: "strain", label: "Strains", icon: viewIcons.strains }]}
-      activeTab="strain"
-      defaultTab="strain"
+      tab={{ key: "strain", label: "Strains", icon: viewIcons.strains }}
       guideUrl={guideUrls.strains}
-      layout="fill"
     >
       <StrainResourceCollection
         initialState={initialState}
         keywordMode="refine"
         serverKeywordMode="exact"
       />
-    </EntityViewShell>
+    </SingleCollectionView>
   );
 }

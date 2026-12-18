@@ -8,6 +8,7 @@ import {
 import { indexHitDetails } from "../hit-details";
 import { parseBlastOutput } from "../parse-blast-output";
 import type { BlastHit } from "../types";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 
 import metadataEmpty from "./fixtures/blast-out.metadata.empty.json";
 // e2e reads this fixture too (`e2e/fixtures/overrides/jobs.ts` serves it and hard-codes values from it): change both together.
@@ -313,7 +314,8 @@ describe("blastActionRows", () => {
       ).toHaveLength(3);
     });
 
-    it("writes a limit of thousands with a separator", () => {
+    it("writes a limit of thousands with a separator, in any browser locale", () => {
+      stubNumberLocale("de-DE");
       const [row] = distinctRows(1);
 
       expect(() =>

@@ -76,6 +76,36 @@ describe("useResourceCollection", () => {
     expect(result.current.sorting).toEqual([]);
   });
 
+  it.each([
+    { structuralRql: "eq(a,1)", stateRql: "", expected: "eq(a,1)" },
+    { structuralRql: "", stateRql: "eq(b,2)", expected: "eq(b,2)" },
+  ])(
+    "sends $expected alone when the other part of the query is an empty string",
+    async ({ structuralRql, stateRql, expected }) => {
+      const data = repository();
+      const collection = vi.spyOn(data, "collection");
+      renderHook(
+        () =>
+          useResourceCollection({
+            repository: data,
+            resource: "genome",
+            idField: "genome_id",
+            prefetchNextPage: false,
+            fields: ["genome_id"],
+            structuralRql,
+            state: { filters: {}, page: 1, sort: "unsorted", rql: stateRql },
+            onStateChange: vi.fn(),
+          }),
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(collection).toHaveBeenCalled();
+      });
+      expect(collection.mock.calls[0]?.[1].rql).toBe(expected);
+    },
+  );
+
   const legacyOrder = {
     field: "genome_name",
     direction: "asc",

@@ -177,6 +177,15 @@ describe("FolderPickerInfo with a folder selected", () => {
     expect(detail("Contains")).toBe(summary);
   });
 
+  it("groups thousands in the file count", () => {
+    const items = Array.from({ length: 1_200 }, (_, index) =>
+      child(`f${String(index)}.txt`, "txt"),
+    );
+    renderInfo({ contents: { items, isLoading: false } });
+
+    expect(detail("Contains")).toBe("0 folders, 1,200 files");
+  });
+
   it("shows an ellipsis while the contents load", () => {
     renderInfo({ contents: { items: [], isLoading: true } });
 

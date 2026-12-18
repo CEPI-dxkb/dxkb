@@ -1,5 +1,6 @@
 import { eq, type DataResource } from "@/lib/data-api";
 import type { ServerDataRepository } from "@/lib/data-api/repository";
+import { rqlAnd } from "./rql";
 
 interface CompoundSampleRecord {
   sample_identifier: string;
@@ -11,6 +12,19 @@ export type CompoundSampleLookup<TRecord extends CompoundSampleRecord> =
   | { status: "unique"; record: TRecord }
   | { status: "not-found" }
   | { status: "ambiguous"; discriminatorValues: string[] };
+
+/** The `YYYY[-MM[-DD]]` prefix of a date, as precise as the value is; anything that is not an ISO date comes back unchanged. */
+export function formatIsoDatePrefix(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?/.exec(value);
+  if (!match) return value;
+  const [, year, month, day] = match;
+  if (!month) return year;
+  if (!day) return `${year}-${month}`;
+  return `${year}-${month}-${day}`;
+}
 
 export async function resolveCompoundSample<
   TRecord extends CompoundSampleRecord,
@@ -34,8 +48,7 @@ export async function resolveCompoundSample<
   }
   const result = await repository.collection(options.resource, {
     operation: "collection",
-    rql:
-      predicates.length === 1 ? predicates[0] : `and(${predicates.join(",")})`,
+    rql: rqlAnd(...predicates),
     page: 1,
     pageSize: 2,
     facets: [options.discriminatorField],

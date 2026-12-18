@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/settings/password-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 interface SuLoginDialogProps {
   open: boolean;
@@ -48,8 +49,7 @@ export function SuLoginDialog({ open, onOpenChange }: SuLoginDialogProps) {
         setPassword("");
       })
       .catch(async (error: unknown) => {
-        const message =
-          error instanceof Error ? error.message : "SU login failed";
+        const message = formatUserFacingErrorMessage(error, "SU login failed");
         if (!(await showToast("error", message))) {
           setInlineError(message);
         }

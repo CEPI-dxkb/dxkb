@@ -21,12 +21,15 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ChevronDown } from "lucide-react";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { FieldErrorDetails } from "@/components/services/field-error-details";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { WorkspaceObject } from "@/lib/services/workspace/types";
-import { genomeGroupRejection, validateGenomeGroup } from "./validate-genome-group";
+import {
+  genomeGroupRejection,
+  validateGenomeGroup,
+} from "@/lib/services/genome-group-validation";
 import { checkFastaFile } from "./validate-fasta-file";
 import { usePickCheck } from "@/hooks/services/use-pick-check";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
@@ -44,7 +47,10 @@ import {
   ServiceCollapsibleContent,
   ServiceCollapsibleTrigger,
 } from "@/components/services/form-ui/service-collapsible";
-import { ServiceTextarea } from "@/components/services/form-ui/service-input";
+import {
+  FastaTextareaStatus,
+  validFastaMessage,
+} from "@/components/services/fasta-textarea";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
@@ -54,6 +60,7 @@ import {
   msaSNPAnalysisStartWith,
 } from "@/lib/services/info/msa-snp-analysis";
 import {
+  GroupMemberSelect,
   MsaParametersCard,
   MsaReferenceSequenceCard,
   MsaSequenceSelectionCard,
@@ -61,7 +68,7 @@ import {
 import * as MsaSnpAnalysis from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-schema";
 import * as MsaSnpAnalysisUtils from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-utils";
 import { msaSnpAnalysisService } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-service";
-import { cn } from "@/lib/utils";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 import { msaSNPAnalysisAligners } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-utils";
 
@@ -71,43 +78,23 @@ const featureOptionsToastId = "msa-feature-options-error";
 const genomeOptionsErrorTitle = "Failed to fetch genome IDs";
 const genomeOptionsToastId = "msa-genome-options-error";
 
-function FastaTextareaStatus({
-  value,
-  onChange,
-  placeholder,
-  error,
-  validMessage,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  error: string | null;
-  validMessage: string | null;
-}) {
-  const hasError = Boolean(error);
-  return (
-    <div className="space-y-2">
-      <ServiceTextarea
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
-        placeholder={placeholder}
-        rows={10}
-        aria-invalid={hasError || undefined}
-        variant={!hasError && validMessage ? "valid" : undefined}
-      />
-      <p
-        role="status"
-        className={cn(
-          "min-h-5 text-sm",
-          hasError ? "text-destructive" : "text-success",
-        )}
-      >
-        {hasError ? error : validMessage}
-      </p>
-    </div>
-  );
+function useStickyErrorToast(
+  title: string,
+  id: string,
+  error: string | null,
+) {
+  useEffect(() => {
+    if (error) {
+      toast.error(title, {
+        id,
+        description: error,
+        closeButton: true,
+        duration: Infinity,
+      });
+    } else {
+      toast.dismiss(id);
+    }
+  }, [title, id, error]);
 }
 
 function useMSAandSNPAnalysisPage() {
@@ -344,13 +331,13 @@ function useMSAandSNPAnalysisPage() {
             maxGenomeLength: MsaSnpAnalysis.maxGenomeLength,
           });
           if (validation.status === "valid") return null;
-          return genomeGroupRejection(validation, MsaSnpAnalysis.maxGenomes);
+          return genomeGroupRejection(validation);
         } catch (error) {
           console.error("Failed to validate genome group:", error);
-          const message =
-            error instanceof Error
-              ? error.message
-              : "Failed to validate genome group";
+          const message = formatUserFacingErrorMessage(
+            error,
+            "Failed to validate genome group",
+          );
           return { title: "Could not validate the genome group", message };
         }
       },
@@ -398,31 +385,16 @@ function useMSAandSNPAnalysisPage() {
     refType === "genome_id" && selectGenomegroup.length > 0,
   );
 
-  useEffect(() => {
-    if (featureOptionsError) {
-      toast.error(featureOptionsErrorTitle, {
-        id: featureOptionsToastId,
-        description: featureOptionsError,
-        closeButton: true,
-        duration: Infinity,
-      });
-    } else {
-      toast.dismiss(featureOptionsToastId);
-    }
-  }, [featureOptionsError]);
-
-  useEffect(() => {
-    if (genomeOptionsError) {
-      toast.error(genomeOptionsErrorTitle, {
-        id: genomeOptionsToastId,
-        description: genomeOptionsError,
-        closeButton: true,
-        duration: Infinity,
-      });
-    } else {
-      toast.dismiss(genomeOptionsToastId);
-    }
-  }, [genomeOptionsError]);
+  useStickyErrorToast(
+    featureOptionsErrorTitle,
+    featureOptionsToastId,
+    featureOptionsError,
+  );
+  useStickyErrorToast(
+    genomeOptionsErrorTitle,
+    genomeOptionsToastId,
+    genomeOptionsError,
+  );
 
   const isValidatingGenomeGroup = genomeGroupCheck.isValidating;
   const isCheckingShownPick =
@@ -717,6 +689,7 @@ function useMSAandSNPAnalysisPage() {
                         value={fastaInputText}
                         onChange={handleFastaInputChange}
                         placeholder="Enter FASTA records of sequences to align"
+                        rows={10}
                         error={
                           fastaValidationResult?.valid === false
                             ? fastaValidationResult.message
@@ -724,7 +697,7 @@ function useMSAandSNPAnalysisPage() {
                         }
                         validMessage={
                           fastaValidationResult?.valid
-                            ? `✓ Valid FASTA with ${String(fastaValidationResult.numseq)} sequence${fastaValidationResult.numseq !== 1 ? "s" : ""}`
+                            ? validFastaMessage(fastaValidationResult.numseq)
                             : null
                         }
                       />
@@ -834,184 +807,66 @@ function useMSAandSNPAnalysisPage() {
 
               {refType === "feature_id" && (
                 <form.Field name="ref_string">
-                  {(field) => {
-                    const loadError = featureOptionsError;
-                    return (
-                      <FieldItem>
-                        <ServiceLabel>Feature ID</ServiceLabel>
-                        <Select
-                          value={selectedFeatureId}
-                          onValueChange={(value) => {
-                            if (value == null) return;
-                            setSelectedFeatureId(value);
-                            const selectedFeature = featureOptions.find(
-                              (f) => f.feature_id === value,
-                            );
-                            const refValue =
-                              selectedFeature?.patric_id ||
-                              selectedFeature?.feature_id ||
-                              value;
-                            form.setFieldValue("ref_string", refValue);
-                          }}
-                          disabled={isLoadingFeatures || !featureGroup}
-                        >
-                          <ServiceSelectTrigger
-                            aria-label="Select feature ID"
-                            aria-invalid={
-                              Boolean(loadError ?? fieldErrorMessage(field)) ||
-                              undefined
-                            }
-                          >
-                            <SelectValue
-                              placeholder={
-                                !featureGroup
-                                  ? "Select a feature group first"
-                                  : isLoadingFeatures
-                                    ? "Loading features..."
-                                    : featureOptions.length === 0
-                                      ? "No features available"
-                                      : "Select feature ID"
-                              }
-                            />
-                          </ServiceSelectTrigger>
-                          <SelectContent>
-                            {isLoadingFeatures ? (
-                              <div className="flex items-center justify-center p-4">
-                                <Spinner className="mr-2 size-4" />
-                                <span className="text-sm text-muted-foreground">
-                                  Loading features...
-                                </span>
-                              </div>
-                            ) : featureOptions.length === 0 ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
-                                No features found in the selected feature group
-                              </div>
-                            ) : (
-                              <SelectGroup>
-                                {featureOptions.map((feature) => {
-                                  const displayLabel =
-                                    MsaSnpAnalysisUtils.featureOptionLabel(
-                                      feature,
-                                    );
-                                  return (
-                                    <SelectItem
-                                      key={feature.feature_id}
-                                      value={feature.feature_id}
-                                    >
-                                      {displayLabel}
-                                    </SelectItem>
-                                  );
-                                })}
-                              </SelectGroup>
-                            )}
-                          </SelectContent>
-                        </Select>
-                        {isLoadingFeatures && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Spinner className="size-4" />
-                            <span>Loading features from feature group...</span>
-                          </div>
-                        )}
-                        {loadError ? (
-                          <FieldErrorDetails
-                            summary={featureOptionsErrorTitle}
-                            details={loadError}
-                          />
-                        ) : (
-                          <FieldErrors field={field} />
-                        )}
-                      </FieldItem>
-                    );
-                  }}
+                  {(field) => (
+                    <GroupMemberSelect
+                      noun="feature"
+                      label="Feature ID"
+                      options={featureOptions.map((feature) => ({
+                        value: feature.feature_id,
+                        label: MsaSnpAnalysisUtils.featureOptionLabel(feature),
+                      }))}
+                      isLoading={isLoadingFeatures}
+                      hasGroup={Boolean(featureGroup)}
+                      waitingPlaceholder="Select a feature group first"
+                      value={selectedFeatureId}
+                      onChange={(value) => {
+                        setSelectedFeatureId(value);
+                        const selectedFeature = featureOptions.find(
+                          (f) => f.feature_id === value,
+                        );
+                        const refValue =
+                          selectedFeature?.patric_id ||
+                          selectedFeature?.feature_id ||
+                          value;
+                        form.setFieldValue("ref_string", refValue);
+                      }}
+                      loadError={featureOptionsError}
+                      errorTitle={featureOptionsErrorTitle}
+                      field={field}
+                    />
+                  )}
                 </form.Field>
               )}
 
               {refType === "genome_id" && (
                 <form.Field name="ref_string">
-                  {(field) => {
-                    const loadError = genomeOptionsError;
-                    const hasGenomeGroup = selectGenomegroup.length > 0;
-                    return (
-                      <FieldItem>
-                        <ServiceLabel>Genome ID</ServiceLabel>
-                        <Select
-                          value={selectedGenomeId}
-                          onValueChange={(value) => {
-                            if (value == null) return;
-                            setSelectedGenomeId(value);
-                            form.setFieldValue("ref_string", value);
-                          }}
-                          disabled={isLoadingGenomes || !hasGenomeGroup}
-                        >
-                          <ServiceSelectTrigger
-                            aria-label="Select genome ID"
-                            aria-invalid={
-                              Boolean(loadError ?? fieldErrorMessage(field)) ||
-                              undefined
-                            }
-                          >
-                            <SelectValue
-                              placeholder={
-                                !hasGenomeGroup
-                                  ? isValidatingGenomeGroup
-                                    ? "Validating genome group..."
-                                    : "Select a valid viral genome group first"
-                                  : isLoadingGenomes
-                                    ? "Loading genomes..."
-                                    : genomeOptions.length === 0
-                                      ? "No genomes available"
-                                      : "Select genome ID"
-                              }
-                            />
-                          </ServiceSelectTrigger>
-                          <SelectContent>
-                            {isLoadingGenomes ? (
-                              <div className="flex items-center justify-center p-4">
-                                <Spinner className="mr-2 size-4" />
-                                <span className="text-sm text-muted-foreground">
-                                  Loading genomes...
-                                </span>
-                              </div>
-                            ) : genomeOptions.length === 0 ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
-                                No genomes found in the selected genome group
-                              </div>
-                            ) : (
-                              <SelectGroup>
-                                {genomeOptions.map((genome) => {
-                                  const displayLabel = genome.genome_name
-                                    ? `${genome.genome_id} -- ${genome.genome_name}`
-                                    : genome.genome_id;
-                                  return (
-                                    <SelectItem
-                                      key={genome.genome_id}
-                                      value={genome.genome_id}
-                                    >
-                                      {displayLabel}
-                                    </SelectItem>
-                                  );
-                                })}
-                              </SelectGroup>
-                            )}
-                          </SelectContent>
-                        </Select>
-                        {isLoadingGenomes && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Spinner className="size-4" />
-                            <span>Loading genomes from genome group...</span>
-                          </div>
-                        )}
-                        {loadError ? (
-                          <FieldErrorDetails
-                            summary={genomeOptionsErrorTitle}
-                            details={loadError}
-                          />
-                        ) : (
-                          <FieldErrors field={field} />
-                        )}
-                      </FieldItem>
-                    );
-                  }}
+                  {(field) => (
+                    <GroupMemberSelect
+                      noun="genome"
+                      label="Genome ID"
+                      options={genomeOptions.map((genome) => ({
+                        value: genome.genome_id,
+                        label: genome.genome_name
+                          ? `${genome.genome_id} -- ${genome.genome_name}`
+                          : genome.genome_id,
+                      }))}
+                      isLoading={isLoadingGenomes}
+                      hasGroup={selectGenomegroup.length > 0}
+                      waitingPlaceholder={
+                        isValidatingGenomeGroup
+                          ? "Validating genome group..."
+                          : "Select a valid viral genome group first"
+                      }
+                      value={selectedGenomeId}
+                      onChange={(value) => {
+                        setSelectedGenomeId(value);
+                        form.setFieldValue("ref_string", value);
+                      }}
+                      loadError={genomeOptionsError}
+                      errorTitle={genomeOptionsErrorTitle}
+                      field={field}
+                    />
+                  )}
                 </form.Field>
               )}
 
@@ -1022,6 +877,7 @@ function useMSAandSNPAnalysisPage() {
                       value={referenceFastaText}
                       onChange={handleReferenceFastaChange}
                       placeholder="Enter a FASTA record of a reference sequence to align"
+                      rows={10}
                       error={
                         referenceFastaValidationResult?.valid === false
                           ? referenceFastaValidationResult.message
@@ -1029,7 +885,7 @@ function useMSAandSNPAnalysisPage() {
                       }
                       validMessage={
                         referenceFastaValidationResult?.valid
-                          ? `✓ Valid FASTA with ${String(referenceFastaValidationResult.numseq)} sequence`
+                          ? validFastaMessage(referenceFastaValidationResult.numseq)
                           : null
                       }
                     />
@@ -1138,29 +994,10 @@ function useMSAandSNPAnalysisPage() {
                 </ServiceCollapsible>
               )}
 
-              <form.Field name="output_path">
-                {(outputPathField) => (
-                  <form.Field name="output_file">
-                    {(outputNameField) => (
-                      <ServiceOutputFields
-                        outputPath={{
-                          value: outputPathField.state.value,
-                          onChange: outputPathField.handleChange,
-                          errors: <FieldErrors field={outputPathField} />,
-                          invalid: fieldErrorMessage(outputPathField) !== null,
-                        }}
-                        outputName={{
-                          value: outputNameField.state.value,
-                          onChange: outputNameField.handleChange,
-                          errors: <FieldErrors field={outputNameField} />,
-                          invalid: fieldErrorMessage(outputNameField) !== null,
-                        }}
-                        onOutputNameValidationChange={setIsOutputNameValid}
-                      />
-                    )}
-                  </form.Field>
-                )}
-              </form.Field>
+              <ServiceFormOutputFields
+                form={form}
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </div>
         </MsaParametersCard>
 

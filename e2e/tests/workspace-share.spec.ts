@@ -9,6 +9,7 @@ import {
   workspaceSweepOverrides,
 } from "../fixtures/overrides";
 import { WorkspacePage } from "../pages";
+import { escapeRegExp } from "../support/regexp";
 
 const sharedRootPath = `/workspace/${e2eUsername}`;
 const notOwnerReason =
@@ -44,7 +45,7 @@ test.describe("Share tile", () => {
     await workspace.goto(sharedRootPath);
 
     await workspace.enterFolder("home");
-    await expect(page).toHaveURL(new RegExp(`${e2eHomePath}$`));
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(e2eHomePath)}$`));
     await workspace.selectFile("Datasets");
     await expect(workspace.rail.tiles()).toBeVisible();
 

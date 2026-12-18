@@ -198,6 +198,12 @@ export class ActionRail {
     });
   }
 
+  async scrollTilesToStart(): Promise<void> {
+    await this.tiles().evaluate((group) => {
+      group.scrollTop = 0;
+    });
+  }
+
   /**
    * How far the tiles' group and the whole rail around it (the toggle and the group) overflow
    * sideways (`scrollWidth - clientWidth`): 0 or less when nothing scrolls sideways.

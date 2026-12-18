@@ -1448,7 +1448,6 @@ describe("WorkspaceBrowser rendering", () => {
       const repository = new InMemoryWorkspaceRepository({ directories });
       render(
         <WorkspaceBrowser
-          key={`${props.mode}-${props.path}`}
           {...props}
           workspaceGuideUrl={guideUrl}
         />,

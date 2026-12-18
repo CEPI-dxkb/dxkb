@@ -72,7 +72,6 @@ function oneOf(types: readonly string[], typeReason: string) {
   };
 }
 
-/** A tile the selection blocks is disabled in place with its reason, not hidden. */
 export const workspaceActions: readonly WorkspaceActionConfig[] = [
   {
     id: "view",

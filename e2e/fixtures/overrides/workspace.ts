@@ -86,7 +86,6 @@ function mockWorkspaceLsResult(options: MockLsOptions): unknown {
 /** A `Workspace.list_permissions` row: a user and `r`, `w` or `a`, or the public flag as `["global_permission", "r" | "n"]`. */
 export type PermissionTuple = [string, string];
 
-/** The params of one `Workspace.set_permissions` call. */
 export interface SetPermissionsParams {
   path: string;
   permissions: PermissionTuple[];
@@ -96,11 +95,9 @@ export interface SetPermissionsParams {
 const globalPermissionKey = "global_permission";
 
 export interface WorkspacePermissionsMock {
-  /** Every `Workspace.set_permissions` call the page made, in order. */
   readonly setCalls: SetPermissionsParams[];
-  /** What `Workspace.list_permissions` answers for `path` now. */
   tuplesFor(path: string): PermissionTuple[];
-  /** The `Workspace.set_permissions` answer; list it in `extraRpc`. */
+  /** List it in `extraRpc`. */
   readonly setOverride: JsonOverride;
 }
 

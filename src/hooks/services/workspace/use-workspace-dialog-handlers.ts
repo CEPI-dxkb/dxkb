@@ -64,7 +64,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     },
     onSuccess: () => {
       clearSelection();
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "delete" });
       invalidateWorkspaceQueries(queryClient);
     },
     onError: (err) => {
@@ -86,7 +86,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       return { objects, isMove };
     },
     onSuccess: ({ objects, isMove }, { firstDestName, destinationPath }) => {
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "copy" });
       clearSelection();
       invalidateWorkspaceQueries(queryClient);
 
@@ -139,7 +139,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       return safeName;
     },
     onSuccess: (safeName) => {
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "createFolder" });
       clearSelection();
       invalidateWorkspaceQueries(queryClient);
       toast.success(namedObjectConfirmation("Created", "Folder", safeName));
@@ -159,7 +159,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       return safeName;
     },
     onSuccess: (safeName) => {
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "createWorkspace" });
       clearSelection();
       invalidateWorkspaceQueries(queryClient);
       toast.success(
@@ -175,7 +175,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
 
   const updateObjectType = useUpdateObjectType(() => {
     clearSelection();
-    dispatch({ type: "CLOSE" });
+    dispatch({ type: "CLOSE", only: "editType" });
   });
 
   const handleConfirmDelete = (): Promise<void> => {

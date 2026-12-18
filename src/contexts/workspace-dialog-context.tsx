@@ -45,7 +45,7 @@ export type WorkspaceDialogAction =
   | { type: "OPEN_CREATE_WORKSPACE" }
   | { type: "OPEN_UPLOAD"; files?: File[] }
   | { type: "OPEN_DOWNLOAD_OPTIONS"; paths: string[]; defaultName: string }
-  | { type: "CLOSE" };
+  | { type: "CLOSE"; only?: OpenDialog["type"] };
 
 const initialState: WorkspaceDialogState = {
   activeDialog: null,
@@ -77,7 +77,9 @@ function nextActiveDialog(
         defaultName: action.defaultName,
       };
     case "CLOSE":
-      return null;
+      return action.only !== undefined && activeDialog?.type !== action.only
+        ? activeDialog
+        : null;
     default:
       return activeDialog;
   }

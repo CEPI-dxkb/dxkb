@@ -74,6 +74,34 @@ describe("WorkspaceDialogContext", () => {
     expect(result.current.state.activeDialog).toBeNull();
   });
 
+  it("CLOSE with `only` closes the dialog of that type", () => {
+    const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
+
+    act(() => {
+      result.current.dispatch({ type: "OPEN_CREATE_FOLDER" });
+    });
+    act(() => {
+      result.current.dispatch({ type: "CLOSE", only: "createFolder" });
+    });
+
+    expect(result.current.state.activeDialog).toBeNull();
+  });
+
+  it("CLOSE with `only` leaves a dialog of another type open, as a finished mutation of an earlier dialog must", () => {
+    const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
+
+    act(() => {
+      result.current.dispatch({ type: "OPEN_CREATE_FOLDER" });
+    });
+    const stateBefore = result.current.state;
+    act(() => {
+      result.current.dispatch({ type: "CLOSE", only: "editType" });
+    });
+
+    expect(result.current.state).toBe(stateBefore);
+    expect(result.current.state.activeDialog).toEqual({ type: "createFolder" });
+  });
+
   it("CLOSE with no dialog open keeps the same state", () => {
     const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
     const stateBefore = result.current.state;

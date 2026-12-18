@@ -114,6 +114,9 @@ describe("useWorkspaceDialogHandlers", () => {
         options: { force: true, deleteDirectories: true },
       });
     });
+    await waitFor(() => {
+      expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "delete" });
+    });
   });
 
   it.each([
@@ -161,6 +164,9 @@ describe("useWorkspaceDialogHandlers", () => {
           move: false,
         },
       });
+    });
+    await waitFor(() => {
+      expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "copy" });
     });
   });
 
@@ -250,6 +256,7 @@ describe("useWorkspaceDialogHandlers", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Created Folder: "New Folder"');
     });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "createFolder" });
   });
 
   it("handleCreateFolder skips empty/whitespace names", async () => {
@@ -328,6 +335,7 @@ describe("useWorkspaceDialogHandlers", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Created Workspace: "my-ws"');
     });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "createWorkspace" });
   });
 
   it("handleEditTypeConfirm calls repository.updateObjectType, then names the type and closes", async () => {
@@ -358,7 +366,7 @@ describe("useWorkspaceDialogHandlers", () => {
       });
     });
     expect(options.clearSelection).toHaveBeenCalled();
-    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE" });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "editType" });
   });
 
   it("handleEditTypeConfirm says why the type did not change", async () => {

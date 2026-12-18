@@ -335,10 +335,15 @@ export function buildWorkspaceOverrides(
     buildBrowserRpcSuccess([[]]),
   );
 
-  const duOverride = workspaceRpcOverride(
-    "Workspace.du",
-    buildBrowserRpcSuccess([[]]),
-  );
+  const duOverride: JsonOverride = {
+    ...workspaceRpcOverride("Workspace.du", ""),
+    body: ({ parsedBody }) => {
+      const params = (parsedBody as { params?: { paths?: string[] }[] } | null)
+        ?.params?.[0];
+      const paths = params?.paths ?? [];
+      return buildBrowserRpcSuccess([paths.map((path) => [path, 0, 0, 0, ""])]);
+    },
+  };
 
   // Known paths resolve against `pathItems` (path resolution needs them);
   // unknown ones get a 500 so the output-name availability check treats them

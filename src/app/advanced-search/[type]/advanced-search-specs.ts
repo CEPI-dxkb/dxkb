@@ -297,6 +297,22 @@ export function rangeInputId(kind: RangeKind, edge: "from" | "to"): string {
   return `${kind}-${edge}`;
 }
 
+const partialDate = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/;
+
+/**
+ * A `YYYY` or `YYYY-MM` To date as the last second of its period: `collection_date` compares as text, so `le(…,2013-12)` misses `2013-12-05`.
+ * A full date or anything else is returned as typed.
+ */
+export function inclusiveDateUpperBound(value: string): string {
+  const match = partialDate.exec(value);
+  if (!match) return value;
+  const month = match[2] ? Number(match[2]) : 12;
+  const lastDay = new Date(0);
+  lastDay.setUTCFullYear(Number(match[1]), month, 0);
+  const day = String(lastDay.getUTCDate()).padStart(2, "0");
+  return `${match[1]}-${String(month).padStart(2, "0")}-${day}T23%3A59%3A59Z`;
+}
+
 export function advancedSearchRql(
   spec: AdvancedSearchSpec,
   values: AdvancedSearchValues,
@@ -310,10 +326,11 @@ export function advancedSearchRql(
     if (values.flags.includes(flag.id)) clauses.push(rqlEq(flag.field, flag.value));
   }
   for (const { kind, field } of spec.ranges ?? []) {
+    const to = values.text[rangeInputId(kind, "to")]?.trim();
     const range = rangeClause(
       field,
       values.text[rangeInputId(kind, "from")],
-      values.text[rangeInputId(kind, "to")],
+      kind === "date" && to ? inclusiveDateUpperBound(to) : to,
     );
     if (range) clauses.push(range);
   }

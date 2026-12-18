@@ -1,4 +1,9 @@
-import { getAppBaseUrl, getOptionalEnv, getRequiredEnv } from "../env";
+import {
+  getAppBaseUrl,
+  getOptionalEnv,
+  getRequiredEnv,
+  isE2eMockEnabled,
+} from "../env";
 
 describe("getRequiredEnv", () => {
   afterEach(() => {
@@ -95,4 +100,25 @@ describe("getOptionalEnv", () => {
     vi.stubEnv("TEST_VAR", "second");
     expect(getOptionalEnv("TEST_VAR")).toBe("second");
   });
+});
+
+describe("isE2eMockEnabled", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is true only for the exact value 1", () => {
+    vi.stubEnv("E2E_MOCK_ENABLED", "1");
+
+    expect(isE2eMockEnabled()).toBe(true);
+  });
+
+  it.each([undefined, "", "0", "true", " 1"])(
+    "is false when the variable is %j",
+    (value) => {
+      vi.stubEnv("E2E_MOCK_ENABLED", value);
+
+      expect(isE2eMockEnabled()).toBe(false);
+    },
+  );
 });

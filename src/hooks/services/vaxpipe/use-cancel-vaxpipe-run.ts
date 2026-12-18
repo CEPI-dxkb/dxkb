@@ -7,11 +7,10 @@ import { toast } from "sonner";
 
 import { ApiCallError } from "@/lib/api/types";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
-import { cancelVaxpipeRun } from "@/lib/vaxpipe/client";
+import { cancelVaxpipeRun, vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import type { VaxpipeCancelResult } from "@/lib/vaxpipe/gowe-types";
 
 import { vaxpipeRunKey } from "./use-vaxpipe-run";
-import { vaxpipeRunsKey } from "./use-vaxpipe-runs";
 
 function refreshAfterCancel(queryClient: QueryClient, id: string) {
   toast.success(`Cancel requested for run ${id}`);

@@ -1,14 +1,10 @@
 import {
   compactGeoDistribution,
   encodeGeoMap,
-  expandGeoDistribution,
-  geoTooltipBreakdownLimit,
-  isCompactGeoDistribution,
   isUsCountyKey,
   topBreakdownEntries,
   usStateTopologyNames,
   type CompactGeoDistribution,
-  type CompactGeoEntry,
 } from "@/components/organisms/geo-distribution/compact-geo";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
@@ -30,17 +26,6 @@ import {
   parseSolrFacetPivot3,
   sharedCountryFacetFetchLimit,
 } from "./utils";
-
-export {
-  compactGeoDistribution,
-  expandGeoDistribution,
-  geoTooltipBreakdownLimit,
-  isCompactGeoDistribution,
-  topBreakdownEntries,
-  usStateTopologyNames,
-  type CompactGeoDistribution,
-  type CompactGeoEntry,
-};
 
 const stateLimit = 1000;
 const countyLimit = 1000;

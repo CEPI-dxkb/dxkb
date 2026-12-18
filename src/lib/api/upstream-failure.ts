@@ -4,6 +4,7 @@
  */
 
 import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
+import { isE2eMockEnabled } from "@/lib/env";
 import { noop } from "@/lib/utils";
 
 export type UpstreamFailureCode =
@@ -461,7 +462,7 @@ export interface FetchUpstreamOptions {
 
 /** Capped by `E2E_UPSTREAM_BUDGET_MS` only when `E2E_MOCK_ENABLED=1`, so a hang outage does not sit out a production budget. */
 function e2eBudgetMs(timeoutMs: number): number {
-  if (process.env.E2E_MOCK_ENABLED !== "1") return timeoutMs;
+  if (!isE2eMockEnabled()) return timeoutMs;
   const cap = Number(process.env.E2E_UPSTREAM_BUDGET_MS);
   return Number.isFinite(cap) && cap > 0 ? Math.min(timeoutMs, cap) : timeoutMs;
 }

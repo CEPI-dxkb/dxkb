@@ -1,7 +1,5 @@
 import type { ServiceInfoPopup } from "@/types/services";
 
-export { readInputFileInfo } from "./common";
-
 export const sarsCov2GenomeAnalysisInfo: ServiceInfoPopup = {
   title: "Overview",
   description:

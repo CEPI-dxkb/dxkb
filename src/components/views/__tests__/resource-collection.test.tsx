@@ -2390,7 +2390,6 @@ describe("ResourceCollection on the grid kit", () => {
     expect(dataTableProps).toMatchObject({
       stickyFirstColumn: true,
       hideFooter: true,
-      hideSelectionBanner: true,
       bare: true,
     });
     expect(

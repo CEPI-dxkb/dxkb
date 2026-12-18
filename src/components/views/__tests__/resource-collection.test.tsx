@@ -2400,6 +2400,9 @@ describe("ResourceCollection on the grid kit", () => {
     expect(
       screen.getByText("HTTP 400 · Reference a6be00dd2bee1103-ORD"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("13,501,461 genomes in scope · limit 150,000"),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(screen.queryByText("Could not load", { exact: false })).toBeNull();
   });
@@ -2446,11 +2449,11 @@ describe("ResourceCollection on the grid kit", () => {
       { wrapper: createQueryClientWrapper() },
     );
     expect(
-      await screen.findByRole("link", { name: "Varidnaviria" }),
+      await screen.findByRole("link", { name: /^Open Varidnaviria/ }),
     ).toHaveAttribute("href", "/taxonomy/10482?tab=protein-structures");
   });
 
-  it("keeps the destructive Alert and Retry for any other read failure", () => {
+  it("answers any other read failure with the failure callout and Retry", () => {
     useResourceCollection.mockReturnValue(
       collectionResult({
         error: new DataRepositoryError(

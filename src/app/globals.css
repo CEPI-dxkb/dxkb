@@ -191,6 +191,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-notice: var(--notice);
   --color-info: var(--info);
   --color-link: var(--link);
   --color-page-title: var(--page-title);
@@ -294,6 +295,7 @@
   --destructive-inverse: oklch(0.72 0.17 18);
   --success: oklch(0.627 0.194 149.214);
   --warning: oklch(0.555 0.163 48.998);
+  --notice: oklch(0.62 0.18 37);
   --info: oklch(0.488 0.243 264.376);
   --link: oklch(0.546 0.245 262.881);
   --page-title: oklch(0.64 0.182 37.18);
@@ -382,6 +384,7 @@
   --destructive-inverse: oklch(0.72 0.17 18);
   --success: oklch(0.792 0.209 151.711);
   --warning: oklch(0.828 0.189 84.429);
+  --notice: oklch(71.57% 0.182 37.18);
   --info: oklch(0.707 0.165 254.624);
   --link: oklch(0.707 0.165 254.624);
   --page-title: oklch(71.57% 0.182 37.18);

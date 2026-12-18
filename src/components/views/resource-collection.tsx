@@ -4,9 +4,12 @@ import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
-import { CollectionErrorPanel } from "./collection-error-panel";
-import { QueryRetryButton } from "./query-retry-button";
-import { ScopeTooBroadPanel } from "./scope-too-broad-panel";
+import { GhostRows } from "@/components/shared/grid/ghost-rows";
+import {
+  CollectionReadError,
+  ScopeRefusalNote,
+  scopeRefusalOf,
+} from "./collection-read-error";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
 import {
   ResourceFilterBar,
@@ -51,13 +54,7 @@ import {
 } from "@/lib/table-layout";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { resourceCollectionPageSize } from "@/hooks/views/collection-state";
-import {
-  DataRepositoryError,
-  type DataRepository,
-  type DataResource,
-  type DataSort,
-} from "@/lib/data-api";
-import { joinTooBroadCode } from "@/lib/data-api/join-too-broad";
+import type { DataRepository, DataResource, DataSort } from "@/lib/data-api";
 import {
   resolveCollectionDownloadSpec,
   type CollectionDownloadSpec,
@@ -420,11 +417,6 @@ export function ResourceCollection<Row extends DataTableRow>({
     ]),
   );
   const collectionError = rowsRetry.error;
-  const scopeRefusal =
-    collectionError instanceof DataRepositoryError &&
-    collectionError.code === joinTooBroadCode
-      ? collectionError.details
-      : undefined;
   const rowsRetrying =
     rowsRetry.retrying || (Boolean(collection.error) && collection.isRefreshing);
   const isTotalPending =
@@ -809,6 +801,9 @@ export function ResourceCollection<Row extends DataTableRow>({
   const isPageSelected =
     pageIds.length > 0 && pageIds.every((id) => id in displayedSelection);
 
+  // With no rows held the error fills the table body, so nothing around the
+  // table moves; rows held after a failed refetch keep their count under it.
+  const errorInTable = Boolean(collectionError) && displayedRows.length === 0;
   const footer = (
     <GridFooter
       summary={
@@ -819,6 +814,9 @@ export function ResourceCollection<Row extends DataTableRow>({
           total={displayedTotal}
           noun={{ one: "result", many: "results" }}
         />
+      }
+      start={
+        errorInTable ? <ScopeRefusalNote error={collectionError} /> : undefined
       }
       selection={
         !collectionError && selectedCount > 0 ? (
@@ -859,35 +857,21 @@ export function ResourceCollection<Row extends DataTableRow>({
     />
   );
 
-  const errorPanel = collectionError ? (
-    scopeRefusal ? (
-      <ScopeTooBroadPanel
-        message={formatUserFacingErrorMessage(
-          collectionError,
-          genericCollectionErrorMessage,
-        )}
-        details={scopeRefusal}
-        error={collectionError}
-        tab={scopeNarrowing?.tab}
-      />
-    ) : (
-      <CollectionErrorPanel
-        title={`Could not load ${profile.label.toLowerCase()}`}
-        message={formatUserFacingErrorMessage(
-          collectionError,
-          genericCollectionErrorMessage,
-        )}
-        error={collectionError}
-        busy={rowsRetrying}
-      >
-        <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
-      </CollectionErrorPanel>
-    )
+  const readError = collectionError ? (
+    <CollectionReadError
+      error={collectionError}
+      message={formatUserFacingErrorMessage(
+        collectionError,
+        genericCollectionErrorMessage,
+      )}
+      label={profile.label.toLowerCase()}
+      tab={scopeNarrowing?.tab}
+      retrying={rowsRetrying}
+      onRetry={rowsRetry.retry}
+      placement={errorInTable ? "table" : "strip"}
+    />
   ) : null;
-  // With no rows held the error fills the table body, so nothing around the
-  // table moves; rows held after a failed refetch keep their count under it.
-  const errorInTable = Boolean(collectionError) && displayedRows.length === 0;
-  const collectionAlert = errorInTable ? null : errorPanel;
+  const collectionAlert = errorInTable ? null : readError;
   const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
     ? actionAlert
     : null;
@@ -999,12 +983,14 @@ export function ResourceCollection<Row extends DataTableRow>({
             isRefreshing={collection.isPlaceholderData}
             errorMessage={
               collectionError
-                ? scopeRefusal
+                ? scopeRefusalOf(collectionError)
                   ? scopeTooBroadTableMessage
                   : gridTableErrorMessage
                 : undefined
             }
-            errorContent={errorInTable ? errorPanel : undefined}
+            errorContent={
+              errorInTable ? <GhostRows>{readError}</GhostRows> : undefined
+            }
             emptyAction={emptyAction}
             cursorRowId={shownCursorId}
             onKeyAction={onKeyAction}

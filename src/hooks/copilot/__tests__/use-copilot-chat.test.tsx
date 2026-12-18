@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createElement, type ReactNode } from "react";
@@ -7,7 +7,7 @@ import { isCopilotTurnActive } from "@/lib/copilot/turn";
 import { clearAccountCaches } from "@/lib/account-caches";
 import { isInSubmitWindow } from "@/lib/jobs/recent-submit";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientWrapper, nextRefetchInterval } from "@/test-helpers/react";
+import { createQueryClientHarness, createQueryClientWrapper, nextRefetchInterval } from "@/test-helpers/react";
 import { useCopilotChat, type CopilotSendResult } from "../use-copilot-chat";
 import { useCopilotSession } from "../use-copilot-queries";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -234,9 +234,7 @@ describe("useCopilotChat", () => {
           HttpResponse.json({ title: null }),
         ),
       );
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
+      const { queryClient } = createQueryClientHarness();
       const wrapper = ({ children }: { children: ReactNode }) =>
         createElement(QueryClientProvider, { client: queryClient }, children);
       const rendered = renderHook(
@@ -825,9 +823,7 @@ describe("useCopilotChat", () => {
           HttpResponse.json({ title: null }),
         ),
       );
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
+      const { queryClient } = createQueryClientHarness();
       const invalidate = vi.spyOn(queryClient, "invalidateQueries");
       const wrapper = ({ children }: { children: ReactNode }) =>
         createElement(QueryClientProvider, { client: queryClient }, children);

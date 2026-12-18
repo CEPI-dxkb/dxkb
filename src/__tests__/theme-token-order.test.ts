@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { themeList } from "@/styles/themes";
+import { readThemeBlocks } from "@/test-helpers/theme-css";
 
 const repoRoot = resolve(__dirname, "..", "..");
 
@@ -16,32 +17,9 @@ const themeFiles = [
 // The themes the app offers, not a hand-kept copy of them.
 const expectedThemes = themeList;
 
-interface ThemeBlock {
-  file: string;
-  selector: string;
-  declarations: string[];
-}
-
-function readBlocks(file: string): ThemeBlock[] {
-  const css = readFileSync(join(repoRoot, file), "utf8").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
-  const blocks: ThemeBlock[] = [];
-  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const declarations = body
-      .split(";")
-      .map((declaration) => declaration.trim())
-      .filter(Boolean)
-      .map((declaration) => declaration.slice(0, declaration.indexOf(":")).trim());
-    blocks.push({ file, selector: selector.trim(), declarations });
-  }
-  return blocks;
-}
-
 const primaryHoverBlocks = themeFiles
-  .flatMap(readBlocks)
-  .filter((block) => block.declarations.includes("--primary-hover"));
+  .flatMap(readThemeBlocks)
+  .filter((block) => block.names.includes("--primary-hover"));
 
 describe("theme tokens: --primary-hover", () => {
   it("is declared once in each theme block", () => {
@@ -57,7 +35,7 @@ describe("theme tokens: --primary-hover", () => {
   it.each(primaryHoverBlocks.map((block) => [block.selector, block] as const))(
     "is the last custom property in %s",
     (_selector, block) => {
-      const customProperties = block.declarations.filter((name) =>
+      const customProperties = block.names.filter((name) =>
         name.startsWith("--"),
       );
 

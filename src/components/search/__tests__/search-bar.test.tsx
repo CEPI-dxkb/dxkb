@@ -4,6 +4,7 @@ import { act, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { valueImportsMatching } from "@/test-helpers/static-imports";
+import { createQueryClientHarness } from "@/test-helpers/react";
 
 const { dynamicGate, mockPathname, mockPush, mockSearchParams } = vi.hoisted(() => ({
   dynamicGate: {
@@ -82,9 +83,7 @@ function deferDynamicLoad() {
 }
 
 function renderSearchBar(props: Record<string, unknown> = {}) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return render(
     <QueryClientProvider client={queryClient}>
       <SearchBar {...props} />

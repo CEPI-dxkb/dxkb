@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  oklabToSrgb,
+  paintOver,
+  srgbContrast,
+  type Oklab,
+  type Srgb,
+} from "@/test-helpers/oklch-contrast";
+import { readThemeBlocks, themeFiles } from "@/test-helpers/theme-css";
 
 const repoRoot = resolve(__dirname, "..", "..");
-
-const themeFiles = [
-  "src/app/globals.css",
-  "src/styles/themes/violet-theme.css",
-  "src/styles/themes/bvbrc-theme.css",
-] as const;
 
 const expectedThemes = [
   "dxkb-light",
@@ -28,37 +30,9 @@ const noticePath = "src/components/interactions/graph-truncation-notice.tsx";
  */
 const guardedLight = ["dxkb-light"];
 
-interface ThemeBlock {
-  selector: string;
-  values: Map<string, string>;
-}
-
-function readBlocks(file: string): ThemeBlock[] {
-  const css = readFileSync(join(repoRoot, file), "utf8").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
-  const blocks: ThemeBlock[] = [];
-  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const values = new Map<string, string>();
-    for (const declaration of body.split(";")) {
-      const colon = declaration.indexOf(":");
-      if (colon === -1) continue;
-      values.set(
-        declaration.slice(0, colon).trim(),
-        declaration.slice(colon + 1).trim(),
-      );
-    }
-    blocks.push({ selector: selector.trim(), values });
-  }
-  return blocks;
-}
-
-type Srgb = [number, number, number];
-
 /** Unlike `theme-contrast.test.ts`, a colour keeps its alpha: the dark canvas depends on it. */
 interface Color {
-  lab: Srgb;
+  lab: Oklab;
   alpha: number;
 }
 
@@ -86,7 +60,7 @@ function mixColors(first: Color, share: number, second: Color): Color {
       (first.lab[index] * first.alpha * share +
         second.lab[index] * second.alpha * (1 - share)) /
       alpha,
-  ) as Srgb;
+  ) as Oklab;
   return { lab, alpha };
 }
 
@@ -112,44 +86,7 @@ function resolveColor(value: string, scope: Scope): Color {
   return parseOklch(value);
 }
 
-function toSrgb([lightness, a, b]: Srgb): Srgb {
-  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const linear = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
-  return linear.map((channel) => {
-    const clipped = Math.min(1, Math.max(0, channel));
-    return clipped <= 0.0031308
-      ? 12.92 * clipped
-      : 1.055 * clipped ** (1 / 2.4) - 0.055;
-  }) as Srgb;
-}
-
-function relativeLuminance([red, green, blue]: Srgb) {
-  const linear = (channel: number) =>
-    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
-}
-
-function srgbContrast(first: Srgb, second: Srgb): number {
-  const [lighter, darker] = [first, second]
-    .map(relativeLuminance)
-    .sort((x, y) => y - x);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-/** Alpha blending in gamma-encoded sRGB, as browsers composite. */
-function paintOver(top: Srgb, alpha: number, bottom: Srgb): Srgb {
-  return top.map(
-    (channel, index) => channel * alpha + bottom[index] * (1 - alpha),
-  ) as Srgb;
-}
-
-const allBlocks = themeFiles.flatMap(readBlocks);
+const allBlocks = themeFiles.flatMap(readThemeBlocks);
 
 const derivedValues = allBlocks
   .filter((block) => block.selector === "[data-theme]")
@@ -173,23 +110,23 @@ function themeScope(theme: string): Scope {
  */
 function canvasFills(theme: string): [string, Srgb][] {
   const scope = themeScope(theme);
-  const srgb = (name: string) => toSrgb(resolveColor(`var(${name})`, scope).lab);
+  const srgb = (name: string) => oklabToSrgb(resolveColor(`var(${name})`, scope).lab);
   const surface = resolveColor("var(--graph-surface)", scope);
   const muted = resolveColor("var(--muted)", scope);
   const background = srgb("--background");
-  const page = paintOver(toSrgb(muted.lab), 0.3 * muted.alpha, background);
+  const page = paintOver(oklabToSrgb(muted.lab), 0.3 * muted.alpha, background);
   return [
     ["the page", page],
     ["--background", background],
     ["--card", srgb("--card")],
   ].map(([label, backdrop]) => [
     label as string,
-    paintOver(toSrgb(surface.lab), surface.alpha, backdrop as Srgb),
+    paintOver(oklabToSrgb(surface.lab), surface.alpha, backdrop as Srgb),
   ]);
 }
 
 function textColor(theme: string, token: string): Srgb {
-  return toSrgb(resolveColor(`var(${token})`, themeScope(theme)).lab);
+  return oklabToSrgb(resolveColor(`var(${token})`, themeScope(theme)).lab);
 }
 
 const noticeSource = readFileSync(join(repoRoot, noticePath), "utf8");

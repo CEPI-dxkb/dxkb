@@ -4,12 +4,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { ApiCallError } from "@/lib/api/types";
-import { nextRefetchInterval } from "@/test-helpers/react";
+import { createQueryClientHarness, nextRefetchInterval } from "@/test-helpers/react";
 import { jobStatuses } from "@/lib/jobs/status-groups";
 
-function createWrapper(queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false } },
-})) {
+function createWrapper(queryClient = createQueryClientHarness().queryClient) {
   function Wrapper({ children }: { children: React.ReactNode }) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
   }
@@ -296,9 +294,7 @@ describe("useJobsData", () => {
           : HttpResponse.json({ jobs: [validJob], totalTasks: 1 }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
 
     const { result } = renderHook(
       () => useJobsData({ ...defaultParams, refetchInterval: 10_000 }),
@@ -331,9 +327,7 @@ describe("useJobsData", () => {
           : HttpResponse.json({ jobs: [validJob], totalTasks: 1 }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
 
     const { result } = renderHook(
       () => useJobsData({ ...defaultParams, refetchInterval: false }),

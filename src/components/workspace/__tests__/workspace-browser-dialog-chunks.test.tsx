@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -158,9 +158,7 @@ function renderHome() {
       ],
     },
   });
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = fresh.react.createQueryClientHarness();
   const UiPreferencesWrapper = fresh.react.createUiPreferencesWrapper({});
   const { WorkspacePanelProvider } = fresh.panelContext;
   const { WorkspaceRepositoryProvider } = fresh.repositoryContext;

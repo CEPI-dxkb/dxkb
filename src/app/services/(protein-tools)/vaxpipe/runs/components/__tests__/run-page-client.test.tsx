@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   render,
@@ -14,7 +14,7 @@ import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
 import { vaxpipeRunKey } from "@/hooks/services/vaxpipe/use-vaxpipe-run";
 import type { VaxpipeRunSnapshot } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
-import { nextRefetchInterval } from "@/test-helpers/react";
+import { createQueryClientHarness, nextRefetchInterval } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import {
@@ -40,9 +40,7 @@ import {
 } from "./run-test-data";
 
 function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

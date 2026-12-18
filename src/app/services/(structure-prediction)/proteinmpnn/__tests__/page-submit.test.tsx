@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import React from "react";
 
@@ -17,7 +17,7 @@ import { AuthBoundary } from "@/lib/auth/provider";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { server } from "@/test-helpers/msw-server";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
-import { testAuthUser } from "@/test-helpers/react";
+import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 // The signed-in test user's workspace home, which the selectors list through the
@@ -26,9 +26,7 @@ const home = "/testuser@bvbrc/home";
 
 // No <StrictMode>, so a stale error left by a source swap is not cleared by a remount.
 function Providers({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   const repository = new InMemoryWorkspaceRepository({
     directories: {
       [home]: [

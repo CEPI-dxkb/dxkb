@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -8,7 +8,10 @@ import { copilotQueryKeys } from "@/lib/copilot/client";
 import { clearCopilotDrafts } from "@/lib/copilot/drafts";
 import type { CopilotMessage, CopilotSessionDetail } from "@/lib/copilot/types";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { CopilotPanel, type CopilotPanelVariant } from "../copilot-panel";
 import { useCopilot } from "../copilot-provider";
 import { useCopilotActions } from "../use-copilot-actions";
@@ -321,9 +324,7 @@ describe("CopilotPanel markdown renderer", () => {
         HttpResponse.json({ ...sessionDetail(String(params.id)), messages: [stored] }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { container } = render(
       <QueryClientProvider client={queryClient}>
         <FreshPanel variant="sheet" />

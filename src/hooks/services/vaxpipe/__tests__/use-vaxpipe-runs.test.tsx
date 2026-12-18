@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
-import { nextRefetchInterval } from "@/test-helpers/react";
+import { createQueryClientHarness, nextRefetchInterval } from "@/test-helpers/react";
 
 import {
   useVaxpipeRuns,
@@ -102,9 +102,7 @@ describe("useVaxpipeRuns", () => {
   it("reads the runs list and whether it is cut short", async () => {
     const runs = [item("RUNNING")];
     serveRuns(runs, true);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
 
     const { result } = renderHook(() => useVaxpipeRuns(), {
       wrapper: createWrapper(queryClient),
@@ -123,9 +121,7 @@ describe("useVaxpipeRuns", () => {
 
   it("stops polling once no run is active", async () => {
     serveRuns([item("COMPLETED")]);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(() => useVaxpipeRuns(), {
       wrapper: createWrapper(queryClient),
     });
@@ -138,9 +134,7 @@ describe("useVaxpipeRuns", () => {
 
   it("decides a window-focus re-read from the list, not always", async () => {
     serveRuns([item("COMPLETED")]);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(() => useVaxpipeRuns(), {
       wrapper: createWrapper(queryClient),
     });
@@ -157,9 +151,7 @@ describe("useVaxpipeRuns", () => {
 
   it("reads once and neither polls nor re-reads on focus when poll is false", async () => {
     serveRuns([item("RUNNING")]);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(() => useVaxpipeRuns({ poll: false }), {
       wrapper: createWrapper(queryClient),
     });
@@ -182,9 +174,7 @@ describe("useVaxpipeRuns", () => {
       ),
     );
     const { result } = renderHook(() => useVaxpipeRuns(), {
-      wrapper: createWrapper(
-        new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-      ),
+      wrapper: createWrapper(createQueryClientHarness().queryClient),
     });
     await waitFor(() => {
       expect(result.current.isError).toBe(true);

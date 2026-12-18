@@ -5,6 +5,7 @@ import React from "react";
 
 import { useServiceFormSubmission } from "@/hooks/services/use-service-form-submission";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { clearAccountCaches } from "@/lib/account-caches";
 import { isInSubmitWindow } from "@/lib/jobs/recent-submit";
 import { toast } from "sonner";
@@ -25,9 +26,7 @@ interface SuccessToastOptions {
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -44,9 +43,7 @@ describe("useServiceFormSubmission", () => {
         HttpResponse.json({ job: [{ id: "job-789" }] }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const ownWrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -82,9 +79,7 @@ describe("useServiceFormSubmission", () => {
         ),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const ownWrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -112,9 +107,7 @@ describe("useServiceFormSubmission", () => {
         HttpResponse.json({ error: "bad params" }, { status: 400 }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const ownWrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -354,11 +347,7 @@ describe("useServiceFormSubmission with an external submission", () => {
       refreshAfterSubmit?: (queryClient: QueryClient) => void;
     } = externalSubmission,
   ) {
-    const client =
-      queryClient ??
-      new QueryClient({
-        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-      });
+    const client = queryClient ?? createQueryClientHarness().queryClient;
     return renderHook(
       () =>
         useServiceFormSubmission({
@@ -400,9 +389,7 @@ describe("useServiceFormSubmission with an external submission", () => {
       success: true,
       job: [{ id: "sub_1" }],
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderExternal(queryClient);
 
@@ -429,9 +416,7 @@ describe("useServiceFormSubmission with an external submission", () => {
       success: true,
       job: [{ id: "sub_1" }],
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const refreshAfterSubmit = vi.fn();
     const { result } = renderExternal(queryClient, {

@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { DataRepository } from "@/lib/data-api";
 import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
+import { stubMatchMediaSwitch } from "@/test-helpers/match-media";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { ResourceCollection } from "../resource-collection";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
@@ -114,34 +115,6 @@ vi.mock("@/components/workspace/selection-to-group-dialog", async () =>
   ).selectionToGroupDialogMock(),
 );
 
-function mockViewport(initiallyNarrow = false) {
-  const listeners = new Set<() => void>();
-  const state = { matches: initiallyNarrow };
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: vi.fn(() => ({
-      get matches() {
-        return state.matches;
-      },
-      media: "(max-width: 47.999rem)",
-      onchange: null,
-      addEventListener: (_event: string, listener: () => void) => {
-        listeners.add(listener);
-      },
-      removeEventListener: (_event: string, listener: () => void) => {
-        listeners.delete(listener);
-      },
-      dispatchEvent: () => true,
-    })),
-  });
-  return {
-    crossBreakpoint(matches: boolean) {
-      state.matches = matches;
-      for (const listener of [...listeners]) listener();
-    },
-  };
-}
-
 function allPagesTaxonomyCollection() {
   const taxonomyRow = { taxon_id: "234", taxon_name: "Brucella" };
   return createResourceCollectionResult({
@@ -226,7 +199,7 @@ beforeEach(() => {
 describe("ResourceCollection action mounting across the workspace breakpoint", () => {
   it("completes a Taxonomy launch that is still resolving when the layout flips", async () => {
     const user = userEvent.setup();
-    const viewport = mockViewport();
+    const viewport = stubMatchMediaSwitch();
     let resolveExport:
       ((value: { rows: { taxon_id: string }[] }) => void) | undefined;
     const exportAll = vi.fn(
@@ -251,9 +224,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
     expect(resolvingSpinner()).toBeInTheDocument();
     expect(servicesButton()).toHaveAttribute("aria-disabled", "true");
 
-    act(() => {
-      viewport.crossBreakpoint(true);
-    });
+    viewport.setMatches(true);
     expect(document.querySelector("[data-layout]")).toHaveAttribute(
       "data-layout",
       "stacked",
@@ -281,7 +252,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
 
   it("keeps an open Taxonomy chooser and its IDs when the layout flips", async () => {
     const user = userEvent.setup();
-    const viewport = mockViewport();
+    const viewport = stubMatchMediaSwitch();
 
     renderTaxonomyCollection({
       exportAll: vi.fn(() =>
@@ -295,9 +266,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
       "234,235",
     );
 
-    act(() => {
-      viewport.crossBreakpoint(true);
-    });
+    viewport.setMatches(true);
 
     expect(document.querySelector("[data-layout]")).toHaveAttribute(
       "data-layout",
@@ -309,7 +278,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
   });
 
   it("mounts the collection once on an initially narrow viewport", () => {
-    mockViewport(true);
+    stubMatchMediaSwitch(true);
 
     renderTaxonomyCollection({
       exportAll: vi.fn(() => Promise.resolve({ rows: [] })),
@@ -336,7 +305,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
   ])(
     "keeps the table and the action bar mounted with their own state across a $name transition and back",
     ({ start, then }) => {
-      const viewport = mockViewport(start);
+      const viewport = stubMatchMediaSwitch(start);
 
       renderTaxonomyCollection({
         exportAll: vi.fn(() => Promise.resolve({ rows: [] })),
@@ -348,9 +317,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
       });
 
       for (const narrow of [then, start]) {
-        act(() => {
-          viewport.crossBreakpoint(narrow);
-        });
+        viewport.setMatches(narrow);
 
         expect(document.querySelector("[data-layout]")).toHaveAttribute(
           "data-layout",
@@ -374,7 +341,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
 
   it("keeps an open Taxonomy chooser when the collection query fails", async () => {
     const user = userEvent.setup();
-    mockViewport();
+    stubMatchMediaSwitch();
     const repository = {
       exportAll: vi.fn(() => Promise.resolve({ rows: [{ taxon_id: "234" }] })),
       selected: vi.fn(() => Promise.resolve({ rows: [] })),
@@ -416,7 +383,7 @@ describe("CollectionSelectionActions progress across the workspace breakpoint", 
     "completes a SERVICES resolution still in flight across a $name transition and back",
     async ({ start, then }) => {
       const user = userEvent.setup();
-      const viewport = mockViewport(start);
+      const viewport = stubMatchMediaSwitch(start);
       let resolveSelected:
         ((value: { rows: { genome_id: string }[] }) => void) | undefined;
       const selected = vi.fn(
@@ -433,9 +400,7 @@ describe("CollectionSelectionActions progress across the workspace breakpoint", 
       expect(resolvingSpinner()).toBeInTheDocument();
 
       for (const narrow of [then, start]) {
-        act(() => {
-          viewport.crossBreakpoint(narrow);
-        });
+        viewport.setMatches(narrow);
         expect(resolvingSpinner()).toBeInTheDocument();
         expect(servicesButton()).toHaveAttribute("aria-disabled", "true");
       }
@@ -462,7 +427,7 @@ describe("CollectionSelectionActions progress across the workspace breakpoint", 
     "keeps open COPY and GROUP dialogs and their resolved IDs across a $name transition and back",
     async ({ start, then }) => {
       const user = userEvent.setup();
-      const viewport = mockViewport(start);
+      const viewport = stubMatchMediaSwitch(start);
       const selected = vi.fn(() =>
         Promise.resolve({
           rows: [{ genome_id: "83332.12" }, { genome_id: "83332.13" }],
@@ -479,9 +444,7 @@ describe("CollectionSelectionActions progress across the workspace breakpoint", 
       );
 
       for (const narrow of [then, start]) {
-        act(() => {
-          viewport.crossBreakpoint(narrow);
-        });
+        viewport.setMatches(narrow);
         expect(document.querySelector("[data-layout]")).toHaveAttribute(
           "data-layout",
           narrow ? "stacked" : "resizable",

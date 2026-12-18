@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
 import { useServiceFormSubmission } from "@/hooks/services/use-service-form-submission";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness } from "@/test-helpers/react";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -54,12 +55,6 @@ function renderWithClient(ui: ReactNode, queryClient: QueryClient) {
   );
 }
 
-function newClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-}
-
 describe("ServiceSubmitError", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -86,7 +81,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Submit" }));
@@ -121,7 +117,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("bad params 1");
@@ -159,7 +156,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => {
@@ -191,7 +189,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => {
@@ -220,7 +219,8 @@ describe("ServiceSubmitError", () => {
       ),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
 
@@ -243,7 +243,7 @@ describe("ServiceSubmitError", () => {
     );
     const user = userEvent.setup();
     // One client for the whole session: the mutation cache outlives navigation.
-    const queryClient = newClient();
+    const { queryClient } = createQueryClientHarness();
 
     const firstVisit = renderWithClient(
       <ServiceForm serviceName="BLAST" />,

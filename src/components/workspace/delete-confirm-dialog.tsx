@@ -123,7 +123,7 @@ export function DeleteConfirmDialog({
           >
             {isDeleting ? (
               <>
-                <Spinner className="mr-2 size-3.5 shrink-0" />
+                <Spinner aria-hidden className="mr-2 size-3.5 shrink-0" />
                 Deleting…
               </>
             ) : (

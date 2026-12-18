@@ -55,7 +55,7 @@ describe("EditTypeDialog", () => {
     const user = userEvent.setup();
     const { onConfirm, onOpenChange } = renderDialog({ isUpdating: true });
 
-    const save = screen.getByRole("button", { name: /Saving…/ });
+    const save = screen.getByRole("button", { name: "Saving…" });
     expect(save).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     expect(screen.getByRole("combobox")).toBeDisabled();

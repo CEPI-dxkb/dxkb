@@ -49,7 +49,7 @@ import type {
   RowsResult,
 } from "./types";
 import { defaultFacetLimit, sortKeys } from "./types";
-import { pageSize as defaultPageSize } from "./validation";
+import { pageSize as defaultPageSize } from "./limits";
 
 interface RepositoryOptions {
   baseUrl: string;

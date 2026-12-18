@@ -91,12 +91,12 @@ import {
 } from "@/lib/jobs/status-groups";
 import {
   addExternalRunCounts,
-  compareJobsBy,
   filterExternalRuns,
   jobsWindow,
   mergeExternalRuns,
   type MergedJobs,
 } from "@/lib/jobs/external-runs";
+import { compareJobsBy } from "@/lib/jobs/job-sort";
 import {
   fromLocalDateParam,
   toLocalDateParam,

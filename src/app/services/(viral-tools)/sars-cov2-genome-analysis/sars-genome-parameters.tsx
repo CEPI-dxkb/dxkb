@@ -149,9 +149,6 @@ export function SarsGenomeParameters({
                       }
                     }}
                     placeholder="e.g. Severe acute respiratory syndrome coronavirus 2"
-                    includeViruses={false}
-                    includeBacteria={false}
-                    includeEukaryotes={false}
                     fieldError={fieldErrorMessage(field)}
                   />
                 </FieldItem>

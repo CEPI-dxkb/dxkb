@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { genomeFields } from "@/constants/datafields/genome";
 import { featureGridDefaultOrder } from "@/lib/feature-view/query";
-import { dataResources, maxFacetLimit } from "../types";
+import { maxIdentifierLength, maxSelectedRows } from "../limits";
+import { dataResources, maxExportRows, maxFacetLimit } from "../types";
 import { dataQueryKeys } from "../query-options";
 import { resourceRegistry } from "../resources";
 import {
@@ -17,9 +18,6 @@ import {
   taxonomyRecordSchema,
 } from "../schemas";
 import {
-  maxExportRows,
-  maxIdentifierLength,
-  maxSelectedRows,
   validateDataApiRequest,
   validateDownloadRequest,
 } from "../validation";

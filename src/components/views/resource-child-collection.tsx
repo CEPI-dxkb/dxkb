@@ -28,6 +28,10 @@ import {
 const repository = new DataRepository();
 type ChildRow = Record<string, unknown>;
 
+/**
+ * Columns a single genome's grid repeats on every row: the page's own genome.
+ * Hidden by default there (still under Columns), shown on every other grid.
+ */
 const genomeScopedHiddenColumns = ["genome_id", "genome_name"] as const;
 
 function asChildProfile<Row extends DataTableRow>(

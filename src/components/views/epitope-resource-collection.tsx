@@ -17,7 +17,6 @@ const repository = new DataRepository();
 
 interface EpitopeResourceCollectionProps {
   baseRql?: string;
-  enableFacets?: boolean;
   enableRowLinks?: boolean;
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
@@ -26,7 +25,6 @@ interface EpitopeResourceCollectionProps {
 
 export function EpitopeResourceCollection({
   baseRql,
-  enableFacets = true,
   enableRowLinks = true,
   initialState,
   keywordMode = "server",
@@ -34,12 +32,12 @@ export function EpitopeResourceCollection({
 }: EpitopeResourceCollectionProps) {
   const [urlState, setState] = useCollectionUrlState(epitopeCollectionOptions);
   const state = initialState ?? urlState;
-  const profile = enableFacets
-    ? epitopeCollectionProfile
-    : { ...epitopeCollectionProfile, facets: undefined };
+  const profile = serverKeywordMode
+    ? { ...epitopeCollectionProfile, serverKeywordMode }
+    : epitopeCollectionProfile;
   return (
     <ResourceCollection<EpitopeViewRecord>
-      profile={serverKeywordMode ? { ...profile, serverKeywordMode } : profile}
+      profile={profile}
       repository={repository}
       state={state}
       filtersBesideRql={[

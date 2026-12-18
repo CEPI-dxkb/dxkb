@@ -10,7 +10,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 export const keywordDebounceMs = 300;
 
 /**
- * A draft over a committed value that lives elsewhere (usually the URL), committed after `delayMs` of no typing.
+ * A draft over a committed value that lives elsewhere (usually the URL), committed after `keywordDebounceMs` of no typing.
  * A `committed` change from outside replaces the draft, but this hook's own write landing does not, so text typed since survives;
  * `flushOnUnmount` commits a pending draft when the owner unmounts first.
  */
@@ -19,11 +19,9 @@ export function useDebouncedDraft(
   commit: (value: string) => void,
   {
     normalize = identity,
-    delayMs = keywordDebounceMs,
     flushOnUnmount = false,
   }: {
     normalize?: (value: string) => string;
-    delayMs?: number;
     flushOnUnmount?: boolean;
   } = {},
 ): readonly [string, (value: string) => void] {
@@ -73,11 +71,11 @@ export function useDebouncedDraft(
     if (nextCommit === committed) return;
     const timeout = setTimeout(() => {
       commitDraft(nextCommit);
-    }, delayMs);
+    }, keywordDebounceMs);
     return () => {
       clearTimeout(timeout);
     };
-  }, [committed, delayMs, nextCommit]);
+  }, [committed, nextCommit]);
 
   return [draft, setDraft];
 }

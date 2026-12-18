@@ -31,13 +31,8 @@ import { validateRql } from "./rql";
 import { maxExportRows, maxFacetLimit, sortKeys } from "./types";
 import type { DataApiRequest, DataResource, DataSort } from "./types";
 
-export {
-  maxFields,
-  maxIdentifierLength,
-  maxSelectedRows,
-  pageSize,
-} from "./limits";
-export { maxExportRows, maxRequestBytes } from "./types";
+export { maxSelectedRows } from "./limits";
+export { maxRequestBytes } from "./types";
 
 const fieldListSchema = z.array(z.string().min(1).max(128)).max(maxFields);
 const sortKeySchema = z.object({

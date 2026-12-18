@@ -904,6 +904,7 @@ function useDataTableContent(
       {!hideColumnControls && (
         <DataTableControls
           table={table}
+          columns={columns}
           resource={resource}
           selectedIds={selectedIds}
           isAllPagesSelected={isAllPagesSelected}

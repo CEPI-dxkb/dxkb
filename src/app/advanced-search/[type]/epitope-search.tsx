@@ -14,7 +14,7 @@ import {
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
 import { KeywordCard, PathogenCard } from "./advanced-search-fields";
-import { rqlEq, rqlAnd } from "@/lib/views/rql";
+import { rqlEq, rqlAll, rqlAnyOf } from "@/lib/views/rql";
 import { encodeQueryComponent } from "@/lib/url";
 
 const assayResultOptions = ["Positive", "Negative"] as const;
@@ -52,10 +52,10 @@ export function EpitopeSearch() {
     if (proteinAccession.trim()) clauses.push(rqlEq("protein_accession", proteinAccession.trim()));
     if (assayResults.size > 0) {
       const assayClauses = [...assayResults].map((v) => rqlEq("assay_results", v));
-      clauses.push(assayClauses.length === 1 ? assayClauses[0] : `or(${assayClauses.join(",")})`);
+      clauses.push(rqlAnyOf(assayClauses));
     }
 
-    const rql = clauses.length > 0 ? rqlAnd(...clauses) : undefined;
+    const rql = rqlAll(...clauses);
     const params: string[] = [];
     if (rql) params.push(`rql=${encodeQueryComponent(rql)}`);
     if (keyword.trim()) params.push(`keyword=${encodeQueryComponent(keyword.trim())}`);

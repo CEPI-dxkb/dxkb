@@ -1,7 +1,7 @@
 import { Check, CircleDashed, Copy, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
 import {
   defaultVaxpipeFormValues,
   variantOptions,
@@ -85,10 +85,7 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
       `Sampling jobs: ${counts ? formatInteger(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatInteger(counts.designModels) : "—"}${countNote ? ` (${countNote})` : ""}`,
       `Output: ${values.output_path || "—"}/${values.output_file || "—"}`,
     ].join("\n");
-    void navigator.clipboard.writeText(text).then(
-      () => toast.success("Run summary copied"),
-      () => toast.error("Could not copy the summary"),
-    );
+    copyText("Run summary", text);
   }
 
   return (

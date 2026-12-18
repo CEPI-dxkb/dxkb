@@ -43,6 +43,28 @@ export function getFirstDefined(
   return undefined;
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function property(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null && key in value
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** `crypto.randomUUID` exists only in a secure context, so a plain-HTTP origin gets a timestamped id. */
+export function clientRowId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `${String(Date.now())}-${Math.random().toString(16).slice(2)}`;
+}
+
 export function triggerDownload(url: string, filename?: string): void {
   const anchor = document.createElement("a");
   anchor.href = url;

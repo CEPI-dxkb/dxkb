@@ -3,8 +3,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bot,
-  Check,
-  Copy,
   FileText,
   Image as ImageIcon,
   LayoutList,
@@ -14,8 +12,8 @@ import {
   ThumbsUp,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
+import { CopyTextButton } from "@/components/shared/copy-text-button";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
@@ -37,41 +35,11 @@ import type {
   CopilotSessionDetail,
   CopilotStep,
 } from "@/lib/copilot/types";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { ClarificationCardView } from "./copilot-clarification-card";
 import { ExecutionCardView } from "./copilot-execution-card";
 import { CopilotMarkdown } from "./copilot-markdown-lazy";
 import { PlanCardView } from "./copilot-plan-card";
 import { CopilotSteps } from "./copilot-progress";
-
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      aria-label={copied ? "Copied" : "Copy message"}
-      title={copied ? "Copied" : "Copy"}
-      onClick={() => {
-        navigator.clipboard
-          .writeText(text)
-          .then(() => {
-            setCopied(true);
-            setTimeout(() => {
-              setCopied(false);
-            }, 1500);
-          })
-          .catch((error: unknown) => {
-            toast.error("Could not copy the message", {
-              description: formatUserFacingErrorMessage(error, "") || undefined,
-            });
-          });
-      }}
-    >
-      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-    </Button>
-  );
-}
 
 const cardLabels: Record<string, string> = {
   plan: "a multi-step plan",
@@ -318,7 +286,7 @@ export function CopilotUserMessage({
           </BubbleContent>
         </Bubble>
         <MessageFooter reveal={latest ? "always" : "hover"}>
-          {answers.length === 0 && <CopyButton text={content} />}
+          {answers.length === 0 && <CopyTextButton text={content} label="Copy message" />}
           {onRetry && (
             <Button
               variant="ghost"
@@ -369,7 +337,7 @@ export function CopilotAssistantMessage({
           </BubbleContent>
         </Bubble>
         <MessageFooter reveal={latest ? "always" : "hover"}>
-          {message.content && <CopyButton text={message.content} />}
+          {message.content && <CopyTextButton text={message.content} label="Copy message" />}
           {message.persisted && !message.systemInitiated && (
             <RatingButtons sessionId={sessionId} message={message} />
           )}

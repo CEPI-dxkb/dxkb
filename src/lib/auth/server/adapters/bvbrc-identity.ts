@@ -16,6 +16,7 @@ import {
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
+import { capitalize } from "@/lib/utils";
 import { fail, networkFailure, ok } from "../result";
 
 function joinUrl(base: string, path = ""): string {
@@ -49,10 +50,6 @@ function causeName(cause: unknown): string | undefined {
     return undefined;
   }
   return typeof inner.name === "string" ? inner.name : undefined;
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** A spent budget (headers or body) logs as a timeout; everything else by its socket code or error name. */

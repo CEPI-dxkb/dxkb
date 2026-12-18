@@ -7,6 +7,7 @@ import {
 } from "@/lib/blast/parse-blast-output";
 import type { BlastHitMetadata, BlastResultSet } from "@/lib/blast/types";
 import { formatFileSize } from "@/lib/services/workspace/helpers";
+import { isRecord } from "@/lib/utils";
 
 /** A `blast_out.json` over this is not parsed in the browser: it would freeze the tab, so the page offers the raw file instead. */
 export const maxBlastResultBytes = 30 * 1024 * 1024;
@@ -52,10 +53,6 @@ export class BlastResultTooLargeError extends Error {
     this.rawUrl = rawUrl;
     this.atLeast = atLeast;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function declaredSize(response: Response): number | null {

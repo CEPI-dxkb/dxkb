@@ -16,17 +16,20 @@ export interface JsonRpcResponse<T = unknown> {
   jsonrpc: "2.0";
 }
 
-export type JobStatus =
-  | "pending"
-  | "queued"
-  | "init"
-  | "running"
-  | "in-progress"
-  | "completed"
-  | "failed"
-  | "cancelled"
-  | "error"
-  | "deleted";
+export const jobStatuses = [
+  "pending",
+  "queued",
+  "init",
+  "running",
+  "in-progress",
+  "completed",
+  "failed",
+  "cancelled",
+  "error",
+  "deleted",
+] as const;
+
+export type JobStatus = (typeof jobStatuses)[number];
 
 export interface JobBase {
   id: string;

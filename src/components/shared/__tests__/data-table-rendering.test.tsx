@@ -1323,17 +1323,26 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
   function captureLocalDownload() {
     let blob: Blob | undefined;
     let filename: string | undefined;
+    let attached: boolean | undefined;
     vi.spyOn(URL, "createObjectURL").mockImplementation((value) => {
       blob = value as Blob;
       return "blob:mock";
     });
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const revokeObjectURL = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => undefined);
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
       function (this: HTMLAnchorElement) {
         filename = this.download;
+        attached = this.isConnected;
       },
     );
-    return { text: () => blob?.text(), filename: () => filename };
+    return {
+      text: () => blob?.text(),
+      filename: () => filename,
+      attached: () => attached,
+      revokeObjectURL,
+    };
   }
 
   function renderLocalFallbackTable(value: string) {
@@ -1386,6 +1395,84 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
     await expect(download.text()).resolves.toBe(
       "Value\tOther\nA forged\tB",
     );
+  });
+
+  it("clicks an anchor that is in the document and then releases the object URL", async () => {
+    const user = userEvent.setup();
+    const download = captureLocalDownload();
+    renderLocalFallbackTable("A");
+
+    await user.click(
+      screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
+    );
+
+    await waitFor(() => {
+      expect(download.filename()).toBe("protein_feature.csv");
+    });
+    expect(download.attached()).toBe(true);
+    await waitFor(() => {
+      expect(download.revokeObjectURL).toHaveBeenCalledWith("blob:mock");
+    });
+  });
+
+  it("writes an array cell as its items joined by semicolons, as every other table export does", async () => {
+    const user = userEvent.setup();
+    const download = captureLocalDownload();
+    render(
+      <DataTable
+        id="dl-all-local-array"
+        data={[{ id: "aaaa-0001", tags: ["x", "y"], other: "B" }]}
+        columns={[
+          { id: "tags", label: "Tags" },
+          { id: "other", label: "Other" },
+        ]}
+        totalItems={1}
+        resource="protein_feature"
+        idField="id"
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
+    );
+
+    await waitFor(() => {
+      expect(download.filename()).toBe("protein_feature.csv");
+    });
+    await expect(download.text()).resolves.toBe('Tags,Other\n"x; y","B"');
+  });
+
+  it("writes only the displayed columns, in table order, when Displayed Columns Only is on", async () => {
+    const user = userEvent.setup();
+    const download = captureLocalDownload();
+    render(
+      <DataTable
+        id="dl-all-local-displayed"
+        data={[{ id: "aaaa-0001", a: "1", b: "2", c: "3" }]}
+        columns={[
+          { id: "a", label: "Alpha" },
+          { id: "b", label: "Beta" },
+          { id: "c", label: "Gamma" },
+        ]}
+        columnVisibility={{ b: false }}
+        columnOrder={["c", "a", "b"]}
+        totalItems={1}
+        resource="protein_feature"
+        idField="id"
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("checkbox", { name: "Download Displayed Columns Only" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
+    );
+
+    await waitFor(() => {
+      expect(download.filename()).toBe("protein_feature.csv");
+    });
+    await expect(download.text()).resolves.toBe('Gamma,Alpha\n"3","1"');
   });
 
   it("keeps CSV comma-delimited and quoted", async () => {

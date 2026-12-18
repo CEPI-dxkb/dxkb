@@ -16,6 +16,10 @@ describe("shouldRetryQuery", () => {
     );
   });
 
+  it("does not retry a refused scope", () => {
+    expect(shouldRetryQuery(0, { status: 422 })).toBe(false);
+  });
+
   it("retries other failures once", () => {
     const serverBug = new ApiCallError({ message: "boom", status: 500, code: "upstream" });
     expect(shouldRetryQuery(0, serverBug)).toBe(true);

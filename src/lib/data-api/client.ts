@@ -7,6 +7,11 @@ import {
   type FastaRequest,
   type FastaResource,
 } from "./fasta";
+import {
+  joinTooBroadCode,
+  readJoinTooBroadDetails,
+  type JoinTooBroadDetails,
+} from "./join-too-broad";
 import { maxExportRows, maxRequestBytes, sortKeys } from "./types";
 import type {
   CollectionRequest,
@@ -26,6 +31,7 @@ export class DataRepositoryError extends Error {
     readonly status: number,
     readonly code: string,
     readonly retryAfterMs?: number,
+    readonly details?: JoinTooBroadDetails,
   ) {
     super(message);
     this.name = "DataRepositoryError";
@@ -147,13 +153,14 @@ async function responseError(response: Response): Promise<DataRepositoryError> {
   const payload: unknown = await response.json().catch(() => null);
   const body =
     payload && typeof payload === "object"
-      ? (payload as { error?: unknown; code?: unknown })
+      ? (payload as Record<string, unknown>)
       : {};
   return new DataRepositoryError(
     typeof body.error === "string" ? body.error : statusFallback(response),
     response.status,
     typeof body.code === "string" ? body.code : "request_failed",
     retryDelay(response),
+    body.code === joinTooBroadCode ? readJoinTooBroadDetails(body) : undefined,
   );
 }
 

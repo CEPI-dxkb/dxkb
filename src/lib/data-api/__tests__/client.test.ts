@@ -354,6 +354,32 @@ describe("DataRepository", () => {
     });
   });
 
+  it("carries the join_too_broad details on the error", async () => {
+    server.use(
+      http.get("*/api/data/protein_structure", () =>
+        HttpResponse.json(
+          {
+            error: "This query matches 13,501,461 genomes.",
+            code: "join_too_broad",
+            genomeCount: 13501461,
+            limit: 150000,
+            taxonId: "10239",
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+
+    await expect(
+      new DataRepository().collection("protein_structure", {}),
+    ).rejects.toMatchObject({
+      status: 422,
+      code: "join_too_broad",
+      message: "This query matches 13,501,461 genomes.",
+      details: { genomeCount: 13501461, limit: 150000, taxonId: "10239" },
+    });
+  });
+
   it("keeps the route's own message when the body has one", async () => {
     captureGateway("get", "/api/data/genome_sequence", () =>
       HttpResponse.json(

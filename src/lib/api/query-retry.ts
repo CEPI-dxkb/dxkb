@@ -5,15 +5,22 @@ function isUpstreamOutageStatus(status: number): boolean {
   return status === 502 || status === 503 || isGatewayTimeoutStatus(status);
 }
 
-/** Whether a query error is an upstream outage, read from the `status` every client error type carries. */
-export function isUpstreamOutage(error: unknown): boolean {
+function errorStatus(error: unknown): number | undefined {
   const status =
     typeof error === "object" && error !== null && "status" in error
       ? error.status
       : undefined;
-  return typeof status === "number" && isUpstreamOutageStatus(status);
+  return typeof status === "number" ? status : undefined;
+}
+
+/** Whether a query error is an upstream outage, read from the `status` every client error type carries. */
+export function isUpstreamOutage(error: unknown): boolean {
+  const status = errorStatus(error);
+  return status !== undefined && isUpstreamOutageStatus(status);
 }
 
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
-  return failureCount < 1 && !isUpstreamOutage(error);
+  return (
+    failureCount < 1 && !isUpstreamOutage(error) && errorStatus(error) !== 422
+  );
 }

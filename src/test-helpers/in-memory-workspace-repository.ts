@@ -19,6 +19,7 @@ import {
   withWorkspaceRealm,
 } from "@/lib/services/workspace/path-utils";
 import { assertNoProtectedFolders } from "@/lib/services/workspace/protected-folders";
+import type { ShareChanges } from "@/lib/services/workspace/share-rules";
 import type {
   AppendToIdGroupInput,
   ArchiveRequest,
@@ -40,6 +41,7 @@ type CallRecord =
   | { method: "listDirectory"; input: ListDirectoryInput }
   | { method: "getRaw"; paths: string[]; options?: WorkspaceReadOptions }
   | { method: "listPermissions"; paths: string[] }
+  | { method: "setPermissions"; path: string; changes: ShareChanges }
   | { method: "createFolder"; path: string }
   | { method: "createUploadNode"; input: UploadNodeRequest }
   | { method: "saveObject"; path: string; type: string; overwrite?: boolean }
@@ -161,7 +163,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
         items,
       ]),
     );
-    this.permissions = fixtures.permissions ?? {};
+    this.permissions = { ...fixtures.permissions };
     this.downloadUrls = fixtures.downloadUrls ?? {};
     this.diskUsageMap = fixtures.diskUsage ?? {};
     this.errors = fixtures.errors ?? {};
@@ -264,6 +266,30 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
         result[normalized] = this.permissions[normalized] ?? [];
       }
       return result;
+    });
+  }
+
+  setPermissions(path: string, changes: ShareChanges): Promise<void> {
+    return this.run(() => {
+      this.calls.push({ method: "setPermissions", path, changes });
+      this.throwIfConfigured("setPermissions");
+      const normalized = normalize(path);
+      const stored = this.permissions[normalized] ?? [];
+      const globalRow = stored.find(([user]) => user === "global_permission");
+      const rows = stored.filter(([user]) => user !== "global_permission");
+      for (const { user, permission } of changes.users) {
+        const index = rows.findIndex(([existing]) => existing === user);
+        if (permission === "n") {
+          if (index >= 0) rows.splice(index, 1);
+        } else if (index >= 0) {
+          rows[index] = [user, permission];
+        } else {
+          rows.push([user, permission]);
+        }
+      }
+      const global = changes.global ?? globalRow?.[1];
+      this.permissions[normalized] =
+        global === undefined ? rows : [...rows, ["global_permission", global]];
     });
   }
 

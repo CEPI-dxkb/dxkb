@@ -112,6 +112,36 @@ describe("useWorkspaceDirectory", () => {
     });
   });
 
+  it("counts the global tuple as the unlisted owner: private is 1, shared with one user is 2", async () => {
+    // list_permissions never lists a top-level workspace's owner, so the global tuple stands in for it.
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/": [],
+        "/alice@bvbrc": [
+          { name: "Private", type: "folder" },
+          { name: "ForDovie", type: "folder" },
+        ],
+      },
+      permissions: {
+        "/alice@bvbrc/Private": [["global_permission", "n"]],
+        "/alice@bvbrc/ForDovie": [
+          ["dovie@bvbrc", "r"],
+          ["global_permission", "n"],
+        ],
+      },
+    });
+    const { result } = renderHook(
+      () => useWorkspaceDirectory({ kind: "sharedRoot", currentUser: "alice" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => {
+      expect(result.current.memberCountByPath).toEqual({
+        "/alice@bvbrc/Private": 1,
+        "/alice@bvbrc/ForDovie": 2,
+      });
+    });
+  });
+
   it("merges the shared folder's own permissions, so write access in it reaches the caller", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {

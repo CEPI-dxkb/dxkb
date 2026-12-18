@@ -228,28 +228,50 @@ describe("useWorkspaceObjectSearch", () => {
 
   it("settles a Retry that fails again with the same message", async () => {
     const repo = new InMemoryWorkspaceRepository();
+    let fail: () => void = () => undefined;
     const searchObjects = vi
       .spyOn(repo, "searchObjects")
-      .mockRejectedValue(new Error("Workspace did not respond"));
+      .mockImplementation(
+        () =>
+          new Promise<WorkspaceItem[]>((_resolve, reject) => {
+            fail = () => {
+              reject(new Error("Workspace did not respond"));
+            };
+          }),
+      );
 
     const { result } = renderHook(
       () => useWorkspaceObjectSearch({ username: "alice" }),
       { wrapper: makeWrapper(repo) },
     );
     await waitFor(() => {
+      expect(searchObjects).toHaveBeenCalledTimes(1);
+    });
+    act(() => {
+      fail();
+    });
+    await waitFor(() => {
       expect(result.current.error).toBe("Workspace did not respond");
     });
 
-    act(() => {
-      result.current.refresh();
-    });
-    await waitFor(() => {
-      expect(searchObjects).toHaveBeenCalledTimes(2);
-    });
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
-    expect(result.current.error).toBe("Workspace did not respond");
+    for (const calls of [2, 3]) {
+      act(() => {
+        result.current.refresh();
+      });
+      await waitFor(() => {
+        expect(searchObjects).toHaveBeenCalledTimes(calls);
+      });
+      expect(result.current.loading).toBe(true);
+      expect(result.current.error).toBe("Workspace did not respond");
+
+      act(() => {
+        fail();
+      });
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+      expect(result.current.error).toBe("Workspace did not respond");
+    }
   });
 
   it("allows a repeated backend id when paths are distinct", () => {

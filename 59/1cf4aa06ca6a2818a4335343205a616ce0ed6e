@@ -1,0 +1,22 @@
+src/components/services/form-ui/__tests__/service-submit-error.test.tsx
+  s_f5bc8975cfd981::t_9d266b501e6b7a 147-211
+  s_f5bc8975cfd981::t_4d17eb41764e67 212-213
+src/components/services/form-ui/service-submit-error.tsx
+  s_f5bc8975cfd981::t_f96c48b8d4cba3 47-48,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "591cf4aa06ca6a2818a4335343205a616ce0ed6e",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

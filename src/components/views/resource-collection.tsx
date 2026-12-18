@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
 import { QueryRetryButton } from "./query-retry-button";
+import { ScopeTooBroadAlert } from "./scope-too-broad-alert";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
 import {
   ResourceFilterBar,
@@ -49,7 +50,13 @@ import {
 } from "@/lib/table-layout";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { resourceCollectionPageSize } from "@/hooks/views/collection-state";
-import type { DataRepository, DataResource, DataSort } from "@/lib/data-api";
+import {
+  DataRepositoryError,
+  type DataRepository,
+  type DataResource,
+  type DataSort,
+} from "@/lib/data-api";
+import { joinTooBroadCode } from "@/lib/data-api/join-too-broad";
 import {
   resolveCollectionDownloadSpec,
   type CollectionDownloadSpec,
@@ -217,6 +224,8 @@ function footerRange(
 const genericCollectionErrorMessage =
   "The requested records could not be loaded. Please try again.";
 
+const scopeTooBroadTableMessage = "Narrow the scope to see results.";
+
 const genericFacetErrorMessage =
   "The filter values could not be loaded. Please try again.";
 
@@ -248,6 +257,7 @@ export interface ResourceCollectionProps<Row extends DataTableRow> {
    * taxon Interactions tab); called with the selected row ids.
    */
   onShowInGraph?: (ids: string[]) => void;
+  scopeNarrowing?: { tab: string };
 }
 
 export function ResourceCollection<Row extends DataTableRow>({
@@ -265,6 +275,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   keywordPlaceholder,
   prefetchNextPage = false,
   onShowInGraph,
+  scopeNarrowing,
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
   const toolbarLayout = useCollectionToolbarLayout();
@@ -408,6 +419,11 @@ export function ResourceCollection<Row extends DataTableRow>({
     ]),
   );
   const collectionError = rowsRetry.error;
+  const scopeRefusal =
+    collectionError instanceof DataRepositoryError &&
+    collectionError.code === joinTooBroadCode
+      ? collectionError.details
+      : undefined;
   const rowsRetrying =
     rowsRetry.retrying || (Boolean(collection.error) && collection.isRefreshing);
   const isTotalPending =
@@ -843,18 +859,29 @@ export function ResourceCollection<Row extends DataTableRow>({
   );
 
   const collectionAlert = collectionError ? (
-    <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-      <AlertTitle>Could not load {profile.label.toLowerCase()}</AlertTitle>
-      <AlertDescription>
-        <p>
-          {formatUserFacingErrorMessage(
-            collectionError,
-            genericCollectionErrorMessage,
-          )}
-        </p>
-        <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
-      </AlertDescription>
-    </Alert>
+    scopeRefusal ? (
+      <ScopeTooBroadAlert
+        message={formatUserFacingErrorMessage(
+          collectionError,
+          genericCollectionErrorMessage,
+        )}
+        details={scopeRefusal}
+        tab={scopeNarrowing?.tab}
+      />
+    ) : (
+      <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
+        <AlertTitle>Could not load {profile.label.toLowerCase()}</AlertTitle>
+        <AlertDescription>
+          <p>
+            {formatUserFacingErrorMessage(
+              collectionError,
+              genericCollectionErrorMessage,
+            )}
+          </p>
+          <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
+        </AlertDescription>
+      </Alert>
+    )
   ) : null;
   const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
     ? actionAlert
@@ -965,7 +992,13 @@ export function ResourceCollection<Row extends DataTableRow>({
             scrollRegionLabel={`${profile.label} results table`}
             isLoading={isTableLoading}
             isRefreshing={collection.isPlaceholderData}
-            errorMessage={collectionError ? gridTableErrorMessage : undefined}
+            errorMessage={
+              collectionError
+                ? scopeRefusal
+                  ? scopeTooBroadTableMessage
+                  : gridTableErrorMessage
+                : undefined
+            }
             emptyAction={emptyAction}
             cursorRowId={shownCursorId}
             onKeyAction={onKeyAction}

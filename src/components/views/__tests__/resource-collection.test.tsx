@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { DataRepository } from "@/lib/data-api";
+import { DataRepositoryError, type DataRepository } from "@/lib/data-api";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import { featureCollectionProfile } from "@/lib/feature-view/profile";
 import { genomeCollectionProfile } from "@/lib/genome-view/profile";
@@ -42,6 +42,7 @@ import {
   interactionCollectionProfile,
 } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
+import { createQueryClientWrapper } from "@/test-helpers/react";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 import type { VirtualizerApi } from "@/components/shared/data-table";
@@ -2360,6 +2361,59 @@ describe("ResourceCollection on the grid kit", () => {
     expect(screen.getByText("Results unavailable")).toBeInTheDocument();
     expect(screen.queryByText(/^Showing /)).toBeNull();
     expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+  });
+
+  it("answers a too-broad refusal with the scope alert, no Retry and its own table message", async () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "This query matches 13,501,461 genomes.",
+          422,
+          "join_too_broad",
+          undefined,
+          { genomeCount: 13501461, limit: 150000 },
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(
+      await screen.findByText("Too many genomes for this table"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("This query matches 13,501,461 genomes."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Narrow the scope to see results."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Results could not be loaded.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByText("Could not load", { exact: false })).toBeNull();
+  });
+
+  it("keeps the destructive Alert and Retry for any other read failure", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "Data API did not respond",
+          502,
+          "upstream_error",
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(screen.getByText("Could not load genomes")).toBeInTheDocument();
+    expect(screen.getByText("Data API did not respond")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText("Too many genomes for this table")).toBeNull();
   });
 
   it("keeps the held rows' count under the Alert when a refetch fails", () => {

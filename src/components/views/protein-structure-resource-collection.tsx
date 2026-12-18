@@ -23,6 +23,7 @@ interface ProteinStructureResourceCollectionProps {
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
   serverKeywordMode?: "exact" | "prefix";
+  scopeNarrowing?: { tab: string };
 }
 
 function ProteinStructureResourceCollectionContent({
@@ -32,6 +33,7 @@ function ProteinStructureResourceCollectionContent({
   initialState,
   keywordMode = "server",
   serverKeywordMode,
+  scopeNarrowing,
 }: ProteinStructureResourceCollectionProps) {
   const [urlState, setState] = useCollectionUrlState(
     proteinStructureCollectionOptions,
@@ -53,6 +55,7 @@ function ProteinStructureResourceCollectionContent({
       baseRql={baseRql}
       enableRowLinks={enableRowLinks}
       keywordMode={keywordMode}
+      scopeNarrowing={scopeNarrowing}
     />
   );
 }

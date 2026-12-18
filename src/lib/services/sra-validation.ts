@@ -122,9 +122,10 @@ export async function requestSraValidation(
             : JSON.stringify(errorData.error);
       return {
         status: "error",
-        message: rawError
-          ? toPlainText(rawError)
-          : `Your input ${accession} is not valid`,
+        message: formatUserFacingErrorMessage(
+          new Error(toPlainText(rawError)),
+          `Your input ${accession} is not valid`,
+        ),
       };
     }
 

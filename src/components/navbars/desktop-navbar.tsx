@@ -94,9 +94,9 @@ const DesktopNavbar = () => {
 
           <NavigationMenu className="hidden w-full items-center justify-between lg:flex">
             <NavigationMenuList>
-              <NavigationMenuItem id="browse-nav">
+              <NavigationMenuItem id="data-nav">
                 <NavigationMenuTrigger variant="inverse">
-                  Browse
+                  Data
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <div className="grid grid-cols-2 gap-2 p-2 lg:w-115">

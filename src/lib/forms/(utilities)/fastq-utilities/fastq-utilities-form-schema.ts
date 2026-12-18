@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 import {
+  hasReadLibrary,
   libraryWithPlatformSchema,
-  type LibraryWithPlatform,
-  platformSchema,
+  missingLibraryMessage,
   type Platform,
   platformOptions,
 } from "@/lib/forms/shared-schemas";
@@ -17,10 +17,7 @@ export const pipelineActionSchema = z.enum([
 ]);
 export type PipelineAction = z.infer<typeof pipelineActionSchema>;
 
-export { platformSchema, type Platform, platformOptions };
-
-export const librarySchema = libraryWithPlatformSchema;
-export type LibraryItem = LibraryWithPlatform;
+export { type Platform, platformOptions };
 
 export const pipelineActionItemSchema = z.object({
   id: z.string(),
@@ -33,8 +30,8 @@ export type PipelineActionItem = z.infer<typeof pipelineActionItemSchema>;
 
 export const fastqUtilitiesFormSchema = z
   .object({
-    paired_end_libs: z.array(librarySchema).optional(),
-    single_end_libs: z.array(librarySchema).optional(),
+    paired_end_libs: z.array(libraryWithPlatformSchema).optional(),
+    single_end_libs: z.array(libraryWithPlatformSchema).optional(),
     srr_ids: z.array(z.string()).optional(),
 
     recipe: z.array(pipelineActionSchema).min(1, "At least one pipeline action is required"),
@@ -45,14 +42,10 @@ export const fastqUtilitiesFormSchema = z
     output_file: z.string().min(1, "Output name is required"),
   })
   .superRefine((data, ctx) => {
-    const hasPaired = data.paired_end_libs && data.paired_end_libs.length > 0;
-    const hasSingle = data.single_end_libs && data.single_end_libs.length > 0;
-    const hasSrr = data.srr_ids && data.srr_ids.length > 0;
-
-    if (!hasPaired && !hasSingle && !hasSrr) {
+    if (!hasReadLibrary(data)) {
       ctx.addIssue({
         code: "custom",
-        message: "At least one library (paired, single, or SRA) must be provided",
+        message: missingLibraryMessage,
         path: ["paired_end_libs"],
       });
     }

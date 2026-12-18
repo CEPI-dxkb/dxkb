@@ -99,23 +99,32 @@ describe("downloadResourceExport", () => {
   function spyOnDownload() {
     let exportedBlob: Blob | undefined;
     let downloadedFilename: string | undefined;
+    let attached: boolean | undefined;
     vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
       exportedBlob = blob as Blob;
       return "blob:test";
     });
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const revokeObjectURL = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => undefined);
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
       function (this: HTMLAnchorElement) {
         downloadedFilename = this.download;
+        attached = this.isConnected;
       },
     );
     return {
       text: () => exportedBlob?.text(),
       filename: () => downloadedFilename,
+      attached: () => attached,
+      revokeObjectURL,
     };
   }
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("names the file after the resource id", () => {
     const download = spyOnDownload();
@@ -140,5 +149,23 @@ describe("downloadResourceExport", () => {
       "selected",
     );
     expect(download.filename()).toBe("genome-selected.csv");
+  });
+
+  it("clicks an anchor that is in the document and releases the object URL only on the next task", () => {
+    vi.useFakeTimers();
+    const download = spyOnDownload();
+
+    downloadResourceExport(
+      "genome",
+      [{ strain: "A" }],
+      columns,
+      ["strain"],
+      "csv",
+    );
+
+    expect(download.attached()).toBe(true);
+    expect(download.revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(download.revokeObjectURL).toHaveBeenCalledWith("blob:test");
   });
 });

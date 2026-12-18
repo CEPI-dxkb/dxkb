@@ -1,3 +1,5 @@
+import { toQueryString } from "@/lib/url";
+
 /**
  * A route's `{error, code}` body is used verbatim so a specific diagnosis is
  * never replaced by a generic one; the status line is the fallback.
@@ -25,4 +27,19 @@ export async function httpFailure(
     new Error(`${subject}: ${await failureDetail(response)}`),
     { status: response.status },
   );
+}
+
+export async function getOperationJson<T>(
+  basePath: string,
+  operation: string,
+  query: Record<string, string>,
+  subject: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetch(
+    `${basePath}/${operation}?${toQueryString(new URLSearchParams(query))}`,
+    { credentials: "include", signal },
+  );
+  if (!response.ok) throw await httpFailure(response, subject);
+  return (await response.json()) as T;
 }

@@ -8,17 +8,7 @@ import {
   serializeJobsUrlState,
   type JobsUrlState,
 } from "@/lib/jobs/jobs-url-state";
-import { toQueryString } from "@/lib/url";
-
-// Same params in any order. Only for comparing addresses, never for building one.
-function sameQuery(left: string, right: string): boolean {
-  const canonical = (query: string) => {
-    const params = new URLSearchParams(query);
-    params.sort();
-    return params.toString();
-  };
-  return canonical(left) === canonical(right);
-}
+import { sameQuery, toQueryString } from "@/lib/url";
 
 /** A change to the jobs list state: the fields to set, or a function of the live URL's state that returns them. */
 export type JobsUrlStatePatch =

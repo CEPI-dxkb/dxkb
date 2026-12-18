@@ -1,6 +1,6 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { defaultJobsColumnOrder } from "@/lib/jobs/constants";
-import type { JobListItem } from "@/types/workspace";
+import type { JobListItem, JobStatus } from "@/types/workspace";
 import { renderJobCell } from "../jobs-table-cells";
 
 const job: JobListItem = {
@@ -44,4 +44,12 @@ describe("renderJobCell", () => {
       expect(container.querySelector(".text-muted-foreground")).toBeNull();
     },
   );
+
+  it("shows a status the app does not know as it is", () => {
+    render(
+      <>{renderJobCell({ ...job, status: "mystery" as JobStatus }, "status")}</>,
+    );
+
+    expect(screen.getByText("mystery")).toBeInTheDocument();
+  });
 });

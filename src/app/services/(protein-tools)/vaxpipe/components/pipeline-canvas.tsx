@@ -15,10 +15,8 @@ import {
   variantOptions,
   type Variant,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import {
-  formatCount,
-  modelCountNote,
-} from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import { modelCountNote } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 
 import type { StageFlow } from "./use-stage-flow";
@@ -259,7 +257,7 @@ function EnergyBody({ run }: { run: Run }) {
   return (
     <>
       <p className="text-3xl font-bold tabular-nums">
-        {counts ? formatCount(counts.designModels) : "—"}
+        {counts ? formatInteger(counts.designModels) : "—"}
       </p>
       <p className="text-sm text-muted-foreground">design + control models</p>
       <p
@@ -583,7 +581,7 @@ function WideCanvas({
               Sampling lanes
               <span className="font-normal text-muted-foreground tabular-nums">
                 {num(values.iterations)} × {branches} ={" "}
-                {counts ? formatCount(counts.samplingJobs) : "—"} jobs
+                {counts ? formatInteger(counts.samplingJobs) : "—"} jobs
               </span>
             </button>
             {variantOptions.map((option) => {
@@ -810,7 +808,7 @@ function NarrowCanvas({
                 <span className="text-sm text-muted-foreground tabular-nums sm:ml-auto">
                   {num(values.iterations)} × {branches} ={" "}
                   <b className="font-semibold text-foreground">
-                    {counts ? formatCount(counts.samplingJobs) : "—"}
+                    {counts ? formatInteger(counts.samplingJobs) : "—"}
                   </b>{" "}
                   jobs
                 </span>

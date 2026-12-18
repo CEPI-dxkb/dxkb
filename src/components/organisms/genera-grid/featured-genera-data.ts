@@ -1,11 +1,8 @@
 import { taxonomyHref } from "@/lib/views/hrefs";
 
-export interface FeaturedGenus {
-  name: string;
-  href: string;
-}
+import type { FeaturedOrganism } from "./featured-organisms-grid";
 
-export const featuredGenera: FeaturedGenus[] = [
+export const featuredGenera: FeaturedOrganism[] = [
   { name: "Acinetobacter", href: taxonomyHref(469) },
   { name: "Bacillus", href: taxonomyHref(1386) },
   { name: "Bartonella", href: taxonomyHref(773) },

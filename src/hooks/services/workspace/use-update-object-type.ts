@@ -6,7 +6,7 @@ import { useWorkspaceRepository } from "@/contexts/workspace-repository-context"
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { workspaceTypeName } from "@/lib/services/workspace/type-names";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 
 export function useUpdateObjectType(onUpdated?: () => void) {
   const queryClient = useQueryClient();
@@ -30,7 +30,7 @@ export function useUpdateObjectType(onUpdated?: () => void) {
     },
     onError: (error) => {
       toast.error("Failed to update object type", {
-        description: formatUserFacingErrorMessage(
+        description: workspaceErrorMessage(
           error,
           "The Workspace did not change the type.",
         ),

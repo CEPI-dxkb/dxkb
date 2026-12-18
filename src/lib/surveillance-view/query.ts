@@ -1,9 +1,8 @@
-import { validateRql } from "@/lib/data-api";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import { structuralFilterRql } from "@/lib/views/structural-rql";
 import { surveillanceMetadata } from "./fields";
@@ -19,9 +18,11 @@ export const surveillanceCollectionOptions: CollectionStateOptions = {
 export function parseSurveillanceCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, surveillanceCollectionOptions);
-  if (state.rql) state.rql = validateRql("surveillance", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "surveillance",
+    params,
+    surveillanceCollectionOptions,
+  );
 }
 
 export function surveillanceStructuralRql(

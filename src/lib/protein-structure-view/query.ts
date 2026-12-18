@@ -1,9 +1,8 @@
-import { validateRql } from "@/lib/data-api";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import {
   structuralFilterRql,
@@ -26,9 +25,11 @@ export const proteinStructureCollectionOptions: CollectionStateOptions = {
 export function parseProteinStructureCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, proteinStructureCollectionOptions);
-  if (state.rql) state.rql = validateRql("protein_structure", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "protein_structure",
+    params,
+    proteinStructureCollectionOptions,
+  );
 }
 
 export function proteinStructureStructuralRql(

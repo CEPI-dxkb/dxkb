@@ -14,6 +14,8 @@ interface QueryRetryButtonProps {
    */
   variant?: "outline" | "outline-foreground";
   label?: string;
+  /** Keeps focus where it is on press: a field's suggestion list stays open to show what the retry finds. */
+  keepFocus?: boolean;
 }
 
 export function QueryRetryButton({
@@ -22,6 +24,7 @@ export function QueryRetryButton({
   size = "sm",
   variant = "outline",
   label = "Retry",
+  keepFocus = false,
 }: QueryRetryButtonProps) {
   return (
     <Button
@@ -30,6 +33,13 @@ export function QueryRetryButton({
       size={size}
       disabled={retrying}
       aria-busy={retrying || undefined}
+      onMouseDown={
+        keepFocus
+          ? (event) => {
+              event.preventDefault();
+            }
+          : undefined
+      }
       onClick={onRetry}
     >
       {retrying ? (

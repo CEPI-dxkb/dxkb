@@ -16,6 +16,11 @@ export function formatUserFacingErrorMessage(
   return `${message.slice(0, maxUserFacingErrorMessageLength).trimEnd()}…`;
 }
 
+/** A caught value as text for a log line or a composed message; text the user reads goes through `formatUserFacingErrorMessage`. */
+export function errorMessageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** `formatUserFacingErrorMessage` behind a prefix naming the failed action; a message already starting with the prefix is not repeated. */
 export function formatPrefixedErrorMessage(
   prefix: string,
@@ -27,6 +32,13 @@ export function formatPrefixedErrorMessage(
   return `${prefix}: ${reason}`;
 }
 
+/** Keeps both ends of a name longer than `maxLength`, so a file name's extension survives. */
+export function truncateMiddle(text: string, maxLength = 36): string {
+  if (text.length <= maxLength) return text;
+  const edge = Math.floor(maxLength / 2) - 2;
+  return `${text.slice(0, edge)}...${text.slice(text.length - edge)}`;
+}
+
 export function getFirstDefined(
   obj: Record<string, unknown>,
   ...keys: string[]
@@ -36,6 +48,28 @@ export function getFirstDefined(
     if (v !== undefined && v !== null) return v;
   }
   return undefined;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function property(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null && key in value
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** `crypto.randomUUID` exists only in a secure context, so a plain-HTTP origin gets a timestamped id. */
+export function clientRowId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `${String(Date.now())}-${Math.random().toString(16).slice(2)}`;
 }
 
 export function triggerDownload(url: string, filename?: string): void {

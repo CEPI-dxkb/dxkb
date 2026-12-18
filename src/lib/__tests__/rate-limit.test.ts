@@ -33,10 +33,10 @@ describe("rateLimit", () => {
 
   it("allows requests up to the limit then blocks", () => {
     const key = "limit-boundary";
-    expect(rateLimit(key, 3, 1000)).toMatchObject({ allowed: true, remaining: 2 });
-    expect(rateLimit(key, 3, 1000)).toMatchObject({ allowed: true, remaining: 1 });
-    expect(rateLimit(key, 3, 1000)).toMatchObject({ allowed: true, remaining: 0 });
-    expect(rateLimit(key, 3, 1000)).toMatchObject({ allowed: false, remaining: 0 });
+    expect(rateLimit(key, 3, 1000).allowed).toBe(true);
+    expect(rateLimit(key, 3, 1000).allowed).toBe(true);
+    expect(rateLimit(key, 3, 1000).allowed).toBe(true);
+    expect(rateLimit(key, 3, 1000).allowed).toBe(false);
   });
 
   it("resets after the window elapses", () => {

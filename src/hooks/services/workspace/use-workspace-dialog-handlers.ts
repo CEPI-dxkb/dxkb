@@ -60,9 +60,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       invalidateWorkspaceQueries(queryClient);
     },
     onError: (err) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to delete.";
-      toast.error(message);
+      toast.error(workspaceErrorMessage(err, "Failed to delete."));
     },
   });
 
@@ -111,8 +109,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
         message = `Can not overwrite '${fullPath}'`;
         description = undefined;
       } else {
-        message =
-          err instanceof Error ? err.message : isMove ? "Move failed." : "Copy failed.";
+        message = workspaceErrorMessage(err, isMove ? "Move failed." : "Copy failed.");
         const apiResponse = apiError?.apiResponse;
         description =
           apiResponse !== undefined && apiResponse !== null

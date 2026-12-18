@@ -16,7 +16,7 @@ import {
 
 // Re-exported because this module is the action bar's public face; the policy
 // lives in `search-action-policy.ts`, shared with the test fake.
-export { notReady, type SearchActionId } from "./search-action-policy";
+export type { SearchActionId } from "./search-action-policy";
 
 export interface SearchActionBarProps {
   selectedCount: number;

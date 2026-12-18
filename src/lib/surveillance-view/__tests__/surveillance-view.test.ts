@@ -3,7 +3,6 @@ vi.mock("server-only", () => ({}));
 
 import {
   formatCoordinates,
-  formatSourceDate,
   isSurveillanceSampleId,
   parseSurveillanceCollectionState,
   surveillanceCollectionProfile,
@@ -43,11 +42,7 @@ describe("Surveillance view contracts", () => {
     ).toThrow();
   });
 
-  it("preserves source date precision and formats valid coordinates", () => {
-    expect(formatSourceDate("2024")).toBe("2024");
-    expect(formatSourceDate("2024-06")).toBe("2024-06");
-    expect(formatSourceDate("2024-06-15T14:30:00Z")).toBe("2024-06-15");
-    expect(formatSourceDate("spring 2024")).toBe("spring 2024");
+  it("formats valid coordinates", () => {
     expect(formatCoordinates("41.8800", "-87.630")).toBe(
       "41.8800° N, 87.630° W",
     );

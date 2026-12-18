@@ -7,7 +7,7 @@ import { scaleBand, scaleLinear } from "@visx/scale";
 import { useTooltip } from "@visx/tooltip";
 
 import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
-import { formatCount } from "@/lib/vaxpipe/results/format";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import {
   branchLabels,
   type BranchMutationRow,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/vaxpipe/results/types";
 
 import {
+  BandAxis,
   ChartTooltip,
   isActivationKey,
   isKeyboardFocus,
@@ -51,7 +52,7 @@ const tooltipWidth = 150;
 const tooltipHeight = 40;
 
 function modelCount(count: number): string {
-  return `${formatCount(count)} ${count === 1 ? "model" : "models"}`;
+  return formatCountOf(count, "model", "models");
 }
 
 function barName(row: FrequencyDatum, selected: boolean): string {
@@ -107,7 +108,7 @@ export function FrequencyBarChart({
             ticks={yTicks}
             yScale={yScale}
             width={plotWidth}
-            format={formatCount}
+            format={formatInteger}
           />
           <text
             transform={`translate(${String(-(marginLeft - 12))} ${String(plotHeight / 2)}) rotate(-90)`}
@@ -206,41 +207,14 @@ export function FrequencyBarChart({
             );
           })}
 
-          <line
-            x1={0}
-            x2={plotWidth}
-            y1={plotHeight}
-            y2={plotHeight}
-            stroke="var(--border)"
-            strokeWidth={1}
+          <BandAxis
+            rows={rows}
+            xScale={xScale}
+            plotWidth={plotWidth}
+            plotHeight={plotHeight}
+            stride={stride}
+            keepRanks={[selectedRank, focusedRank]}
           />
-          {rows.map((row, index) => {
-            // Many rows leave too little room for every rotated label; the
-            // picked and the focused mark keep theirs.
-            if (
-              index % stride !== 0 &&
-              row.rank !== selectedRank &&
-              row.rank !== focusedRank
-            ) {
-              return null;
-            }
-            const labelX = (xScale(row.rank) ?? 0) + xScale.bandwidth() / 2;
-            const labelY = plotHeight + 8;
-            return (
-              <text
-                key={row.rank}
-                x={labelX}
-                y={labelY}
-                transform={`rotate(-45 ${String(labelX)} ${String(labelY)})`}
-                textAnchor="end"
-                dominantBaseline="hanging"
-                fontSize={11}
-                className="fill-muted-foreground tabular-nums"
-              >
-                {row.label}
-              </text>
-            );
-          })}
         </Group>
       </svg>
       {tooltipData && (

@@ -25,6 +25,7 @@ import {
   type PickerLocation,
   type PickerTarget,
 } from "@/lib/services/workspace/picker-views";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { gridRowHeightPx } from "@/lib/grid/density";
 import { cn } from "@/lib/utils";
@@ -348,9 +349,7 @@ function NewFolderRow({ onCreate, onCancel }: NewFolderRowHandlers) {
     try {
       await onCreate(name);
     } catch (error) {
-      setBackendError(
-        error instanceof Error ? error.message : "Failed to create folder.",
-      );
+      setBackendError(workspaceErrorMessage(error, "Failed to create folder."));
       setIsCreating(false);
     }
   };

@@ -1,15 +1,10 @@
 import { taxonomyHref } from "@/lib/views/hrefs";
 
-export interface FeaturedVirus {
-  name: string;
-  href: string;
-  /** aria-label suffix; "genomes" for genome-list targets, omitted (→ "overview") for taxonomy. */
-  viewLabel?: string;
-}
+import type { FeaturedOrganism } from "./featured-organisms-grid";
 
 // Bacteriophages and Ebolavirus use multi-clause RQL filters no generic href
 // builder covers, so their raw /genome?rql= literals are intentional.
-export const featuredViruses: FeaturedVirus[] = [
+export const featuredViruses: FeaturedOrganism[] = [
   {
     name: "Bacteriophages",
     href: "/genome?rql=and(eq(genome_name,phage),eq(superkingdom,Viruses))",

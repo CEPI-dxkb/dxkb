@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   ServiceCardHeader,
   ServiceCardContent,
@@ -7,6 +9,11 @@ import {
 } from "@/components/services/form-ui/service-card";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
+import {
+  rangeInputId,
+  type RangeKind,
+  type SearchCardSpec,
+} from "./advanced-search-specs";
 
 interface FieldProps {
   value: string;
@@ -42,15 +49,17 @@ function SearchTextField({
   id,
   label,
   placeholder,
+  wide = false,
   value,
   onChange,
 }: FieldProps & {
   id: string;
   label: string;
   placeholder: string;
+  wide?: boolean;
 }) {
   return (
-    <div className="service-card-row-item">
+    <div className={wide ? "service-card-row-item md:col-span-2" : "service-card-row-item"}>
       <ServiceLabel htmlFor={id}>{label}</ServiceLabel>
       <ServiceInput
         id={id}
@@ -78,75 +87,108 @@ export function KeywordCard({ value, onChange }: FieldProps) {
   );
 }
 
-export function PathogenCard({ value, onChange }: FieldProps) {
+export function FieldCard({
+  card,
+  values,
+  onChange,
+}: {
+  card: SearchCardSpec;
+  values: Readonly<Partial<Record<string, string>>>;
+  onChange: (id: string, value: string) => void;
+}) {
   return (
-    <SearchCard title="Pathogen" grid>
-      <SearchTextField
-        id="taxon-name"
-        label="Taxon Name"
-        placeholder="e.g. Influenza A virus"
-        value={value}
-        onChange={onChange}
-      />
+    <SearchCard title={card.title} grid>
+      {card.fields.map((field) => (
+        <SearchTextField
+          key={field.id}
+          id={field.id}
+          label={field.label}
+          placeholder={field.placeholder}
+          wide={field.wide}
+          value={values[field.id] ?? ""}
+          onChange={(value) => {
+            onChange(field.id, value);
+          }}
+        />
+      ))}
     </SearchCard>
   );
 }
 
-export function GeographyCard({
-  country,
-  group,
-  onGroupChange,
-  countryValue,
-  onCountryChange,
+export function AnyOfCard({
+  title,
+  id,
+  options,
+  picked,
+  onToggle,
 }: {
-  country: "collection" | "isolation";
-  group: string;
-  onGroupChange: (value: string) => void;
-  countryValue: string;
-  onCountryChange: (value: string) => void;
+  title: string;
+  id: string;
+  options: readonly string[];
+  picked: ReadonlySet<string>;
+  onToggle: (option: string) => void;
 }) {
   return (
-    <SearchCard title="Geography" grid>
-      <SearchTextField
-        id="geographic-group"
-        label="Geographic Group"
-        placeholder="e.g. Asia"
-        value={group}
-        onChange={onGroupChange}
-      />
-      <SearchTextField
-        id={`${country}-country`}
-        label={country === "collection" ? "Collection Country" : "Isolation Country"}
-        placeholder="e.g. China"
-        value={countryValue}
-        onChange={onCountryChange}
-      />
+    <SearchCard title={title}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+        {options.map((option) => (
+          <div key={option} className="flex items-center gap-2">
+            <Checkbox
+              id={`${id}-${option}`}
+              checked={picked.has(option)}
+              onCheckedChange={() => {
+                onToggle(option);
+              }}
+            />
+            <Label htmlFor={`${id}-${option}`}>{option}</Label>
+          </div>
+        ))}
+      </div>
     </SearchCard>
   );
 }
 
 const datePlaceholder = "YYYY or YYYY-MM or YYYY-MM-DD";
 
+const rangeKinds = {
+  year: {
+    title: "Collection Year",
+    unit: "",
+    inputProps: { type: "number", min: 1900, max: 2100 },
+    placeholders: { from: "e.g. 2010", to: "e.g. 2024" },
+  },
+  date: {
+    title: "Collection Date",
+    unit: "",
+    inputProps: {},
+    placeholders: { from: datePlaceholder, to: datePlaceholder },
+  },
+  length: {
+    title: "Genome Length",
+    unit: " (bp)",
+    inputProps: { type: "number", min: 0 },
+    placeholders: { from: "e.g. 10000", to: "e.g. 50000" },
+  },
+} as const;
+
 function RangeField({
   kind,
   edge,
-  placeholder,
   value,
   onChange,
 }: FieldProps & {
-  kind: "year" | "date";
+  kind: RangeKind;
   edge: "from" | "to";
-  placeholder: string;
 }) {
-  const id = `${kind}-${edge}`;
-  const yearProps = kind === "year" ? { type: "number", min: 1900, max: 2100 } : {};
+  const id = rangeInputId(kind, edge);
+  const { unit, inputProps, placeholders } = rangeKinds[kind];
   return (
     <div className="service-card-row-item">
-      <ServiceLabel htmlFor={id}>{edge === "from" ? "From" : "To"}</ServiceLabel>
+      <ServiceLabel htmlFor={id}>{`${edge === "from" ? "From" : "To"}${unit}`}</ServiceLabel>
       <ServiceInput
         id={id}
-        {...yearProps}
-        placeholder={placeholder}
+        {...inputProps}
+        placeholder={placeholders[edge]}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
@@ -163,29 +205,16 @@ export function RangeCard({
   onFromChange,
   onToChange,
 }: {
-  kind: "year" | "date";
+  kind: RangeKind;
   from: string;
   to: string;
   onFromChange: (value: string) => void;
   onToChange: (value: string) => void;
 }) {
-  const isYear = kind === "year";
   return (
-    <SearchCard title={isYear ? "Collection Year" : "Collection Date"} grid>
-      <RangeField
-        kind={kind}
-        edge="from"
-        placeholder={isYear ? "e.g. 2010" : datePlaceholder}
-        value={from}
-        onChange={onFromChange}
-      />
-      <RangeField
-        kind={kind}
-        edge="to"
-        placeholder={isYear ? "e.g. 2024" : datePlaceholder}
-        value={to}
-        onChange={onToChange}
-      />
+    <SearchCard title={rangeKinds[kind].title} grid>
+      <RangeField kind={kind} edge="from" value={from} onChange={onFromChange} />
+      <RangeField kind={kind} edge="to" value={to} onChange={onToChange} />
     </SearchCard>
   );
 }

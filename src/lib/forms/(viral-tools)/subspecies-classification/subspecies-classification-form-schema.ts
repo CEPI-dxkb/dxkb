@@ -2,7 +2,6 @@ import { z } from "zod";
 import { getFastaErrorMessage, validateFasta } from "@/lib/fasta-validation";
 
 export const inputSourceSchema = z.enum(["fasta_data", "fasta_file"]);
-export type InputSource = z.infer<typeof inputSourceSchema>;
 
 export const subspeciesVirusTypeOptions: { value: string; label: string }[] = [
   {

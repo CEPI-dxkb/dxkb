@@ -1,13 +1,13 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { CircleAlert, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
 import { useVaxpipeResults } from "@/hooks/services/vaxpipe/use-vaxpipe-results";
 import { useVaxpipeResultsManifest } from "@/hooks/services/vaxpipe/use-vaxpipe-results-manifest";
@@ -60,17 +60,12 @@ function BranchNotice({
   switch (result.status) {
     case "fetch-error":
       return (
-        <Alert variant="destructive">
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>
-            {`Could not read the ${label} results`}
-          </AlertTitle>
-          <AlertDescription>
-            <p className="wrap-break-word">{result.error}</p>
-            {/* Never retrying here: while the reads run the branch is "loading", which this alert gives way to. */}
-            <QueryRetryButton retrying={false} onRetry={onRetry} />
-          </AlertDescription>
-        </Alert>
+        // Never retrying here: while the reads run the branch is "loading", which this alert gives way to.
+        <RetryAlert
+          title={`Could not read the ${label} results`}
+          message={result.error ?? "The result files could not be read."}
+          onRetry={onRetry}
+        />
       );
     case "invalid":
       return (
@@ -193,18 +188,13 @@ function ReadyResults({ run }: { run: VaxpipeRunSummary }) {
   if (manifest === undefined) {
     if (shownError === null) return <ResultsSkeleton />;
     return (
-      <Alert variant="destructive">
-        <CircleAlert aria-hidden="true" />
-        <AlertTitle>
-          Could not load the results
-        </AlertTitle>
-        <AlertDescription>
-          <p className="wrap-break-word">
-            {formatUserFacingErrorMessage(shownError, manifestErrorFallback)}
-          </p>
-          <QueryRetryButton retrying={isFetching} onRetry={refresh} />
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        title="Could not load the results"
+        error={shownError}
+        fallback={manifestErrorFallback}
+        retrying={isFetching}
+        onRetry={refresh}
+      />
     );
   }
 

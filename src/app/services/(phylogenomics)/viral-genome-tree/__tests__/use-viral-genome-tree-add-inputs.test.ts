@@ -3,10 +3,8 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
 import { useViralGenomeTree } from "../use-viral-genome-tree";
-import {
-  maxSequences,
-  type ViralGenomeSequenceItem,
-} from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
+import type { ViralGenomeSequenceItem } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
+import { maxSequences } from "@/lib/forms/gene-tree/gene-tree-shared";
 import type { ViralGenomeValidationResult } from "@/lib/services/genome";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { server } from "@/test-helpers/msw-server";
@@ -810,5 +808,24 @@ describe.each([
     expect(selectedFasta(result)).toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("useViralGenomeTree removeSequence", () => {
+  it("drops only the row at the given index", () => {
+    const result = renderController();
+    setSequences(result, [
+      { filename: "/ws/a.fasta", type: "aligned_dna_fasta" },
+      { filename: groupPath, type: "genome_group" },
+      { filename: "/ws/c.fasta", type: "feature_dna_fasta" },
+    ]);
+
+    act(() => {
+      result.current.removeSequence(1);
+    });
+
+    expect(
+      result.current.form.state.values.sequences.map((s) => s.filename),
+    ).toEqual(["/ws/a.fasta", "/ws/c.fasta"]);
   });
 });

@@ -22,6 +22,7 @@ import {
   taxonGenomeCountKeyPrefix,
   taxonGenomeCountQueries,
 } from "@/lib/search/all-types-query";
+import { isRecord } from "@/lib/utils";
 
 /** All-data-types search: `POST {keyword}` answered with every type's top matches; the per-type queries are built here so no caller-written RQL reaches the Data API with the caller's token. */
 const rateLimitMax = 120;
@@ -76,21 +77,17 @@ async function taxonGenomeCounts(
   }
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /**
  * Strips Solr's `responseHeader` from every entry and clears discarded `docs`
  * from `taxonGenomes:*` count entries while keeping the `{ result: { response: { numFound, docs } } }`
  * shape expected by client parsers.
  */
 function trimSearchEntry(key: string, entry: unknown): unknown {
-  if (!isPlainObject(entry) || !isPlainObject(entry.result)) return entry;
+  if (!isRecord(entry) || !isRecord(entry.result)) return entry;
   const { responseHeader: _responseHeader, ...restResult } = entry.result;
   if (
     key.startsWith(taxonGenomeCountKeyPrefix) &&
-    isPlainObject(restResult.response)
+    isRecord(restResult.response)
   ) {
     return {
       ...entry,

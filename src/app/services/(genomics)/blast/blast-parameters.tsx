@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormLabelInfo } from "@/components/forms/required-form-components";
 import {
   blastServiceDatabaseSource,
@@ -24,7 +24,6 @@ import {
   ServiceCollapsibleContent,
   ServiceCollapsibleTrigger,
 } from "@/components/services/form-ui/service-collapsible";
-import { ServiceFieldItem } from "@/components/services/form-ui/service-field";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import type { BlastForm } from "./page";
 import { DatabaseSelector } from "./database-selector";
@@ -35,7 +34,6 @@ interface ParametersProps {
   database: BlastFormData["db_precomputed_database"];
   dbPreset: WorkspaceSelectorPreset;
   databaseTypes: readonly { label: string; value: string }[];
-  outputPath: string;
   showAdvanced: boolean;
   setShowAdvanced: (open: boolean) => void;
   onDatabaseChange: (
@@ -49,7 +47,6 @@ export function BlastParameters({
   database,
   dbPreset,
   databaseTypes,
-  outputPath,
   showAdvanced,
   setShowAdvanced,
   onDatabaseChange,
@@ -107,35 +104,11 @@ export function BlastParameters({
           </form.Field>
         </div>
         <DatabaseSelector form={form} database={database} preset={dbPreset} />
-        <div className="service-card-row">
-          <form.Field name="output_path">
-            {(field) => (
-              <ServiceFieldItem>
-                <OutputFolder
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
-                <FieldErrors field={field} />
-              </ServiceFieldItem>
-            )}
-          </form.Field>
-          <form.Field name="output_file">
-            {(field) => (
-              <ServiceFieldItem>
-                <OutputFolder
-                  variant="name"
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  outputFolderPath={outputPath}
-                  onValidationChange={onOutputValidationChange}
-                />
-                <FieldErrors field={field} />
-              </ServiceFieldItem>
-            )}
-          </form.Field>
-        </div>
+        <ServiceFormOutputFields
+          form={form}
+          layout="row"
+          onOutputNameValidationChange={onOutputValidationChange}
+        />
         <ServiceCollapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
           <ServiceCollapsibleTrigger>
             Advanced Options

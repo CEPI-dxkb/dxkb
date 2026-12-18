@@ -44,5 +44,3 @@ export const featureViewRecordSchema = z.looseObject({
 });
 
 export type FeatureViewRecord = z.infer<typeof featureViewRecordSchema>;
-
-export { isFeatureId, isPatricFeatureId } from "./id";

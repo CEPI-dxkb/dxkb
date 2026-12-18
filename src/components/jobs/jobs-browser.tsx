@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Row } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -62,6 +62,7 @@ import {
   useKillJobsDialogPending,
 } from "./lazy-jobs-parts";
 import { DetailEmptyState } from "@/components/detail-panel/detail-empty-state";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { PageHeader } from "@/components/headers/page-header";
 import {
   ActionPanelShell,
@@ -91,12 +92,12 @@ import {
 } from "@/lib/jobs/status-groups";
 import {
   addExternalRunCounts,
-  compareJobsBy,
   filterExternalRuns,
   jobsWindow,
   mergeExternalRuns,
   type MergedJobs,
 } from "@/lib/jobs/external-runs";
+import { compareJobsBy } from "@/lib/jobs/job-sort";
 import {
   fromLocalDateParam,
   toLocalDateParam,
@@ -131,14 +132,13 @@ function JobsLoadError({
   onRetry: () => void;
 }) {
   return (
-    <Alert variant="destructive">
-      <AlertCircle />
-      <AlertTitle>Could not load jobs</AlertTitle>
-      <AlertDescription>
-        <p>{formatUserFacingErrorMessage(error, jobsErrorFallback)}</p>
-        <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title="Could not load jobs"
+      error={error}
+      fallback={jobsErrorFallback}
+      retrying={retrying}
+      onRetry={onRetry}
+    />
   );
 }
 

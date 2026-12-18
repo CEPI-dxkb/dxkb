@@ -1,9 +1,8 @@
-import { validateRql } from "@/lib/data-api";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import { structuralFilterRql } from "@/lib/views/structural-rql";
 import { taxonomyMetadata } from "./fields";
@@ -20,9 +19,11 @@ export const taxonomyCollectionOptions: CollectionStateOptions = {
 export function parseTaxonomyCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, taxonomyCollectionOptions);
-  if (state.rql) state.rql = validateRql("taxonomy", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "taxonomy",
+    params,
+    taxonomyCollectionOptions,
+  );
 }
 
 export function taxonomyStructuralRql(

@@ -2,15 +2,13 @@ packages:
   - .
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - archaeopteryx@3.28.0 || 3.29.0
+  - archaeopteryx@3.29.0
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - "@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1"
-  - "semver@6.3.1"
   - "undici-types@6.21.0"
 overrides:
   webpack-bundle-analyzer@3.9.0>ejs: 3.1.10
-  request@2.88.2>form-data: 2.5.6
   compression-webpack-plugin@3.1.0>serialize-javascript: 7.1.4
   auspice@3.2.0>css-loader: 7.1.4
   auspice@3.2.0>dompurify: 3.4.17
@@ -27,13 +25,11 @@ overrides:
   react-tooltip@4.5.1>uuid: 11.1.1
 allowBuilds:
   "@parcel/watcher": true
-  "@prisma/engines": true
   "@scarf/scarf": true
   core-js: false
   ejs: false
   esbuild: true
   msw: true
-  prisma: true
   sharp: true
   styled-components: false
 patchedDependencies:

@@ -5,10 +5,10 @@ import {
   getCachedRunsList,
   invalidateRunsListCache,
   setCachedRunsList,
-  type RunsListPayload,
 } from "../runs-list-cache";
+import type { VaxpipeRunsList } from "../gowe-types";
 
-const samplePayload = (id: string): RunsListPayload => ({
+const samplePayload = (id: string): VaxpipeRunsList => ({
   runs: [
     {
       id,

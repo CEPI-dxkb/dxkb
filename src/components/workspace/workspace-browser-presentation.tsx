@@ -1,19 +1,18 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { AlertCircle, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { PageHeader } from "@/components/headers/page-header";
 import { GridCard } from "@/components/shared/grid/grid-card";
 import {
   GridFooter,
   GridFooterSummary,
 } from "@/components/shared/grid/grid-footer";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import { PageHelpButton } from "@/components/views/page-help-button";
 import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
@@ -339,14 +338,12 @@ export function WorkspaceBrowserPresentation({
   const loadAlert =
     error ? (
       <div className="shrink-0 border-b p-1.5">
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertTitle>{errorTitle}</AlertTitle>
-          <AlertDescription>
-            <p>{errorMessage}</p>
-            <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          title={errorTitle}
+          message={errorMessage}
+          retrying={retrying}
+          onRetry={onRetry}
+        />
       </div>
     ) : undefined;
 

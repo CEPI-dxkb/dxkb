@@ -59,6 +59,7 @@ export function FileViewerContent({ item }: FileViewerContentProps) {
         <CsvViewer
           filePath={item.path}
           fileName={item.name}
+          objectId={item.id}
           fileSize={item.size}
         />
       );

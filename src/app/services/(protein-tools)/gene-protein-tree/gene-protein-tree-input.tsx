@@ -20,10 +20,8 @@ import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-g
 import { phylogeneticTreeInput } from "@/lib/services/info/phylogenetic-tree";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import type { GeneProteinTreeFormData } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-schema";
-import {
-  getDisplayName,
-  getSequenceTypeLabel,
-} from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-utils";
+import { getSequenceTypeLabel } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-utils";
+import { truncateMiddle } from "@/lib/utils";
 import type { GeneProteinTreeController } from "./use-gene-protein-tree";
 import { lastSegment } from "@/lib/services/workspace/path-utils";
 
@@ -122,7 +120,7 @@ export function GeneProteinTreeInput({
             heading="Selected file / feature group"
             rows={sequences.map((sequence) => ({
               id: `${sequence.type}:${sequence.filename}`,
-              name: getDisplayName(
+              name: truncateMiddle(
                 lastSegment(sequence.filename) || sequence.filename,
               ),
               path: sequence.filename,

@@ -11,7 +11,6 @@ import {
 import {
   controlModeOptions,
   deriveSampleName,
-  formatCount,
   modelCountNote,
   mutationListModeOptions,
   numberForInput,
@@ -147,10 +146,6 @@ describe("vaxpipeJobCounts", () => {
     ["nstruct over the limit", { variants: [...allMethods], ...base, nstruct: 101 }],
   ])("has no counts for %s", (_label, data) => {
     expect(vaxpipeJobCounts(data)).toBeNull();
-  });
-
-  it("formats counts with a thousands separator", () => {
-    expect(formatCount(30000)).toBe("30,000");
   });
 });
 

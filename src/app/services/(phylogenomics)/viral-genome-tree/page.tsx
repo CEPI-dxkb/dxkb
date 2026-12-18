@@ -4,11 +4,14 @@ import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
+import {
+  GeneTreeMetadata,
+  GeneTreeParameters,
+} from "@/components/services/gene-tree/gene-tree-parameters";
+import { dnaModels } from "@/lib/forms/gene-tree/gene-tree-shared";
 import { phylogeneticTreeInfo } from "@/lib/services/info/phylogenetic-tree";
 import { useViralGenomeTree } from "./use-viral-genome-tree";
 import { ViralGenomeTreeInput } from "./viral-genome-tree-input";
-import { ViralGenomeTreeMetadata } from "./viral-genome-tree-metadata";
-import { ViralGenomeTreeParameters } from "./viral-genome-tree-parameters";
 
 export default function ViralGenomeTreePage() {
   const controller = useViralGenomeTree();
@@ -17,6 +20,7 @@ export default function ViralGenomeTreePage() {
     isSubmitting,
     canSubmit,
     isOutputNameValid,
+    setIsOutputNameValid,
     handleReset,
     jobParamsDialogProps,
   } = controller;
@@ -35,8 +39,12 @@ export default function ViralGenomeTreePage() {
         className="grid grid-cols-1 items-start gap-flow md:grid-cols-2"
       >
         <ViralGenomeTreeInput controller={controller} />
-        <ViralGenomeTreeParameters controller={controller} />
-        <ViralGenomeTreeMetadata controller={controller} />
+        <GeneTreeParameters
+          form={form}
+          modelOptions={dnaModels}
+          setIsOutputNameValid={setIsOutputNameValid}
+        />
+        <GeneTreeMetadata controller={controller} />
         <ServiceFormFooter
           form={form}
           onReset={handleReset}

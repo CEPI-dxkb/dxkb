@@ -1,10 +1,8 @@
 import { overviewGroupFields } from "@/components/views/overview-group-fields";
 import { OverviewSection } from "@/components/views/overview-section";
 import { serologyFields } from "@/constants/datafields/serology";
-import {
-  formatSerologyDate,
-  type SerologyViewRecord,
-} from "@/lib/serology-view";
+import type { SerologyViewRecord } from "@/lib/serology-view";
+import { formatIsoDatePrefix } from "@/lib/views/compound-sample";
 
 const sections = [
   ["Sample Info", "Sample Info"],
@@ -36,7 +34,7 @@ export function SerologyOverview({ serology }: SerologyOverviewProps) {
             group: sourceGroup,
             row: serology,
             dateFields,
-            formatDate: formatSerologyDate,
+            formatDate: formatIsoDatePrefix,
           })}
         />
       ))}

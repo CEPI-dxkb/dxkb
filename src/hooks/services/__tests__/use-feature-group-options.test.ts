@@ -4,7 +4,18 @@ import { useFeatureGroupOptions } from "../use-feature-group-options";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { server } from "@/test-helpers/msw-server";
-import type { FeatureSummary } from "@/lib/services/feature";
+import {
+  fetchFeaturesFromGroup,
+  type FeatureSummary,
+} from "@/lib/services/feature";
+
+vi.mock("@/lib/services/feature", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/services/feature")>();
+  return {
+    ...actual,
+    fetchFeaturesFromGroup: vi.fn(actual.fetchFeaturesFromGroup),
+  };
+});
 
 const fromGroupUrl = "/api/services/feature/from-group";
 
@@ -84,6 +95,32 @@ describe("useFeatureGroupOptions", () => {
     await waitFor(() => { expect(result.current.error).not.toBeNull(); });
     expect(result.current.error).toBe("Feature group could not be read");
     expect(result.current.features).toEqual([]);
+  });
+
+  it("names a failure that carries no message", async () => {
+    vi.mocked(fetchFeaturesFromGroup).mockRejectedValueOnce(new Error(""));
+
+    const { result } = renderHook(
+      () => useFeatureGroupOptions("/user/home/group1"),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.error).not.toBeNull(); });
+    expect(result.current.error).toBe("Feature group could not be loaded");
+  });
+
+  it("condenses a very long failure message", async () => {
+    serveFromGroup(() =>
+      HttpResponse.json({ error: "x".repeat(500) }, { status: 502 }),
+    );
+
+    const { result } = renderHook(
+      () => useFeatureGroupOptions("/user/home/group1"),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.error).not.toBeNull(); });
+    expect(result.current.error).toBe(`${"x".repeat(300)}…`);
   });
 
   it("returns empty array and does not fetch when path is undefined", async () => {

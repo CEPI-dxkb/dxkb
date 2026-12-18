@@ -91,10 +91,6 @@ export function numberForInput(value: number): number | undefined {
   return Number.isNaN(value) ? undefined : value;
 }
 
-export function formatCount(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
-}
-
 function twoDigits(value: number): string {
   return String(value).padStart(2, "0");
 }

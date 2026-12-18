@@ -11,6 +11,7 @@ import {
   genomeHref,
   genomeIdFromRow,
   genomeListHref,
+  listHref,
   featuresHrefFromIds,
   genomesHrefFromIds,
   overviewTabHref,
@@ -234,5 +235,23 @@ describe("genomeListHref", () => {
     expect(
       genomeListHref({ keyword: "phage", rql: "eq(genus,Escherichia)" }),
     ).toBe("/genome?rql=eq(genus,Escherichia)&keyword=phage");
+  });
+});
+
+describe("listHref", () => {
+  it("returns the bare path when no rql or keyword is given", () => {
+    expect(listHref("/strain")).toBe("/strain");
+    expect(listHref("/strain", {})).toBe("/strain");
+    expect(listHref("/strain", { rql: "", keyword: "" })).toBe("/strain");
+  });
+  it("writes the rql readably, then the keyword", () => {
+    expect(
+      listHref("/domains-and-motifs", { rql: "eq(source,Pfam)", keyword: "kinase C" }),
+    ).toBe("/domains-and-motifs?rql=eq(source,Pfam)&keyword=kinase+C");
+  });
+  it("adds a filter last", () => {
+    expect(listHref("/feature", { keyword: "kinase", filter: "protein" })).toBe(
+      "/feature?keyword=kinase&filter=protein",
+    );
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, FolderOpen } from "lucide-react";
 
+import { CopyTextButton } from "@/components/shared/copy-text-button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
 import { useNow } from "@/hooks/use-now";
@@ -16,7 +17,6 @@ import {
 import type { ResultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { CancelRunDialog } from "./cancel-run-dialog";
-import { CopyTextButton } from "./copy-text-button";
 import { outputFolderHref, vaxpipeRunsPath } from "./run-page-utils";
 import { RunStateBadge } from "./run-state-badge";
 

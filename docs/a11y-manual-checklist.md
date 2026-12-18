@@ -76,6 +76,7 @@ The automated keyboard spec checks for outline/box-shadow presence but cannot ju
 
 - [ ] Focused elements are clearly visible against both **light** and **dark** themes.
 - [ ] Focused elements within data tables and the command palette have visible rings (the dark theme's ring colour must meet 3:1 contrast against adjacent background).
+- [ ] Set the OS to dark with the theme picker on System: pages, dialogs and embedded viewers (Mol*, the genome browser, the MSA viewer, Archaeopteryx, Auspice) follow, and flipping the OS setting while the page is open switches them without a reload. After picking Light or Dark, an OS change leaves the page alone until System is picked again.
 
 ---
 

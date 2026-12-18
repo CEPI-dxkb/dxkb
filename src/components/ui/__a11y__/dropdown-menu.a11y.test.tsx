@@ -49,6 +49,7 @@ describe("DropdownMenu — a11y primitive", () => {
             <DropdownMenuRadioGroup variant="segmented" aria-label="Color mode" defaultValue="light">
               <DropdownMenuRadioItem variant="segment" value="light">Light</DropdownMenuRadioItem>
               <DropdownMenuRadioItem variant="segment" value="dark">Dark</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem variant="segment" value="system">System</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>

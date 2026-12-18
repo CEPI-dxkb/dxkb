@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({
@@ -81,21 +82,22 @@ describe("UserAvatarDropdown theme submenu", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute("data-theme");
-    // next-themes watches prefers-color-scheme; jsdom has no matchMedia.
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn(() => ({
-        matches: false,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    );
+    stubMatchMedia(false);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("lists Light, Dark and System in the Color mode group", async () => {
+    await openThemeSubmenu();
+
+    const modes = screen.getByRole("group", { name: "Color mode" });
+    expect(
+      within(modes)
+        .getAllByRole("menuitemradio")
+        .map((option) => option.textContent),
+    ).toEqual(["Light", "Dark", "System"]);
   });
 
   it("applies a tapped mode, staying open between taps", async () => {

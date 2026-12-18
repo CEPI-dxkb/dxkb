@@ -3,9 +3,12 @@
 import { useEffect } from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 import type { ThemeProviderProps } from "next-themes"
+import { useFollowSystem } from "@/hooks/use-follow-system"
 import {
+  darkSchemeQuery,
   defaultTheme,
   defaultThemeBase,
+  followSystemKey,
   parseTheme,
   themeList,
 } from "@/styles/themes"
@@ -13,16 +16,18 @@ import {
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   return (
     <>
-      <RetiredThemeScript storageKey={props.storageKey ?? "theme"} />
+      <PrePaintThemeScript storageKey={props.storageKey ?? "theme"} />
       <NextThemesProvider
         attribute="data-theme"
         themes={themeList}
         defaultTheme={defaultTheme}
         disableTransitionOnChange
         enableColorScheme={false}
+        enableSystem={false}
         {...props}
       >
         <RetiredThemeReset />
+        <FollowSystemSync />
         {children}
       </NextThemesProvider>
     </>
@@ -30,33 +35,52 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
 }
 
 /**
- * Rewrites a stored retired theme to the default in the same mode, since no
- * stylesheet matches it. Serialized into an inline script, so it must not
- * reference anything outside its own body.
+ * Gives a visitor who follows the OS its current mode, and a retired theme the
+ * default in the same mode. Serialized into an inline script, so it may
+ * reference only its arguments and browser globals.
  */
-function resetRetiredTheme(storageKey: string, themes: string[], base: string) {
+function prepareTheme(
+  storageKey: string,
+  followKey: string,
+  themes: string[],
+  base: string,
+  darkQuery: string,
+) {
   try {
     const stored = localStorage.getItem(storageKey)
-    if (stored && !themes.includes(stored)) {
+    const flag = localStorage.getItem(followKey)
+    const follows =
+      flag === "1" || stored === "system" || (flag === null && stored === null)
+    if (follows) {
+      const mode = matchMedia(darkQuery).matches ? "dark" : "light"
+      localStorage.setItem(followKey, "1")
+      localStorage.setItem(storageKey, `${base}-${mode}`)
+    } else if (stored && !themes.includes(stored)) {
       const mode = stored.endsWith("-dark") ? "dark" : "light"
       localStorage.setItem(storageKey, `${base}-${mode}`)
     }
   } catch {
-    // storage unavailable
+    // storage or matchMedia unavailable
   }
 }
 
 /**
  * Runs before first paint, ahead of NextThemesProvider's own inline script, so
- * that script sees the rewritten value.
+ * that script sees the resolved value.
  */
-function RetiredThemeScript({ storageKey }: { storageKey: string }) {
-  const args = JSON.stringify([storageKey, themeList, defaultThemeBase])
+function PrePaintThemeScript({ storageKey }: { storageKey: string }) {
+  const args = JSON.stringify([
+    storageKey,
+    followSystemKey,
+    themeList,
+    defaultThemeBase,
+    darkSchemeQuery,
+  ])
   return (
     <script
       suppressHydrationWarning
       dangerouslySetInnerHTML={{
-        __html: `(${resetRetiredTheme.toString()})(${args.slice(1, -1)})`,
+        __html: `(${prepareTheme.toString()})(${args.slice(1, -1)})`,
       }}
     />
   )
@@ -74,6 +98,33 @@ function RetiredThemeReset() {
       setTheme(`${defaultThemeBase}-${parseTheme(theme).mode}`)
     }
   }, [theme, setTheme])
+
+  return null
+}
+
+/**
+ * Reads matchMedia in the effect, not through a store snapshot: during
+ * hydration a snapshot is the server's "light" and would flip a dark visitor.
+ */
+function FollowSystemSync() {
+  const { theme, setTheme } = useTheme()
+  const following = useFollowSystem()
+
+  useEffect(() => {
+    if (!following || !theme) return
+    const query = window.matchMedia(darkSchemeQuery)
+    const apply = () => {
+      const next = query.matches ? "dark" : "light"
+      if (parseTheme(theme).mode !== next) {
+        setTheme(`${defaultThemeBase}-${next}`)
+      }
+    }
+    apply()
+    query.addEventListener("change", apply)
+    return () => {
+      query.removeEventListener("change", apply)
+    }
+  }, [following, theme, setTheme])
 
   return null
 }

@@ -38,6 +38,7 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    colorScheme: "light",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

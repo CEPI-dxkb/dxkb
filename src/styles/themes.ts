@@ -28,3 +28,6 @@ export function parseTheme(theme: string | undefined): {
     mode: mode === "dark" ? "dark" : "light",
   };
 }
+
+export const followSystemKey = "theme-follow-system";
+export const darkSchemeQuery = "(prefers-color-scheme: dark)";

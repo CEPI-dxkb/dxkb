@@ -2,13 +2,9 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { useApiQuery } from "@/lib/api/hooks";
 import { apiCall } from "@/lib/api/client";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
-import {
-  jobStatuses,
-  type JobListItem,
-  type JobStatus,
-} from "@/types/workspace";
+import type { JobListItem, JobStatus } from "@/types/workspace";
 import { elapsedClockPattern, elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
-import type { JobStatusGroup } from "@/lib/jobs/status-groups";
+import { jobStatuses, type JobStatusGroup } from "@/lib/jobs/status-groups";
 import { isRecord } from "@/lib/utils";
 
 type FieldPath = (string | number)[];

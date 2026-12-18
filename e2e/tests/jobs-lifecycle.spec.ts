@@ -245,7 +245,7 @@ test.describe("jobs lifecycle via recorded HAR replay", () => {
         {
           url: /\/api\/services\/app-service\/jobs\/task-summary$/,
           method: "POST",
-          body: { summary: [{}] },
+          body: { summary: {} },
         },
         // The Jobs page also lists the user's Vaxpipe runs, which the recording predates.
         {

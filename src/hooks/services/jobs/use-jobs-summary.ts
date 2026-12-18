@@ -15,11 +15,6 @@ interface UseJobsSummaryOptions {
   poll?: boolean;
 }
 
-/** The service answers a record, or a one-element array holding it. The server's twin is `unwrapCounts` in `src/lib/app-service.ts`. */
-function unwrapCounts(raw: unknown): Record<string, number> {
-  return ((Array.isArray(raw) ? raw[0] : raw) ?? {}) as Record<string, number>;
-}
-
 /** How often to read while a job is queued or running (3 s), and otherwise (30 s); the pill's recent-jobs list follows the same rule. */
 export function activeJobsPollInterval(
   taskSummary: Readonly<Record<string, number | undefined>> | undefined,
@@ -61,27 +56,19 @@ function summaryPollingOptions(poll: boolean) {
 async function fetchTaskSummary(
   includeArchived: boolean,
 ): Promise<Pick<JobsSummaryData, "taskSummary">> {
-  const data = await apiCall<{ summary: unknown }>(
+  const data = await apiCall<{ summary: Record<string, number> }>(
     "/api/services/app-service/jobs/task-summary",
     { include_archived: includeArchived },
   );
-  return { taskSummary: unwrapCounts(data.summary) };
+  return { taskSummary: data.summary };
 }
 
 async function fetchJobsSummary(
   includeArchived: boolean,
 ): Promise<JobsSummaryData> {
-  const data = await apiCall<{
-    taskSummary: unknown;
-    appSummary: unknown;
-  }>("/api/services/app-service/jobs/summary", {
+  return apiCall<JobsSummaryData>("/api/services/app-service/jobs/summary", {
     include_archived: includeArchived,
   });
-
-  return {
-    taskSummary: unwrapCounts(data.taskSummary),
-    appSummary: unwrapCounts(data.appSummary),
-  };
 }
 
 interface UseJobsTaskSummaryOptions extends UseJobsSummaryOptions {

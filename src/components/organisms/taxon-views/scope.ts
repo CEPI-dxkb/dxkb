@@ -1,5 +1,6 @@
 import { nonDeprecatedGenomeClause } from "@/lib/services/organisms/genome-scope";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
+import { genomesChildRql } from "@/lib/views/child-resources";
 import { rqlAnyOf } from "@/lib/views/rql";
 
 export type TaxonViewScope =
@@ -42,6 +43,11 @@ export function taxonLineageClause(scope: TaxonViewScope): string {
 /** The scope's genomes as its Genomes tab lists them: none Deprecated. */
 export function taxonGenomesClause(scope: TaxonViewScope): string {
   return taxonIdsGenomesClause(scopeRoots(scope).map((root) => root.taxonId));
+}
+
+/** The child rows (features, sequences, structures, AMR phenotypes) of the scope's non-Deprecated genomes. */
+export function taxonGenomesChildRql(scope: TaxonViewScope): string {
+  return genomesChildRql(taxonGenomesClause(scope));
 }
 
 export function scopeRoots(scope: TaxonViewScope): readonly OrganismTaxonomy[] {

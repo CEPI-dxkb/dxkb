@@ -1,4 +1,4 @@
-import { resolveCompoundSample } from "../compound-sample";
+import { formatIsoDatePrefix, resolveCompoundSample } from "../compound-sample";
 
 interface TestRecord {
   sample_identifier: string;
@@ -96,5 +96,20 @@ describe("resolveCompoundSample", () => {
       status: "unique",
       record: { sample_identifier: "sample" },
     });
+  });
+});
+
+describe("formatIsoDatePrefix", () => {
+  it("keeps the year, month and day a value carries and drops the time", () => {
+    expect(formatIsoDatePrefix("2024")).toBe("2024");
+    expect(formatIsoDatePrefix("2024-06")).toBe("2024-06");
+    expect(formatIsoDatePrefix("2024-06-15T14:30:00Z")).toBe("2024-06-15");
+  });
+
+  it("returns a value that is not an ISO date as it is, and null for none", () => {
+    expect(formatIsoDatePrefix("spring 2024")).toBe("spring 2024");
+    expect(formatIsoDatePrefix("")).toBeNull();
+    expect(formatIsoDatePrefix(null)).toBeNull();
+    expect(formatIsoDatePrefix(undefined)).toBeNull();
   });
 });

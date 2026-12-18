@@ -1,13 +1,16 @@
 import { z } from "zod";
-import { experimentIdPattern, maxExperimentIdLength } from "./id";
+import {
+  maxIdentifierLength,
+  positiveIntegerIdPattern,
+} from "@/lib/data-api/limits";
 
 const scalar = z.union([z.string(), z.number()]);
 const stringList = z.union([z.string(), z.array(z.string())]);
 const scalarList = z.union([scalar, z.array(scalar)]);
 const experimentIdSchema = z
   .string()
-  .max(maxExperimentIdLength)
-  .regex(experimentIdPattern);
+  .max(maxIdentifierLength)
+  .regex(positiveIntegerIdPattern);
 
 export const experimentViewRecordSchema = z.looseObject({
   exp_id: experimentIdSchema,
@@ -52,5 +55,3 @@ export const biosetViewRecordSchema = z.looseObject({
 
 export type ExperimentViewRecord = z.infer<typeof experimentViewRecordSchema>;
 export type BiosetViewRecord = z.infer<typeof biosetViewRecordSchema>;
-
-export { isExperimentId } from "./id";

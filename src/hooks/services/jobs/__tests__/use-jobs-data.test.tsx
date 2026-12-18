@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { ApiCallError } from "@/lib/api/types";
 import { nextRefetchInterval } from "@/test-helpers/react";
-import { jobStatuses } from "@/types/workspace";
+import { jobStatuses } from "@/lib/jobs/status-groups";
 
 function createWrapper(queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },

@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { DataApiError, type ServerDataRepository } from "@/lib/data-api/repository";
 import { DataApiValidationError } from "@/lib/data-api/resources";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
-import { isGenomeId } from "@/lib/genome-view/schema";
+import { isGenomeId } from "@/lib/genome-view/id";
 import { formatInteger } from "@/lib/number-format";
 import { escapeRqlValue } from "@/lib/views/rql";
 import { BoundedCache } from "./bounded-cache";

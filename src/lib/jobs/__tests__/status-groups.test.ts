@@ -1,12 +1,33 @@
 import {
+  activeJobStatuses,
   jobStatusGroups,
+  jobStatuses,
   mergeSortedLists,
   rawStatusesFor,
   readCapFor,
   readCapRefusal,
+  terminalJobStatuses,
 } from "../status-groups";
 
 const byNumber = (a: number, b: number) => a - b;
+
+describe("terminalJobStatuses", () => {
+  it("is every known status that is not queued or running", () => {
+    expect(terminalJobStatuses).toEqual([
+      "completed",
+      "failed",
+      "cancelled",
+      "error",
+      "deleted",
+    ]);
+  });
+
+  it("splits the known statuses with the active ones, none twice", () => {
+    expect([...activeJobStatuses, ...terminalJobStatuses].toSorted()).toEqual(
+      [...jobStatuses].toSorted(),
+    );
+  });
+});
 
 describe("rawStatusesFor", () => {
   it("expands each group to the backend statuses it stands for, in the groups' canonical order", () => {

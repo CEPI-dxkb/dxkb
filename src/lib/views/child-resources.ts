@@ -176,10 +176,6 @@ export function genomeAmrRql(genomeId: string): string {
   return eq("genome_amr", "genome_id", genomeId);
 }
 
-export function taxonomySequenceRql(lineageClause: string): string {
-  return `and(eq(genome_id,*),genome(and(${lineageClause},ne(genome_status,Deprecated))))`;
-}
-
 export function genomesChildRql(genomeRql: string, extra?: string): string {
   const relationship = `genome(${genomeRql})`;
   return extra

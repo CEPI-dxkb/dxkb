@@ -23,10 +23,10 @@ export function useMediaQueryState(query: string): boolean | undefined {
 }
 
 /**
- * Whether a CSS media query matches; `serverMatches` is what the server render
- * and hydration see. Use it for what is not visible markup (an animation flag);
+ * Whether a CSS media query matches; `false` on the server render and
+ * hydration. Use it for what is not visible markup (an animation flag);
  * a layout choice uses `useMediaQueryState`, which does not flash the wrong layout.
  */
-export function useMediaQuery(query: string, serverMatches = false): boolean {
-  return useMediaQueryState(query) ?? serverMatches;
+export function useMediaQuery(query: string): boolean {
+  return useMediaQueryState(query) ?? false;
 }

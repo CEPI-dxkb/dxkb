@@ -5,7 +5,12 @@ import type {
   CollectionStateOptions,
 } from "@/lib/views/collection-state";
 import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
-import { rqlKeyword, type SearchParamsRecord } from "@/lib/views/rql";
+import {
+  rqlAll,
+  rqlAnyOf,
+  rqlKeyword,
+  type SearchParamsRecord,
+} from "@/lib/views/rql";
 import {
   structuralFilterRql,
   taxonLineageFieldMap,
@@ -51,15 +56,11 @@ export function experimentBiosetRql(experimentId: string): string {
 export function experimentCollectionScopeRql(
   state: CollectionState,
 ): string | undefined {
-  const predicates = [
+  return rqlAll(
     experimentStructuralRql(state),
     state.refine ? rqlKeyword(state.refine) : undefined,
     state.rql,
-  ].filter((predicate): predicate is string => Boolean(predicate));
-  if (predicates.length === 0) return undefined;
-  return predicates.length === 1
-    ? predicates[0]
-    : `and(${predicates.join(",")})`;
+  );
 }
 
 /**
@@ -104,7 +105,7 @@ export function experimentBiosetCollectionRql(experimentIds: string[]): string {
       }),
     );
   }
-  return chunks.length === 1 ? chunks[0] : `or(${chunks.join(",")})`;
+  return rqlAnyOf(chunks);
 }
 
 export function genomeExperimentRql(genomeId: string): string {

@@ -1,3 +1,5 @@
+import { errorMessageOf } from "@/lib/utils";
+
 /** Curated cohort lists for taxon-view tab gating; placeholders pending the authoritative source. */
 export interface CuratedLists {
   sfvtTaxonIds: ReadonlySet<number>;
@@ -62,7 +64,7 @@ function parseEnvPolicy(): CuratedLists | null {
       ),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessageOf(error);
     console.error(
       `taxon-view: TAXON_VIEW_POLICY_JSON is not valid JSON (${message}); using defaults`,
     );

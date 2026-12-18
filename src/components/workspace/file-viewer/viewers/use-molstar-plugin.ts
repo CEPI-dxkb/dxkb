@@ -15,7 +15,7 @@ import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import type { Color } from "molstar/lib/mol-util/color";
 
 import type { StructureSource } from "@/lib/protein-structure-view/source";
-import { noop } from "@/lib/utils";
+import { formatUserFacingErrorMessage, noop } from "@/lib/utils";
 import { loadMolstar } from "./molstar-loader";
 import { readThemeBackground } from "./theme-background";
 import { downloadStructure } from "./structure-download";
@@ -253,7 +253,7 @@ export function useMolstarPlugin(
         disposePlugin(pluginRef.current);
         pluginRef.current = null;
         setErrorMessage(
-          err instanceof Error ? err.message : "Failed to load structure",
+          formatUserFacingErrorMessage(err, "Failed to load structure"),
         );
         setStatus("error");
       }

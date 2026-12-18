@@ -1,3 +1,5 @@
+import { formatInteger } from "@/lib/number-format";
+import { rqlAnd } from "@/lib/views/rql";
 import {
   keywordQuery,
   keywordQueryClauses,
@@ -259,7 +261,7 @@ function parseExpression(
       values.some((value) => value === "")
     )
       throw new DataApiValidationError(
-        `in requires 1 to ${maxRqlInValues.toLocaleString()} values.`,
+        `in requires 1 to ${formatInteger(maxRqlInValues)} values.`,
       );
     return {
       operator,
@@ -355,7 +357,7 @@ export function serializeInClause(
   assertFieldOperator(resource, fieldName, field, "in");
   if (values.length === 0 || values.length > maxValues)
     throw new DataApiValidationError(
-      `in requires 1 to ${maxValues.toLocaleString()} values.`,
+      `in requires 1 to ${formatInteger(maxValues)} values.`,
     );
   return `in(${fieldName},(${values.map((value) => serializeValue(value, field)).join(",")}))`;
 }
@@ -460,8 +462,7 @@ export function taxonomyKeywordClause(
 ): string | undefined {
   const clauses = keywordClauses(keyword, mode);
   if (clauses.length === 0) return undefined;
-  const keywordClause =
-    clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+  const keywordClause = rqlAnd(...clauses);
   const phrase = otherNamesPhrase(keyword);
   return phrase === undefined
     ? keywordClause

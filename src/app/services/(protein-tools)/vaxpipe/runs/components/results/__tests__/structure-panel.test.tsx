@@ -427,6 +427,44 @@ describe("StructurePanel marker errors", () => {
   });
 });
 
+describe("StructurePanel marker errors, long or not an Error", () => {
+  it("condenses a very long marker failure", async () => {
+    serveStructure();
+    const { rerenderPanel } = renderPanel();
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+
+    vi.mocked(applyResidueMarkers).mockRejectedValueOnce(
+      new Error("x".repeat(500)),
+    );
+    rerenderPanel({ selected: { branch: "esm", rank: rowAt(2).rank } });
+
+    expect(
+      await screen.findByText(
+        `Could not mark the residues in the viewer: ${"x".repeat(300)}…`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a marker failure that is a thrown string as it is", async () => {
+    serveStructure();
+    const { rerenderPanel } = renderPanel();
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+
+    vi.mocked(applyResidueMarkers).mockRejectedValueOnce("viewer closed");
+    rerenderPanel({ selected: { branch: "esm", rank: rowAt(2).rank } });
+
+    expect(
+      await screen.findByText(
+        "Could not mark the residues in the viewer: viewer closed",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("StructurePanel picks", () => {
   it("reads the structure for the top rows once, and again only for a pick below them", async () => {
     serveStructure();

@@ -1,5 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
-import { encodePathSegment } from "@/lib/url";
+import { genomeHref } from "@/lib/views/hrefs";
 import { genomeMetadata } from "./fields";
 import { genomeStructuralRql } from "./query";
 import type { GenomeViewRecord } from "./schema";
@@ -18,9 +18,6 @@ export const genomeCollectionProfile: ResourceCollectionProfile<GenomeViewRecord
     basePredicate: "eq(genome_id,*)",
     buildStructuralRql: genomeStructuralRql,
     facets: genomeFacets,
-    rowHref: (row) =>
-      row.genome_id
-        ? `/genome/${encodePathSegment(row.genome_id)}`
-        : undefined,
+    rowHref: (row) => (row.genome_id ? genomeHref(row.genome_id) : undefined),
     rowLinkField: "genome_name",
   };

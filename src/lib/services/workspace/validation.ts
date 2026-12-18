@@ -1,13 +1,8 @@
+import { property } from "@/lib/utils";
 import { WorkspaceApiError } from "./domain";
 import { isWorkspaceObjectMissing } from "./workspace-errors";
 
 const method = "Workspace.get";
-
-function property(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null && key in value
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
 
 function messageOf(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim()) return value;

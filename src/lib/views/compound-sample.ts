@@ -1,5 +1,6 @@
 import { eq, type DataResource } from "@/lib/data-api";
 import type { ServerDataRepository } from "@/lib/data-api/repository";
+import { rqlAnd } from "./rql";
 
 interface CompoundSampleRecord {
   sample_identifier: string;
@@ -47,8 +48,7 @@ export async function resolveCompoundSample<
   }
   const result = await repository.collection(options.resource, {
     operation: "collection",
-    rql:
-      predicates.length === 1 ? predicates[0] : `and(${predicates.join(",")})`,
+    rql: rqlAnd(...predicates),
     page: 1,
     pageSize: 2,
     facets: [options.discriminatorField],

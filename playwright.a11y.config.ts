@@ -21,9 +21,9 @@ export default defineConfig({
   globalSetup: "./e2e/a11y/setup.ts",
   globalTeardown: "./e2e/a11y/teardown.ts",
   testDir: "./e2e",
-  // Includes the auth setup files; excludes coverage.meta.spec.ts (see the
+  // Includes the signed-in setup file; excludes coverage.meta.spec.ts (see the
   // meta config).
-  testMatch: [a11ySpecs, /auth\/.*\.setup\.ts$/],
+  testMatch: [a11ySpecs, /auth\/signed-in\.setup\.ts$/],
   timeout: 60_000,
   fullyParallel: true,
   forbidOnly: isCi,
@@ -55,11 +55,6 @@ export default defineConfig({
     {
       name: "a11y-setup-signed-in",
       testMatch: /auth\/signed-in\.setup\.ts$/,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "a11y-setup-public",
-      testMatch: /auth\/public\.setup\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
 

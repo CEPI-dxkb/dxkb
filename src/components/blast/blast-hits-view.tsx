@@ -10,6 +10,7 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { applyHitDetails } from "@/lib/blast/hit-details";
 import type { BlastHit, BlastResultSet } from "@/lib/blast/types";
 import { getOutputFile, getOutputPath } from "@/lib/jobs/formatting";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import {
   cn,
   formatPrefixedErrorMessage,
@@ -27,15 +28,11 @@ const namedQueriesWithoutHits = 10;
 /** `useBlastHitDetails` keys its queries on its hits, so an empty list must be the same list each render. */
 const noHits: BlastHit[] = [];
 
-function countOf(count: number, singular: string, plural: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
-}
-
 function queriesWithoutHitsText(queryIds: string[]): string {
   const named = queryIds.slice(0, namedQueriesWithoutHits).join(", ");
   const rest = queryIds.length - namedQueriesWithoutHits;
   return rest > 0
-    ? `No hits for ${named} and ${String(rest)} more`
+    ? `No hits for ${named} and ${formatInteger(rest)} more`
     : `No hits for ${named}`;
 }
 
@@ -139,7 +136,7 @@ function HitsLoaded({
           <AlertTitle>BLAST finished with no hits</AlertTitle>
           <AlertDescription>
             <p>
-              BLAST searched {countOf(result.queryCount, "query", "queries")}{" "}
+              BLAST searched {formatCountOf(result.queryCount, "query", "queries")}{" "}
               and found no hits for any of them.
             </p>
           </AlertDescription>

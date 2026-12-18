@@ -3,12 +3,19 @@ import { isChildCollectionParam } from "@/lib/views/child-collection-state";
 import {
   applyInteractionsGraphUrlState,
   cameraUrlView,
-  defaultInteractionsGraphUrlState,
   interactionsGraphUrlParams,
   liveTabScope,
   parseInteractionsGraphUrlState,
   writeInteractionsGraphUrlState,
 } from "../url-state";
+
+const defaults = {
+  view: "table",
+  keyword: "",
+  selected: null,
+  layout: "forceatlas2",
+  camera: null,
+};
 
 describe("Interactions Table/Graph URL state", () => {
   beforeEach(() => {
@@ -17,15 +24,8 @@ describe("Interactions Table/Graph URL state", () => {
 
   it("reads the defaults from a bare URL", () => {
     expect(parseInteractionsGraphUrlState(new URLSearchParams())).toEqual(
-      defaultInteractionsGraphUrlState,
+      defaults,
     );
-    expect(defaultInteractionsGraphUrlState).toEqual({
-      view: "table",
-      keyword: "",
-      selected: null,
-      layout: "forceatlas2",
-      camera: null,
-    });
   });
 
   it("reads the interactionsGraph.* params", () => {
@@ -56,7 +56,7 @@ describe("Interactions Table/Graph URL state", () => {
           "interactionsGraph.view=chart&interactionsGraph.node=&interactionsGraph.edge=",
         ),
       ),
-    ).toEqual(defaultInteractionsGraphUrlState);
+    ).toEqual(defaults);
   });
 
   it("reads one selection when a hand-edited URL names both a node and an edge", () => {
@@ -74,7 +74,7 @@ describe("Interactions Table/Graph URL state", () => {
       parseInteractionsGraphUrlState(
         new URLSearchParams("interactions.keyword=dnaK&interactions.page=2"),
       ),
-    ).toEqual(defaultInteractionsGraphUrlState);
+    ).toEqual(defaults);
   });
 
   it("writes only the changed fields, omitting defaults, and keeps other params", () => {

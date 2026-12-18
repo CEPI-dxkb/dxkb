@@ -7,7 +7,6 @@ interface WindowState {
 
 export interface RateLimitResult {
   allowed: boolean;
-  remaining: number;
   resetAt: number;
 }
 
@@ -42,19 +41,15 @@ export function rateLimit(
   if (!existing || now >= existing.resetAt) {
     const resetAt = now + windowMs;
     buckets.set(key, { count: 1, resetAt });
-    return { allowed: true, remaining: limit - 1, resetAt };
+    return { allowed: true, resetAt };
   }
 
   if (existing.count >= limit) {
-    return { allowed: false, remaining: 0, resetAt: existing.resetAt };
+    return { allowed: false, resetAt: existing.resetAt };
   }
 
   existing.count += 1;
-  return {
-    allowed: true,
-    remaining: limit - existing.count,
-    resetAt: existing.resetAt,
-  };
+  return { allowed: true, resetAt: existing.resetAt };
 }
 
 /** Test-only: whether `key` still has a bucket, to tell physical pruning from logical expiry. */

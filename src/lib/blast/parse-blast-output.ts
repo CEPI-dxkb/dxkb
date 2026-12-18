@@ -1,4 +1,6 @@
 import { guardFormula } from "@/lib/formula-guard";
+import { formatEvalue } from "@/lib/number-format";
+import { isRecord } from "@/lib/utils";
 import type { BlastHitDetail } from "./hit-details";
 import type {
   BlastHit,
@@ -43,10 +45,6 @@ export class BlastOutputFormatError extends Error {
     super(message);
     this.name = "BlastOutputFormatError";
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** A finite number, or a numeric string; `fallback` for anything else. */
@@ -119,11 +117,6 @@ function coveredPositions(
 export function genomeIdFromFigId(id: string): string | null {
   const match = /^fig\|(\d+\.\d+)\./.exec(id);
   return match ? match[1] : null;
-}
-
-/** 0 -> "0", else `value.toExponential(2)`. */
-export function formatEvalue(value: number): string {
-  return value === 0 ? "0" : value.toExponential(2);
 }
 
 /**

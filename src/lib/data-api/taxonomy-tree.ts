@@ -2,6 +2,7 @@
  * Server-side contract with `/taxonomy/`. Kept out of `./validation.ts` so a
  * generic collection or export request cannot acquire this module's page bound.
  */
+import { formatInteger } from "@/lib/number-format";
 import { DataApiError } from "./repository";
 import type { ServerDataRepository } from "./repository";
 import { DataApiValidationError } from "./resources";
@@ -173,7 +174,7 @@ export async function readTaxonChildCounts(
     throw new DataApiValidationError("At least one parentId is required.");
   if (parentIds.length > maxRqlInValues)
     throw new DataApiValidationError(
-      `Child counts are limited to ${maxRqlInValues.toLocaleString()} parents per request.`,
+      `Child counts are limited to ${formatInteger(maxRqlInValues)} parents per request.`,
     );
   const headers = await repository.rangedHeaders(
     "taxonomy",

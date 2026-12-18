@@ -9,7 +9,7 @@ import { e2eUsername } from "./workspace";
 
 // Specs reach the outage vocabulary through here: `src/lib/e2e-fixtures` may
 // be imported only by this directory and the loopback.
-export { outageRecords, type SessionOutages } from "@/lib/e2e-fixtures/outages";
+export { outageRecords } from "@/lib/e2e-fixtures/outages";
 
 /**
  * Signs in as `userId` with a session whose upstream calls fail as `outages`

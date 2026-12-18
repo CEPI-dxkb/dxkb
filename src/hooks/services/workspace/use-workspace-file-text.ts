@@ -33,14 +33,6 @@ export async function readWorkspaceFile(
   return { text, bytes };
 }
 
-/** `readWorkspaceFile`'s text alone. */
-export async function readWorkspaceFileText(
-  repository: Pick<WorkspaceRepository, "readTextStart">,
-  path: string,
-): Promise<string> {
-  return (await readWorkspaceFile(repository, path)).text;
-}
-
 /**
  * The text of a workspace file, read once and kept for five minutes; `path` is
  * the full workspace path, and a `null` path or `enabled: false` reads nothing.
@@ -54,7 +46,7 @@ export function useWorkspaceFileText(
   const repository = useWorkspaceRepository();
   return useQuery<string>({
     queryKey: workspaceFileTextKey(path ?? ""),
-    queryFn: () => readWorkspaceFileText(repository, path ?? ""),
+    queryFn: async () => (await readWorkspaceFile(repository, path ?? "")).text,
     enabled: enabled && path !== null,
     staleTime: 5 * 60 * 1000,
     // The Retry button is the retry: a failed read shows at once.

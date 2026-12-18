@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRequiredEnv } from "@/lib/env";
+import { getRequiredEnv, isE2eMockEnabled } from "@/lib/env";
 import { withErrorHandling } from "@/lib/auth/server/errors";
 import {
   fetchUpstream,
@@ -97,7 +97,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     return NextResponse.json(data, {
       headers: {
         "Cache-Control":
-          process.env.E2E_MOCK_ENABLED === "1"
+          isE2eMockEnabled()
             ? "private, no-store"
             : "public, max-age=300, s-maxage=3600",
       },

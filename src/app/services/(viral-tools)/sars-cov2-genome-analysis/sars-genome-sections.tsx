@@ -22,7 +22,7 @@ import {
   ServiceLibraryHeader,
 } from "@/components/services/form-ui/service-library-header";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
-import { readInputFileInfo } from "@/lib/services/info/sars-cov2-genome-analysis";
+import { readInputFileInfo } from "@/lib/services/info/common";
 import {
   sarsCov2PairedPlatformOptions,
   sarsCov2SinglePlatformOptions,

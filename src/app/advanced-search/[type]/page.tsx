@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ComponentType } from "react";
 import { notFound } from "next/navigation";
 import {
   advancedSearchTypes,
@@ -39,41 +40,24 @@ export function generateStaticParams() {
   }));
 }
 
-function SearchForm({ typeId }: { typeId: string }) {
-  switch (typeId) {
-    case "genome":
-      return <GenomeSearch />;
-    case "taxonomy":
-      return <TaxaSearch />;
-    case "genome_feature":
-      return <FeatureSearch />;
-    case "strain":
-      return <StrainSearch />;
-    case "protein_feature":
-      return <DomainsSearch />;
-    case "epitope":
-      return <EpitopeSearch />;
-    case "protein_structure":
-      return <ProteinStructureSearch />;
-    case "surveillance":
-      return <SurveillanceSearch />;
-    case "serology":
-      return <SerologySearch />;
-    case "experiment":
-      return <ExperimentSearch />;
-    default:
-      return (
-        <p className="text-muted-foreground">
-          Advanced search for this type is coming soon.
-        </p>
-      );
-  }
-}
+const searchForms: Record<string, ComponentType> = {
+  genome: GenomeSearch,
+  taxonomy: TaxaSearch,
+  genome_feature: FeatureSearch,
+  strain: StrainSearch,
+  protein_feature: DomainsSearch,
+  epitope: EpitopeSearch,
+  protein_structure: ProteinStructureSearch,
+  surveillance: SurveillanceSearch,
+  serology: SerologySearch,
+  experiment: ExperimentSearch,
+};
 
 export default async function AdvancedSearchPage({ params }: Props) {
   const { type: slug } = await params;
   const searchType = typeForSlug(slug);
   if (!searchType) notFound();
+  const SearchForm = searchForms[searchType.id];
 
   return (
     <section>
@@ -83,7 +67,7 @@ export default async function AdvancedSearchPage({ params }: Props) {
           Use the fields below to build a precise search, then click Search to view results.
         </p>
       </div>
-      <SearchForm typeId={searchType.id} />
+      <SearchForm />
     </section>
   );
 }

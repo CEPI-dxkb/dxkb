@@ -1,6 +1,7 @@
 import { nonDeprecatedGenomeClause } from "@/lib/services/organisms/genome-scope";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 import { genomesChildRql } from "@/lib/views/child-resources";
+import { rqlAnyOf } from "@/lib/views/rql";
 
 export type TaxonViewScope =
   | { kind: "lineage"; taxon: OrganismTaxonomy }
@@ -25,7 +26,7 @@ export function taxonIdsLineageClause(taxonIds: readonly number[]): string {
     throw new Error("A taxon lineage clause needs at least one taxon id.");
   }
   const clauses = taxonIds.map(lineageIdClause);
-  return clauses.length === 1 ? clauses[0] : `or(${clauses.join(",")})`;
+  return rqlAnyOf(clauses);
 }
 
 /** The taxa's genomes as a Genomes tab lists them: none Deprecated. */

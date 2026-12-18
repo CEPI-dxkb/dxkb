@@ -12,6 +12,7 @@ import {
   type PickerTestRepository,
 } from "./fixtures/picker-harness";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({ user: pickerUser }),
@@ -197,6 +198,24 @@ describe("WorkspaceFolderPickerDialog new folder", () => {
 
     expect(screen.queryByText("Folder already exists")).not.toBeInTheDocument();
     expect(input).toHaveValue("Results2");
+  });
+
+  it("shows the workspace's own reason when the proxy labels the failure a bare HTTP 500", async () => {
+    const { user } = await startNewFolder(
+      makePickerRepository({
+        errors: {
+          createFolder: new WorkspaceApiError(
+            "BV-BRC API error: 500 Internal Server Error",
+            "Workspace.create",
+            { message: "_ERROR_Workspace is busy_ERROR_" },
+          ),
+        },
+      }),
+    );
+
+    await user.keyboard("Results{Enter}");
+
+    expect(await screen.findByText("Workspace is busy")).toBeInTheDocument();
   });
 
   it("locks the field while the folder is created", async () => {

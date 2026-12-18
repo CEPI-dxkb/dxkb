@@ -1,5 +1,6 @@
 import {
   fieldNumberFormat,
+  formatCountOf,
   formatEvalue,
   formatGcContent,
   formatInteger,
@@ -23,6 +24,17 @@ describe("formatInteger", () => {
     ["", ""],
   ])("leaves %j as is", (value, expected) => {
     expect(formatInteger(value)).toBe(expected);
+  });
+});
+
+describe("formatCountOf", () => {
+  it.each([
+    [1, "1 value"],
+    [0, "0 values"],
+    [2, "2 values"],
+    [10_000, "10,000 values"],
+  ])("writes %j as %s", (count, expected) => {
+    expect(formatCountOf(count, "value", "values")).toBe(expected);
   });
 });
 

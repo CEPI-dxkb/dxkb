@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { signInHref } from "@/lib/auth/routes";
 import {
   getWorkspaceFolderDisplayName,
   type RecentFolder,
@@ -135,7 +136,7 @@ export function MobileWorkspaceSection({
             Sign in to access your full workspace.
           </p>
           <Link
-            href="/sign-in?redirect=/workspace"
+            href={signInHref("/workspace")}
             className={buttonVariants({
               variant: "cta",
               size: "sm",

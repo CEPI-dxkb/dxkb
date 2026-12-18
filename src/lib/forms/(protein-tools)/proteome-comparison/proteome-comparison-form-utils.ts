@@ -1,15 +1,9 @@
+import { clientRowId } from "@/lib/utils";
 import type {
   ProteomeComparisonFormData,
   ComparisonItem,
   ComparisonItemType,
 } from "./proteome-comparison-form-schema";
-
-export function createComparisonItemId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `${String(Date.now())}-${Math.random().toString(16).slice(2)}`;
-}
 
 export function getProteomeComparisonDisplayName(name: string, maxLength = 36): string {
   if (name.length <= maxLength) return name;
@@ -22,7 +16,7 @@ export function createGenomeComparisonItem(
   genomeName: string
 ): ComparisonItem {
   return {
-    id: createComparisonItemId(),
+    id: clientRowId(),
     name: genomeName,
     genome_id: genomeId,
     type: "genome",
@@ -32,7 +26,7 @@ export function createGenomeComparisonItem(
 export function createFastaComparisonItem(path: string): ComparisonItem {
   const name = path.split("/").pop() || path;
   return {
-    id: createComparisonItemId(),
+    id: clientRowId(),
     name,
     path,
     type: "fasta",
@@ -42,7 +36,7 @@ export function createFastaComparisonItem(path: string): ComparisonItem {
 export function createFeatureGroupComparisonItem(path: string): ComparisonItem {
   const name = path.split("/").pop() || path;
   return {
-    id: createComparisonItemId(),
+    id: clientRowId(),
     name,
     path,
     type: "feature_group",
@@ -55,7 +49,7 @@ export function createGenomeGroupComparisonItem(
 ): ComparisonItem {
   const name = path.split("/").pop() || path;
   return {
-    id: createComparisonItemId(),
+    id: clientRowId(),
     name,
     path,
     type: "genome_group",

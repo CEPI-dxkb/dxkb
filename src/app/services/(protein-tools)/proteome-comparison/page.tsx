@@ -333,10 +333,11 @@ function useProteomeComparisonPage() {
     } catch (error) {
       if (resetRevision !== resetRevisionRef.current) return;
       console.error("Failed to add genome group:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to add genome group";
       toast.error("Failed to add genome group", {
-        description: errorMessage,
+        description: formatUserFacingErrorMessage(
+          error,
+          "Failed to add genome group",
+        ),
         closeButton: true,
       });
     }
@@ -509,7 +510,6 @@ function useProteomeComparisonPage() {
                       <FieldItem>
                         <ServiceLabel>Select a Genome</ServiceLabel>
                         <SingleGenomeSelector
-                          placeholder="e.g. Mycobacterium tuberculosis H37Rv"
                           value={field.state.value ?? ""}
                           onChange={(genomeId) => {
                             field.handleChange(genomeId);

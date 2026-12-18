@@ -1,0 +1,41 @@
+src/components/workspace/__tests__/create-dialogs-failure.test.tsx
+  s_f5bc8975cfd981::t_5532bb5eb1ad67 46,74,81
+src/components/workspace/__tests__/delete-confirm-folder-check.test.tsx
+  s_f5bc8975cfd981::t_76ee1f2c686c7b 73-79
+src/components/workspace/__tests__/edit-type-dialog.test.tsx
+  s_f5bc8975cfd981::t_b15840ff5e3834 58
+src/components/workspace/__tests__/workspace-dialogs.test.tsx
+  s_f5bc8975cfd981::t_8ae839cbd4e0ac 2,5,112-119,121,177,196,203,279,284-315
+src/components/workspace/copy-to-dialog.tsx
+  s_f5bc8975cfd981::t_97c40101451459 169
+src/components/workspace/create-named-dialog.tsx
+  s_f5bc8975cfd981::t_559363d47907f4 105
+src/components/workspace/delete-confirm-dialog.tsx
+  s_f5bc8975cfd981::t_3483d5314308b4 126
+src/components/workspace/edit-type-dialog.tsx
+  s_f5bc8975cfd981::t_ed2c1e6c956b0f 109
+src/components/workspace/workspace-browser.tsx
+  s_f5bc8975cfd981::t_731c10383baa1a 389,542-544,591
+src/components/workspace/workspace-dialogs.tsx
+  s_f5bc8975cfd981::t_17eed7338a22b2 6,48,66,83,99,112,122,131,159
+src/hooks/services/workspace/__tests__/use-workspace-dialog-handlers.test.tsx
+  s_f5bc8975cfd981::t_64c9c5267b726f 620-707
+src/hooks/services/workspace/use-workspace-dialog-handlers.ts
+  s_f5bc8975cfd981::t_387f201ea17f3d 24-31,278-284,289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb17a3e7ba4e6599e86818845d3f663d93344df2",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

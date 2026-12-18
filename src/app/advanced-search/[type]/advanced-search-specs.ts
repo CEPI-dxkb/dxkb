@@ -297,20 +297,22 @@ export function rangeInputId(kind: RangeKind, edge: "from" | "to"): string {
   return `${kind}-${edge}`;
 }
 
-const partialDate = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/;
+const formDate = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/;
 
 /**
- * A `YYYY` or `YYYY-MM` To date as the last second of its period: `collection_date` compares as text, so `le(…,2013-12)` misses `2013-12-05`.
- * A full date or anything else is returned as typed.
+ * A `YYYY`, `YYYY-MM` or `YYYY-MM-DD` To date as the last second of its period: `collection_date` compares as text, so `le(…,2013-12)` misses `2013-12-05` and `le(…,2013-12-05)` misses `2013-12-05T08:30:00Z`.
+ * Anything else, an impossible day included, is returned as typed.
  */
 export function inclusiveDateUpperBound(value: string): string {
-  const match = partialDate.exec(value);
+  const match = formDate.exec(value);
   if (!match) return value;
   const month = match[2] ? Number(match[2]) : 12;
-  const lastDay = new Date(0);
-  lastDay.setUTCFullYear(Number(match[1]), month, 0);
-  const day = String(lastDay.getUTCDate()).padStart(2, "0");
-  return `${match[1]}-${String(month).padStart(2, "0")}-${day}T23%3A59%3A59Z`;
+  const monthEnd = new Date(0);
+  monthEnd.setUTCFullYear(Number(match[1]), month, 0);
+  const lastDay = monthEnd.getUTCDate();
+  const day = match[3] ? Number(match[3]) : lastDay;
+  if (day > lastDay) return value;
+  return `${match[1]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T23%3A59%3A59Z`;
 }
 
 export function advancedSearchRql(

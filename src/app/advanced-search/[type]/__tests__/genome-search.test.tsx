@@ -101,14 +101,17 @@ describe("Genome advanced search", () => {
     );
   });
 
-  it("keeps a full date upper bound as typed", async () => {
+  it("ends a full date upper bound on that day's last second and keeps a full lower bound as typed", async () => {
     const user = userEvent.setup();
     render(<GenomeSearch />);
 
-    await user.type(screen.getByLabelText("To"), "2013-12-05");
+    await user.type(screen.getByLabelText("From"), "2016-12-12");
+    await user.type(screen.getByLabelText("To"), "2016-12-12");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(pushedSearch().rql).toBe("le(collection_date,2013-12-05)");
+    expect(pushedSearch().rql).toBe(
+      "and(ge(collection_date,2016-12-12),le(collection_date,2016-12-12T23%3A59%3A59Z))",
+    );
   });
 
   it("opens the whole genome list for an empty search, and after Reset", async () => {
@@ -137,8 +140,18 @@ describe("inclusiveDateUpperBound", () => {
     ["2000-02", "2000-02-29T23%3A59%3A59Z"],
     ["1900-02", "1900-02-28T23%3A59%3A59Z"],
     ["0004-02", "0004-02-29T23%3A59%3A59Z"],
+    ["2013-12-05", "2013-12-05T23%3A59%3A59Z"],
+    ["2013-12-31", "2013-12-31T23%3A59%3A59Z"],
+    ["2024-02-29", "2024-02-29T23%3A59%3A59Z"],
   ])("ends %s at %s", (value, bound) => {
     expect(inclusiveDateUpperBound(value)).toBe(bound);
+  });
+
+  it("sorts a date-time stored on the bound's last day inside the bound and the next day outside it", () => {
+    const bound = decodeURIComponent(inclusiveDateUpperBound("2016-12-12"));
+    expect("2016-12-12T08:30:00Z" <= bound).toBe(true);
+    expect("2016-12-12" <= bound).toBe(true);
+    expect("2016-12-13" <= bound).toBe(false);
   });
 
   it("ends December on the 31st of its own year, never rolling into January", () => {
@@ -146,7 +159,7 @@ describe("inclusiveDateUpperBound", () => {
     expect(inclusiveDateUpperBound("2019")).toBe("2019-12-31T23%3A59%3A59Z");
   });
 
-  it.each(["2013-12-05", "2024-02-29", "2013-13", "2013-00", "2013-2", "Dec 2013", ""])(
+  it.each(["2023-02-29", "2013-04-31", "2013-12-32", "2013-13", "2013-00", "2013-2", "Dec 2013", ""])(
     "returns %j as typed",
     (value) => {
       expect(inclusiveDateUpperBound(value)).toBe(value);

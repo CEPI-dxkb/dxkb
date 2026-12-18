@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { HelpCircle } from "lucide-react";
 
 import {
@@ -19,16 +19,26 @@ export function ServiceHelpTip({
   children: ReactNode;
   className?: string;
 }) {
+  const descriptionId = useId();
+
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger type="button" aria-label={`${label} help`}>
+        <TooltipTrigger
+          type="button"
+          aria-label={`${label} help`}
+          aria-describedby={descriptionId}
+        >
           <HelpCircle
             className={cn("service-card-tooltip-icon", className)}
             aria-hidden="true"
           />
         </TooltipTrigger>
         <TooltipContent className="max-w-sm">{children}</TooltipContent>
+        {/* Base UI's tooltip sets no aria-describedby, so assistive technology reads the help from this copy. */}
+        <span id={descriptionId} hidden>
+          {children}
+        </span>
       </Tooltip>
     </TooltipProvider>
   );

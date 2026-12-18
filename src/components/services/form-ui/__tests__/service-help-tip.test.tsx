@@ -20,6 +20,30 @@ describe("ServiceHelpTip", () => {
     expect(icon).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("describes its button with the help text, which the tooltip popup alone would not give", () => {
+    render(<ServiceHelpTip label="Taxonomy Name">Taxon must be genus level or below.</ServiceHelpTip>);
+
+    const button = screen.getByRole("button", { name: "Taxonomy Name help" });
+    expect(button).toHaveAccessibleDescription("Taxon must be genus level or below.");
+    expect(screen.queryByText("Taxon must be genus level or below.", { selector: '[data-slot="tooltip-content"]' })).not.toBeInTheDocument();
+  });
+
+  it("keeps its help out of the name of a control whose label holds the tip", () => {
+    render(
+      <>
+        <label htmlFor="taxon">
+          Taxonomy Name
+          <ServiceHelpTip label="Taxonomy Name">Taxon must be genus level or below.</ServiceHelpTip>
+        </label>
+        <input id="taxon" />
+      </>,
+    );
+
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveAccessibleName(/Taxonomy Name/);
+    expect(input).not.toHaveAccessibleName(/genus level/);
+  });
+
   it("shows its help in a tooltip on keyboard focus, and not before", async () => {
     const user = userEvent.setup();
     render(<ServiceHelpTip label="Host">Pick the host group.</ServiceHelpTip>);

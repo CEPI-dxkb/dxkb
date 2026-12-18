@@ -11,7 +11,7 @@ const item: WorkspaceItem = {
   size: 10,
 };
 
-function renderDialog() {
+function renderDialog({ isUpdating = false }: { isUpdating?: boolean } = {}) {
   const onConfirm = vi.fn();
   const onOpenChange = vi.fn();
   render(
@@ -20,6 +20,7 @@ function renderDialog() {
       onOpenChange={onOpenChange}
       item={item}
       onConfirm={onConfirm}
+      isUpdating={isUpdating}
     />,
   );
   return { onConfirm, onOpenChange };
@@ -48,5 +49,20 @@ describe("EditTypeDialog", () => {
 
     expect(onConfirm).toHaveBeenCalledWith("contigs");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps Save disabled while an update is pending", async () => {
+    const user = userEvent.setup();
+    const { onConfirm, onOpenChange } = renderDialog({ isUpdating: true });
+
+    const save = screen.getByRole("button", { name: /Saving…/ });
+    expect(save).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("combobox")).toBeDisabled();
+
+    await user.click(save);
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

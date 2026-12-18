@@ -108,6 +108,7 @@ export function WorkspaceDialogs({
           onOpenChange={closeDialog}
           item={opened.editType.item}
           onConfirm={onEditTypeConfirm}
+          isUpdating={activeType === "editType" && isDialogLoading}
           finalFocus={tileRefs.editType}
         />
       )}

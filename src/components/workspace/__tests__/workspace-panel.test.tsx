@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
-import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import {
+  WorkspaceApiError,
+  type WorkspaceItem,
+} from "@/lib/services/workspace/domain";
 import { editTypeOptions } from "@/lib/services/workspace/types";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { createQueryClientHarness } from "@/test-helpers/react";
@@ -101,6 +104,8 @@ function renderPanel(
   return { repository, queryClient, ...view };
 }
 
+type DuRows = Awaited<ReturnType<InMemoryWorkspaceRepository["diskUsage"]>>;
+
 /** One panel section, by its title. */
 function section(title: string) {
   const trigger = screen.getByRole("button", { name: title });
@@ -153,13 +158,81 @@ describe("WorkspacePanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Folder usage" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(
-      "Folder usage could not be read: Workspace du timed out after 30 s",
-    );
+    expect(alert).toHaveTextContent("Folder usage could not be read");
+    expect(alert).toHaveTextContent("Workspace du timed out after 30 s");
+    const usage = section("Folder usage");
+    expect(within(usage).queryByText("Disk usage")).toBeNull();
+    expect(within(usage).queryByText("Files")).toBeNull();
+    expect(within(usage).queryByText("Folders")).toBeNull();
+    expect(within(usage).queryByText(/\b0 B\b/)).toBeNull();
+
     await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("2.0 KB")).toBeInTheDocument();
+    expect(rowValue("Files", usage)).toHaveTextContent("7");
+    expect(rowValue("Folders", usage)).toHaveTextContent("1");
     expect(diskUsage).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows a Workspace error without its _ERROR_ markers", async () => {
+    const repository = new InMemoryWorkspaceRepository();
+    const reply = "_ERROR_Object /alice@bvbrc/home/Data not found_ERROR_";
+    vi.spyOn(repository, "diskUsage").mockRejectedValue(
+      new WorkspaceApiError(
+        reply,
+        "Workspace.du",
+        { code: -32603, message: reply },
+        500,
+      ),
+    );
+    renderPanel([folderItem], { repository });
+
+    await userEvent.click(screen.getByRole("button", { name: "Folder usage" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Object /alice@bvbrc/home/Data not found");
+    expect(alert).not.toHaveTextContent("_ERROR_");
+  });
+
+  it("reports an error the Workspace carries in its reply instead of reading zeros", async () => {
+    const repository = new InMemoryWorkspaceRepository();
+    vi.spyOn(repository, "diskUsage").mockResolvedValue([
+      ["/alice@bvbrc/home/Data", 0, 0, 0, "Workspace du timed out after 30 s"],
+    ]);
+    renderPanel([folderItem], { repository });
+
+    await userEvent.click(screen.getByRole("button", { name: "Folder usage" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Workspace du timed out after 30 s");
+    expect(within(section("Folder usage")).queryByText(/\b0 B\b/)).toBeNull();
+  });
+
+  it("keeps the error up, with Retry busy, while a retry is running", async () => {
+    const repository = new InMemoryWorkspaceRepository();
+    let answerRetry: (rows: DuRows) => void = () => undefined;
+    const retryAnswer = new Promise<DuRows>((resolve) => {
+      answerRetry = resolve;
+    });
+    vi.spyOn(repository, "diskUsage")
+      .mockRejectedValueOnce(new Error("Workspace du timed out after 30 s"))
+      .mockReturnValueOnce(retryAnswer);
+    renderPanel([folderItem], { repository });
+    await userEvent.click(screen.getByRole("button", { name: "Folder usage" }));
+    const alert = await screen.findByRole("alert");
+
+    await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("button", { name: "Retrying…" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Workspace du timed out after 30 s",
+    );
+
+    answerRetry([["/alice@bvbrc/home/Data", 2048, 7, 1, ""]]);
+
+    expect(await screen.findByText("2.0 KB")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

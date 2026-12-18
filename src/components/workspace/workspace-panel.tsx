@@ -14,6 +14,7 @@ import {
   PanelSection,
 } from "@/components/detail-panel";
 import { getItemFullPath } from "@/components/detail-panel/info-panel-utils";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,7 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useUpdateObjectType } from "@/hooks/services/workspace/use-update-object-type";
 import { useWorkspaceDu } from "@/hooks/services/workspace/use-workspace-du";
 import type { PanelTone } from "@/lib/grid/band-tones";
@@ -43,7 +44,7 @@ import {
   workspaceTypeOptions,
 } from "@/lib/services/workspace/type-names";
 import { isFolder, isFolderType } from "@/lib/services/workspace/utils";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import {
   getProxyUrl,
   getReportViewerUrl,
@@ -263,21 +264,19 @@ function ItemDetails({
 /** A folder's disk usage, read when its section first opens. */
 function FolderUsage({ path }: { path: string }) {
   const usage = useWorkspaceDu(path);
-  if (usage.error) {
+  const retry = useRetryKeepingError(usage, path);
+  if (retry.error != null) {
     return (
-      <div role="alert" className="grid justify-items-start gap-2 px-3 pb-3">
-        <p className="text-xs text-destructive">
-          <span className="font-medium">Folder usage could not be read: </span>
-          {formatUserFacingErrorMessage(
-            usage.error,
+      <div className="px-3 pb-3">
+        <RetryAlert
+          size="sm"
+          title="Folder usage could not be read"
+          message={workspaceErrorMessage(
+            retry.error,
             "The Workspace did not answer.",
           )}
-        </p>
-        <QueryRetryButton
-          retrying={usage.isFetching}
-          onRetry={() => {
-            void usage.refetch();
-          }}
+          retrying={retry.retrying}
+          onRetry={retry.retry}
         />
       </div>
     );

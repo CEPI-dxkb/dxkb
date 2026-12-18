@@ -1,4 +1,5 @@
 import { maxRqlInValues } from "@/lib/data-api/limits";
+import { formatInteger } from "@/lib/number-format";
 import { isOpenableListHref } from "@/lib/views/collection-selection";
 import { genomesHrefFromIds } from "@/lib/views/hrefs";
 
@@ -22,7 +23,7 @@ export function genomeGroupHref(
   if (ids.length > maxRqlInValues) {
     return {
       ok: false,
-      message: `This genome group has ${ids.length.toLocaleString()} genomes; the genome view can show up to ${maxRqlInValues.toLocaleString()}.`,
+      message: `This genome group has ${formatInteger(ids.length)} genomes; the genome view can show up to ${formatInteger(maxRqlInValues)}.`,
     };
   }
   const href = genomesHrefFromIds(ids);

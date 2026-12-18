@@ -42,6 +42,7 @@ import { CopilotTranscript } from "./copilot-transcript";
 import { newestCopilotPlan, useCopilotActions } from "./use-copilot-actions";
 import { shortModelName } from "@/lib/copilot/models";
 import { copilotName } from "@/lib/copilot/name";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 export type { CopilotPanelVariant };
 
@@ -113,7 +114,7 @@ export function CopilotPanel({
       setCopilotExecutionMode(sessionId, mode).catch((error: unknown) => {
         draft.setMode(null);
         toast.error("Could not change the mode", {
-          description: error instanceof Error ? error.message : undefined,
+          description: formatUserFacingErrorMessage(error, "") || undefined,
         });
       });
     }

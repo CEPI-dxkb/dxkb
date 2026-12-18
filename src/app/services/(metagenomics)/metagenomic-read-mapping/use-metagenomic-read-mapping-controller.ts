@@ -8,13 +8,13 @@ import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import {
   defaultMetagenomicReadMappingFormValues,
   metagenomicReadMappingFormSchema,
-  type LibraryItem,
 } from "@/lib/forms/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-form-schema";
 import { metagenomicReadMappingService } from "@/lib/forms/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-service";
+import type { BaseLibraryItem } from "@/lib/forms/shared-schemas";
 import {
   buildBaseLibraryItem,
-  getPairedLibraryName,
-  getSingleLibraryName,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 
@@ -33,10 +33,6 @@ export function useMetagenomicReadMappingController() {
     },
   });
 
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const geneSetType = useSelector(
     form.store,
     (state) => state.values.gene_set_type,
@@ -48,7 +44,7 @@ export function useMetagenomicReadMappingController() {
     addSingleLibrary,
     removeLibrary,
     setLibraries,
-  } = useTanstackLibrarySelection<LibraryItem>({
+  } = useTanstackLibrarySelection<BaseLibraryItem>({
     form,
     mapLibraryToItem: buildBaseLibraryItem,
     fields: {
@@ -81,14 +77,7 @@ export function useMetagenomicReadMappingController() {
     addPairedLibrary({
       read1: pairedRead1,
       read2: pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-        },
-      }),
+      buildLibrary: pairedLibraryBuilder(),
       onError: toast.error,
       onAfterAdd: () => {
         setPairedRead1(null);
@@ -100,14 +89,7 @@ export function useMetagenomicReadMappingController() {
   function handleSingleLibraryAdd() {
     addSingleLibrary({
       read: singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-        },
-      }),
+      buildLibrary: singleLibraryBuilder(),
       onError: toast.error,
       onAfterAdd: () => {
         setSingleRead(null);
@@ -117,7 +99,6 @@ export function useMetagenomicReadMappingController() {
 
   return {
     form,
-    outputPath,
     geneSetType,
     canSubmit,
     pairedRead1,

@@ -9,15 +9,8 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { HelpCircle } from "lucide-react";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { TaxonNameSelector } from "@/components/taxonomy/taxon-name-selector";
 import { TaxIDSelector } from "@/components/taxonomy/tax-id-selector";
@@ -26,6 +19,7 @@ import {
   ServiceCardContent,
   ServiceCardHeader,
 } from "@/components/services/form-ui/service-card";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
@@ -42,7 +36,6 @@ interface Props {
   inputType: string;
   showPrimers: boolean;
   primerVersions: readonly { value: string; label: string }[];
-  outputPath: string;
   onValidationChange: (valid: boolean) => void;
 }
 
@@ -51,7 +44,6 @@ export function SarsGenomeParameters({
   inputType,
   showPrimers,
   primerVersions,
-  outputPath,
   onValidationChange,
 }: Props) {
   const taxonomyId = useSelector(
@@ -104,16 +96,12 @@ export function SarsGenomeParameters({
           <div className="flex-1 space-y-2">
             <ServiceLabel>
               Taxonomy Name
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger aria-label="Help: select taxonomy name for SARS-CoV-2">
-                    <HelpCircle className="service-card-tooltip-icon -my-0.5 ml-1 inline-block align-middle" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Select the taxonomy name for SARS-CoV-2</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <ServiceHelpTip
+                label="Taxonomy Name"
+                className="-my-0.5 ml-1 inline-block align-middle"
+              >
+                Select the taxonomy name for SARS-CoV-2
+              </ServiceHelpTip>
             </ServiceLabel>
             <form.Field name="scientific_name">
               {(field) => (
@@ -149,9 +137,6 @@ export function SarsGenomeParameters({
                       }
                     }}
                     placeholder="e.g. Severe acute respiratory syndrome coronavirus 2"
-                    includeViruses={false}
-                    includeBacteria={false}
-                    includeEukaryotes={false}
                     fieldError={fieldErrorMessage(field)}
                   />
                 </FieldItem>
@@ -215,38 +200,13 @@ export function SarsGenomeParameters({
             </FieldItem>
           )}
         </form.Field>
-        <div className="service-card-row">
-          <div className="service-card-row-item">
-            <form.Field name="output_path">
-              {(field) => (
-                <FieldItem>
-                  <OutputFolder
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                  />
-                  <FieldErrors field={field} />
-                </FieldItem>
-              )}
-            </form.Field>
-          </div>
-          <div className="service-card-row-item">
-            <form.Field name="output_file">
-              {(field) => (
-                <FieldItem>
-                  <OutputFolder
-                    variant="name"
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    outputFolderPath={outputPath}
-                    onValidationChange={onValidationChange}
-                    disabled={true}
-                  />
-                  <FieldErrors field={field} />
-                </FieldItem>
-              )}
-            </form.Field>
-          </div>
-        </div>
+        <ServiceFormOutputFields
+          form={form}
+          layout="row"
+          required={false}
+          nameDisabled
+          onOutputNameValidationChange={onValidationChange}
+        />
       </ServiceCardContent>
     </Card>
   );

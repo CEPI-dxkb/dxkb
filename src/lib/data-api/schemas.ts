@@ -1,5 +1,7 @@
 import * as z from "@/lib/zod-mini";
 
+import { positiveIntegerIdPattern } from "./limits";
+
 const identifier = z.string().check(z.minLength(1));
 const stringOrNumber = z.union([z.string(), z.number()]);
 const stringList = z.union([z.string(), z.array(z.string())]);
@@ -27,7 +29,7 @@ const taxonIdentifier = z
     z.transform(String),
   )
   .check(
-    z.refine((value) => /^(?=.*[1-9])\d+$/.test(value), {
+    z.refine((value) => positiveIntegerIdPattern.test(value), {
       error: "taxon_id must be a positive integer",
     }),
   );
@@ -182,7 +184,7 @@ export const proteinStructureRecordSchema = z.looseObject({
 });
 
 export const experimentRecordSchema = z.looseObject({
-  exp_id: z.string().check(z.minLength(1), z.regex(/^(?=.*[1-9])\d+$/)),
+  exp_id: z.string().check(z.minLength(1), z.regex(positiveIntegerIdPattern)),
   genome_id: optionalStringList,
   taxon_id: optionalScalarList,
   taxon_lineage_ids: optionalScalarList,

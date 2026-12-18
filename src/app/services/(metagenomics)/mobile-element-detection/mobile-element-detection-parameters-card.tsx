@@ -8,10 +8,8 @@ import {
   AssemblyRecipeField,
   asAssemblyParamsForm,
 } from "@/components/services/assembly/assembly-advanced-options";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { Card } from "@/components/ui/card";
-import { fieldErrorMessage } from "@/components/ui/field-error-message";
-import { FieldErrors } from "@/components/ui/tanstack-form";
 import {
   ServiceCardContent,
   ServiceCardHeader,
@@ -79,32 +77,13 @@ export function OutputCard({ controller }: { controller: Controller }) {
           </ServiceCardTitle>
         </ServiceCardHeader>
         <ServiceCardContent>
-          <form.Field name="output_path">
-            {(outputPathField) => (
-              <form.Field name="output_file">
-                {(outputNameField) => (
-                  <ServiceOutputFields
-                    layout="row"
-                    outputPath={{
-                      value: outputPathField.state.value,
-                      onChange: outputPathField.handleChange,
-                      errors: <FieldErrors field={outputPathField} />,
-                      invalid: fieldErrorMessage(outputPathField) !== null,
-                    }}
-                    outputName={{
-                      value: outputNameField.state.value,
-                      onChange: outputNameField.handleChange,
-                      errors: <FieldErrors field={outputNameField} />,
-                      invalid: fieldErrorMessage(outputNameField) !== null,
-                    }}
-                    onOutputNameValidationChange={(valid) => {
-                      dispatch({ type: "set-output-valid", value: valid });
-                    }}
-                  />
-                )}
-              </form.Field>
-            )}
-          </form.Field>
+          <ServiceFormOutputFields
+            form={form}
+            layout="row"
+            onOutputNameValidationChange={(valid) => {
+              dispatch({ type: "set-output-valid", value: valid });
+            }}
+          />
         </ServiceCardContent>
       </Card>
     </div>

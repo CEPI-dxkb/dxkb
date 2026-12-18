@@ -1,4 +1,4 @@
-import { formatCount, formatDeltaReu } from "../format";
+import { formatDeltaReu } from "../format";
 
 describe("formatDeltaReu", () => {
   it("writes a real minus sign (U+2212) and two decimals for a negative", () => {
@@ -28,18 +28,5 @@ describe("formatDeltaReu", () => {
     expect(formatDeltaReu(null)).toBe("—");
     expect(formatDeltaReu(Number.NaN)).toBe("—");
     expect(formatDeltaReu(Number.POSITIVE_INFINITY)).toBe("—");
-  });
-});
-
-describe("formatCount", () => {
-  it("groups thousands the same way on the server and in the browser", () => {
-    expect(formatCount(0)).toBe("0");
-    expect(formatCount(50)).toBe("50");
-    expect(formatCount(1234)).toBe("1,234");
-    expect(formatCount(1234567)).toBe("1,234,567");
-  });
-
-  it("shows an em dash for a number that is not finite", () => {
-    expect(formatCount(Number.NaN)).toBe("—");
   });
 });

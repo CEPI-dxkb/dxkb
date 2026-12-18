@@ -20,14 +20,12 @@ import {
 } from "@/constants/search-info";
 
 export interface AdvancedSearchMenuProps {
-  className?: string;
   collapsible?: boolean;
   defaultOpen?: boolean;
   keyboardOpen?: boolean;
 }
 
 export function AdvancedSearchMenu({
-  className,
   collapsible = false,
   defaultOpen = false,
   keyboardOpen = false,
@@ -61,7 +59,6 @@ export function AdvancedSearchMenu({
     >
       <DropdownMenuTrigger
         variant="button"
-        className={className}
         title={collapsible ? "Advanced Search" : undefined}
       >
         {collapsible && (

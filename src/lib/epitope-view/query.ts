@@ -1,9 +1,9 @@
-import { eq, validateRql } from "@/lib/data-api";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import { eq } from "@/lib/data-api";
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import {
   structuralFilterRql,
@@ -22,9 +22,11 @@ export const epitopeCollectionOptions: CollectionStateOptions = {
 export function parseEpitopeCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, epitopeCollectionOptions);
-  if (state.rql) state.rql = validateRql("epitope", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "epitope",
+    params,
+    epitopeCollectionOptions,
+  );
 }
 
 export function epitopeStructuralRql(

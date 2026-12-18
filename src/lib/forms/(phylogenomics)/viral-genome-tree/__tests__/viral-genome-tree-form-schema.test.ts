@@ -1,3 +1,4 @@
+import { dnaModels } from "@/lib/forms/gene-tree/gene-tree-shared";
 import {
   viralGenomeTreeFormSchema,
   defaultViralGenomeTreeFormValues,
@@ -75,6 +76,12 @@ describe("viralGenomeTreeFormSchema", () => {
       expect(issues({ sequences: sequences(5001) })).toEqual([
         { path: ["sequences"], message: "Maximum of 5000 sequences allowed" },
       ]);
+    });
+
+    it("accepts every listed DNA model", () => {
+      for (const { value } of dnaModels) {
+        expect(issues({ substitution_model: value })).toEqual([]);
+      }
     });
 
     it("rejects a protein substitution model", () => {

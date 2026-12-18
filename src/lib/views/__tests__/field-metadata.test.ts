@@ -1,5 +1,6 @@
 import type { DataField, DataFieldMap } from "@/constants/datafields/types";
-import { resourceRegistry, type DataResource } from "@/lib/data-api";
+import { resourceRegistry } from "@/lib/data-api/resources";
+import type { DataResource } from "@/lib/data-api";
 import { deriveFieldMetadata } from "../field-metadata";
 
 /**

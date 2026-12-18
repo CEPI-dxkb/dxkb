@@ -131,7 +131,7 @@ describe("layout spacing scale", () => {
   });
 
   // The body of the first rule whose selector is exactly `selector`, so
-  // `.service-radio-group` does not match `.service-radio-group-item label`.
+  // `.service-radio-group-item` does not match `.service-radio-group-item label`.
   const ruleBody = (css: string, selector: string) =>
     new RegExp(`(?:^|\\s)${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`).exec(
       css,

@@ -17,7 +17,7 @@ import {
 import type { CSSProperties } from "react";
 import { ChevronRight, Loader2, Network } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 import { taxonomyHref } from "@/lib/views/hrefs";
 
 import type { TaxonRecord } from "./taxon-tree-types";
@@ -188,7 +188,7 @@ export const taxonomyColumns: ColumnDef<TaxonomyTableFeatures, TaxonRecord>[] =
         if (isPlaceholder(row.original)) return null;
         const genomes = row.original.genomes;
         return typeof genomes === "number"
-          ? numberFormatter.format(genomes)
+          ? formatInteger(genomes)
           : "";
       },
       size: 100,

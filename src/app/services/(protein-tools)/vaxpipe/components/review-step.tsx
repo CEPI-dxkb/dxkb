@@ -1,15 +1,13 @@
 import { Check, CircleDashed, Copy, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
 import {
   defaultVaxpipeFormValues,
   variantOptions,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import {
-  formatCount,
-  modelCountNote,
-} from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import { modelCountNote } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 
 import { BlockerList } from "./flow-controls";
@@ -84,13 +82,10 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
       `Structure: ${structure.path ? fileName(structure.path) : "not chosen"}`,
       `Methods: ${methods}`,
       `Iterations ${num(values.iterations)} · mutations ${num(values.mutations)} · structures ${num(values.nstruct)}`,
-      `Sampling jobs: ${counts ? formatCount(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatCount(counts.designModels) : "—"}${countNote ? ` (${countNote})` : ""}`,
+      `Sampling jobs: ${counts ? formatInteger(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatInteger(counts.designModels) : "—"}${countNote ? ` (${countNote})` : ""}`,
       `Output: ${values.output_path || "—"}/${values.output_file || "—"}`,
     ].join("\n");
-    void navigator.clipboard.writeText(text).then(
-      () => toast.success("Run summary copied"),
-      () => toast.error("Could not copy the summary"),
-    );
+    copyText("Run summary", text);
   }
 
   return (

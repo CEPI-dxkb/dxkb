@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { SearchActionBar, notReady } from "../search-action-bar";
+import { notReady } from "../search-action-policy";
+import { SearchActionBar } from "../search-action-bar";
 
 /** A blocked tile stays focusable, so it is `aria-disabled`, never `disabled`. */
 const isBlocked = (button: HTMLElement) =>

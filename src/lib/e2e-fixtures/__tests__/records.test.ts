@@ -22,7 +22,6 @@ import {
   bacterialGenomeRecord,
   biosetRecord,
   buildBrucellaPpiRecords,
-  genomeAmrRecord,
   organismSummaryRecords,
   organismTaxonomyRecords,
   epitopeAssayRecords,
@@ -39,6 +38,7 @@ import {
   taxonGenomeCounts,
   taxonomyRecord,
 } from "../records";
+import { genomeAmrRecord } from "./fixtures/genome-amr-record";
 
 /** Parse each fixture with the same Zod schema production uses; a fixture the real schema rejects lies about the API. */
 describe("canonical E2E fixture records parse with production Zod schemas", () => {

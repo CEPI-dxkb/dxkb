@@ -12,14 +12,12 @@ import {
   viralAssemblyFormSchema,
   type ViralAssemblyLibraryItem,
 } from "@/lib/forms/(viral-tools)/viral-assembly/viral-assembly-form-schema";
-import {
-  getPairedLibraryBuildFn,
-  getSingleLibraryBuildFn,
-} from "@/lib/forms/(viral-tools)/viral-assembly/viral-assembly-form-utils";
 import { viralAssemblyService } from "@/lib/forms/(viral-tools)/viral-assembly/viral-assembly-service";
 import {
   buildBaseLibraryItem,
   getPairedLibraryId,
+  pairedLibrary,
+  singleLibrary,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 
@@ -74,10 +72,9 @@ export function useViralAssemblyPage() {
     const others = librariesRef.current.filter(
       (library) => library.type !== "single",
     );
-    if (state.singleRead) {
-      const result = getSingleLibraryBuildFn()(state.singleRead);
-      setLibraries(result.library ? [...others, result.library] : others);
-    } else setLibraries(others);
+    if (state.singleRead)
+      setLibraries([...others, singleLibrary(state.singleRead)]);
+    else setLibraries(others);
   }, [inputType, state.singleRead, setLibraries]);
 
   const pairedIds = JSON.stringify(
@@ -105,14 +102,12 @@ export function useViralAssemblyPage() {
     const others = librariesRef.current.filter(
       (library) => library.type !== "paired",
     );
-    if (state.pairedRead1 && state.pairedRead2 && desiredId) {
-      const result = getPairedLibraryBuildFn()(
-        state.pairedRead1,
-        state.pairedRead2,
-        desiredId,
-      );
-      setLibraries(result.library ? [...others, result.library] : others);
-    } else setLibraries(others);
+    if (state.pairedRead1 && state.pairedRead2 && desiredId)
+      setLibraries([
+        ...others,
+        pairedLibrary(state.pairedRead1, state.pairedRead2),
+      ]);
+    else setLibraries(others);
   }, [
     inputType,
     state.pairedRead1,

@@ -25,10 +25,10 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { useAuth } from "@/lib/auth/provider";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
+import { formatInteger } from "@/lib/number-format";
 import { isSearchableKeyword } from "@/lib/search/all-types-query";
 import {
   allTypesSearchQueryOptions,
-  formatCount,
   toAllTypesResults,
   type TypeResults,
 } from "@/lib/search/all-types-search";
@@ -52,7 +52,7 @@ function summaryText({
   if (isLoading) return "Searching every DXKB data type…";
   if (error) return busy ? "Retrying the search…" : "Search unavailable";
   if (found.length === 0) return "No records in any DXKB data type";
-  return `${formatCount(total)} records across ${String(found.length)} data type${found.length === 1 ? "" : "s"}`;
+  return `${formatInteger(total)} records across ${String(found.length)} data type${found.length === 1 ? "" : "s"}`;
 }
 
 /** "Epitopes, Serology or Strains". */

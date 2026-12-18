@@ -4,37 +4,6 @@ import {
   referenceTypeSchema,
   type ViralAssemblyFormData,
 } from "./viral-assembly-form-schema";
-import type { BuildLibraryResult } from "@/lib/forms/tanstack-library-selection";
-import {
-  getPairedLibraryName,
-  getSingleLibraryName,
-} from "@/lib/forms/tanstack-library-selection";
-
-export function getPairedLibraryBuildFn(): (
-  read1: string,
-  read2: string,
-  id: string,
-) => BuildLibraryResult {
-  return (read1, read2, id) => ({
-    library: {
-      id,
-      name: getPairedLibraryName(read1, read2),
-      type: "paired",
-      files: [read1, read2],
-    },
-  });
-}
-
-export function getSingleLibraryBuildFn(): (read: string) => BuildLibraryResult {
-  return (read) => ({
-    library: {
-      id: read,
-      name: getSingleLibraryName(read),
-      type: "single",
-      files: [read],
-    },
-  });
-}
 
 /** Legacy API accepts one input per job: first paired lib, first single lib, or first SRA. */
 export function transformViralAssemblyParams(

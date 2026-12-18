@@ -1,30 +1,7 @@
-vi.mock("../gene-protein-tree-form-schema", () => ({
-  maxSequences: 100,
-}));
-
 import {
-  getDisplayName,
   getSequenceTypeLabel,
-  checkDuplicateSequence,
-  checkSequenceLimit,
-  removeSequenceAtIndex,
-  createSequenceItem,
   transformGeneProteinTreeParams,
 } from "../gene-protein-tree-form-utils";
-
-describe("getDisplayName", () => {
-  it("returns names at the limit unchanged", () => {
-    const exactName = "a".repeat(36);
-    expect(getDisplayName(exactName)).toBe(exactName);
-  });
-
-  it("truncates long names with ellipsis in the middle", () => {
-    const longName =
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
-    expect(getDisplayName(longName)).toBe("ABCDEFGHIJKLMNOP...uvwxyz0123456789");
-  });
-});
 
 describe("getSequenceTypeLabel", () => {
   it("returns 'Feature Group' for feature_group type", () => {
@@ -58,85 +35,6 @@ describe("getSequenceTypeLabel", () => {
     },
   ])("returns $name", ({ type, sequenceType, expected }) => {
     expect(getSequenceTypeLabel(type, sequenceType)).toBe(expected);
-  });
-});
-
-describe("checkDuplicateSequence", () => {
-  const sequences = [
-    { filename: "/path/file1.fasta", type: "aligned_dna_fasta" as const },
-    { filename: "/path/file2.fasta", type: "feature_group" as const },
-  ];
-
-  it("returns true when the same filename and type already exist", () => {
-    expect(
-      checkDuplicateSequence(sequences, "/path/file1.fasta", "aligned_dna_fasta"),
-    ).toBe(true);
-  });
-
-  it("returns false when filename matches but type differs", () => {
-    expect(
-      checkDuplicateSequence(sequences, "/path/file1.fasta", "feature_group"),
-    ).toBe(false);
-  });
-
-  it("returns false when filename does not exist", () => {
-    expect(
-      checkDuplicateSequence(sequences, "/path/new.fasta", "aligned_dna_fasta"),
-    ).toBe(false);
-  });
-});
-
-describe("checkSequenceLimit", () => {
-  it("returns true when sequences are at the limit", () => {
-    const sequences = Array.from({ length: 100 }, (_, i) => ({
-      filename: `file${String(i)}.fasta`,
-      type: "aligned_dna_fasta" as const,
-    }));
-
-    expect(checkSequenceLimit(sequences)).toBe(true);
-  });
-
-  it("returns false when below the limit", () => {
-    const sequences = [
-      { filename: "file.fasta", type: "aligned_dna_fasta" as const },
-    ];
-
-    expect(checkSequenceLimit(sequences)).toBe(false);
-  });
-
-  it("returns true when above the limit", () => {
-    const sequences = Array.from({ length: 101 }, (_, i) => ({
-      filename: `file${String(i)}.fasta`,
-      type: "aligned_dna_fasta" as const,
-    }));
-
-    expect(checkSequenceLimit(sequences)).toBe(true);
-  });
-});
-
-describe("removeSequenceAtIndex", () => {
-  it("removes the item at the specified index", () => {
-    const sequences = [
-      { filename: "a.fasta", type: "aligned_dna_fasta" as const },
-      { filename: "b.fasta", type: "feature_group" as const },
-      { filename: "c.fasta", type: "feature_dna_fasta" as const },
-    ];
-
-    const result = removeSequenceAtIndex(sequences, 1);
-
-    expect(result).toHaveLength(2);
-    expect(result.map((s) => s.filename)).toEqual(["a.fasta", "c.fasta"]);
-  });
-});
-
-describe("createSequenceItem", () => {
-  it("returns an object with filename and type", () => {
-    const item = createSequenceItem("/path/seq.fasta", "aligned_dna_fasta");
-
-    expect(item).toEqual({
-      filename: "/path/seq.fasta",
-      type: "aligned_dna_fasta",
-    });
   });
 });
 

@@ -111,9 +111,3 @@ export interface WorkspaceRepository {
     options?: { silent?: boolean },
   ): Promise<[string, number, number, number, string][]>;
 }
-
-/**
- * Opaque repository handle; exposed as an interface so tests can substitute
- * their own adapter.
- */
-export type { WorkspaceRepository as IWorkspaceRepository };

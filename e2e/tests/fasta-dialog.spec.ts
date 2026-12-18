@@ -26,7 +26,7 @@ const proteinFasta = `>${feature.feature_id}\n${e2eProteinResidues}\n`;
 
 // The Feature page names the file by the feature's `patric_id`, whose `|` is
 // not a file-name character.
-const featureFileBase = feature.patric_id.replace("|", "_");
+const featureFileBase = feature.patric_id.replace(/\|/g, "_");
 
 const overrides = [
   ...fastaGatewayOverrides,

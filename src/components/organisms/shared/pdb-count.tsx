@@ -7,7 +7,7 @@ import {
 } from "@/components/organisms/stat-tile/stat-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CountResult } from "@/lib/services/organisms/types";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 interface PdbStatTileProps extends Omit<StatTileProps, "value"> {
   pdb: Promise<CountResult>;
@@ -18,7 +18,7 @@ interface PdbStatTileProps extends Omit<StatTileProps, "value"> {
 function SettledPdbStatTile({ pdb, formatReason, ...tile }: PdbStatTileProps) {
   const result = use(pdb);
   if (result.status === "fulfilled") {
-    return <StatTile {...tile} value={numberFormatter.format(result.value)} />;
+    return <StatTile {...tile} value={formatInteger(result.value)} />;
   }
   // Unlinked: the Unavailable button cannot sit inside the tile's link.
   const reason = formatReason(result.reason);

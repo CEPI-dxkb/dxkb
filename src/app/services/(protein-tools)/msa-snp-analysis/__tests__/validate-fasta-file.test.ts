@@ -107,4 +107,22 @@ describe("checkFastaFile", () => {
       message: "File not found: /u@bvbrc/home/seqs.fa",
     });
   });
+
+  it("condenses a very long read error and names the read for one with no message", async () => {
+    const failing = (message: string) =>
+      new InMemoryWorkspaceRepository({
+        errors: { readTextStart: new Error(message) },
+      });
+
+    await expect(
+      checkFastaFile(failing("x".repeat(500)), file),
+    ).resolves.toEqual({
+      title: "Could not read the FASTA file",
+      message: `${"x".repeat(300)}…`,
+    });
+    await expect(checkFastaFile(failing(""), file)).resolves.toEqual({
+      title: "Could not read the FASTA file",
+      message: "Failed to read the FASTA file",
+    });
+  });
 });

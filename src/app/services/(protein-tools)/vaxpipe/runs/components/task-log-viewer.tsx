@@ -1,13 +1,12 @@
 "use client";
 
 import { RetryAlert } from "@/components/errors/retry-alert";
+import { CopyTextButton } from "@/components/shared/copy-text-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useVaxpipeTaskLog } from "@/hooks/services/vaxpipe/use-vaxpipe-task-log";
 import { cn } from "@/lib/utils";
 import type { VaxpipeTaskLog } from "@/lib/vaxpipe/gowe-types";
-
-import { CopyTextButton } from "./copy-text-button";
 
 const logErrorFallback = "GoWe did not return this task's log.";
 

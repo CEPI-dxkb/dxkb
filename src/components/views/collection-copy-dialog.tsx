@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatInteger } from "@/lib/number-format";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 export type CopyColumnMode = "all" | "visible";
 
@@ -91,9 +92,10 @@ export function CollectionCopyDialog({
     } catch (copyError) {
       if (session === sessionRef.current) {
         setError(
-          copyError instanceof Error
-            ? copyError.message
-            : `Unable to copy selected ${label.toLowerCase()}`,
+          formatUserFacingErrorMessage(
+            copyError,
+            `Unable to copy selected ${label.toLowerCase()}`,
+          ),
         );
       }
     }

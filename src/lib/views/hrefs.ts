@@ -1,4 +1,5 @@
 import { maxRqlInValues } from "@/lib/data-api/limits";
+import { isTaxonId } from "@/lib/taxonomy-view/id";
 import {
   encodePathSegment,
   encodeQueryComponent,
@@ -23,7 +24,7 @@ function idListRql(
 
 export function taxonomyHref(taxonId: number | string): string {
   const id = String(taxonId);
-  if (!/^(?=.*[1-9])\d+$/.test(id)) throw new Error(`Invalid Taxon ID: ${id}`);
+  if (!isTaxonId(id)) throw new Error(`Invalid Taxon ID: ${String(taxonId)}`);
   return `/taxonomy/${encodePathSegment(id)}`;
 }
 

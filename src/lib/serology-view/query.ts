@@ -1,9 +1,8 @@
-import { validateRql } from "@/lib/data-api";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import { structuralFilterRql } from "@/lib/views/structural-rql";
 import { serologyMetadata } from "./fields";
@@ -19,9 +18,11 @@ export const serologyCollectionOptions: CollectionStateOptions = {
 export function parseSerologyCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, serologyCollectionOptions);
-  if (state.rql) state.rql = validateRql("serology", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "serology",
+    params,
+    serologyCollectionOptions,
+  );
 }
 
 export function serologyStructuralRql(

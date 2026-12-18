@@ -2,22 +2,15 @@ import { useApiQuery } from "@/lib/api/hooks";
 import { fetchVaxpipeRuns, vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import {
   isActiveRunState,
-  type VaxpipeRunListItem,
+  type VaxpipeRunsList,
 } from "@/lib/vaxpipe/gowe-types";
-
-export { vaxpipeRunsKey };
 
 /** The list is refreshed this often while any run on it is still going. */
 export const vaxpipeRunsPollMs = 30_000;
 
-interface RunsList {
-  runs: VaxpipeRunListItem[];
-  hasMore: boolean;
-}
-
 /** `vaxpipeRunsPollMs` while any listed run is PENDING or RUNNING, else `false`. */
 export function vaxpipeRunsRefetchInterval(query: {
-  state: { data: RunsList | undefined };
+  state: { data: VaxpipeRunsList | undefined };
 }): number | false {
   return query.state.data?.runs.some((run) => isActiveRunState(run.state))
     ? vaxpipeRunsPollMs
@@ -31,7 +24,7 @@ export function vaxpipeRunsRefetchInterval(query: {
  * elsewhere.
  */
 export function vaxpipeRunsRefetchOnFocus(query: {
-  state: { data: RunsList | undefined };
+  state: { data: VaxpipeRunsList | undefined };
 }): true | "always" {
   return vaxpipeRunsRefetchInterval(query) === false ? true : "always";
 }
@@ -43,7 +36,7 @@ interface UseVaxpipeRunsOptions {
 
 /** The signed-in user's Vaxpipe runs, newest first; `hasMore` says the list is cut short. */
 export function useVaxpipeRuns({ poll = true }: UseVaxpipeRunsOptions = {}) {
-  return useApiQuery<RunsList>({
+  return useApiQuery<VaxpipeRunsList>({
     queryKey: vaxpipeRunsKey,
     queryFn: ({ signal }) => fetchVaxpipeRuns(signal),
     refetchInterval: poll ? vaxpipeRunsRefetchInterval : false,

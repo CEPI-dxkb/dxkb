@@ -12,6 +12,7 @@ import { circularViewerQueryKeys, loadContigs } from "@/lib/circular-viewer/clie
 import { maxContigs } from "@/lib/circular-viewer/contract";
 import { buildGenomeLayout } from "@/lib/circular-viewer/layout";
 import { initialTrackState, trackReducer } from "@/lib/circular-viewer/track-state";
+import { formatInteger } from "@/lib/number-format";
 import { exportSvgFigure } from "@/lib/svg-figure-export";
 import { CircularViewerFigure } from "./circular-viewer-figure";
 import { CircularViewerTrackList } from "./circular-viewer-track-list";
@@ -122,7 +123,7 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
         >
           {contigs.data.truncated && (
             <p className="absolute top-2 left-3 z-10 text-2xs text-warning">
-              Showing the first {maxContigs.toLocaleString("en-US")} sequences of this genome.
+              Showing the first {formatInteger(maxContigs)} sequences of this genome.
             </p>
           )}
           <CircularViewerFigure

@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
-import { triggerDownload } from "@/lib/utils";
+import { formatUserFacingErrorMessage, triggerDownload } from "@/lib/utils";
 import {
   expandDownloadPaths,
   getSiblingJobResultPathForDotFolder,
 } from "@/lib/services/workspace/helpers";
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { toggleFavorite } from "@/lib/services/workspace/favorites";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import { forbiddenDownloadTypes } from "@/lib/services/workspace/types";
 
 const forbiddenDownloadTypeSet = new Set<string>(forbiddenDownloadTypes);
@@ -58,9 +59,7 @@ export function useWorkspaceActionDispatch({
       }
     },
     onError: (err) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to open genome group.";
-      toast.error(message);
+      toast.error(formatUserFacingErrorMessage(err, "Failed to open genome group."));
     },
   });
 
@@ -77,9 +76,7 @@ export function useWorkspaceActionDispatch({
       });
     },
     onError: (err) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to update favorites.";
-      toast.error(message);
+      toast.error(workspaceErrorMessage(err, "Failed to update favorites."));
     },
   });
 
@@ -102,8 +99,7 @@ export function useWorkspaceActionDispatch({
       }
     },
     onError: (err) => {
-      const message = err instanceof Error ? err.message : "Download failed.";
-      toast.error(message);
+      toast.error(workspaceErrorMessage(err, "Download failed."));
     },
   });
 

@@ -38,7 +38,6 @@ export default function MetagenomicReadMappingPage() {
             onReset={controller.handleReset}
             isSubmitting={controller.isSubmitting}
             submitDisabled={!controller.canSubmit || !controller.isOutputNameValid}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

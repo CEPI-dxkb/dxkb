@@ -20,8 +20,8 @@ import {
   DataApiValidationError,
   deriveResourceFields,
   isDataResource,
-  resourceIds,
 } from "./errors";
+import { resourceIds } from "./resource-ids";
 import {
   biosetRecordSchema,
   epitopeAssayRecordSchema,
@@ -43,12 +43,7 @@ import {
 } from "./schemas";
 import type { DataResource, ResourceDefinition } from "./types";
 
-export {
-  booleanFilterValues,
-  DataApiValidationError,
-  deriveResourceFields,
-  isDataResource,
-} from "./errors";
+export { DataApiValidationError, isDataResource } from "./errors";
 
 const sourceFields: Partial<Record<DataResource, DataFieldMap>> = {
   taxonomy: taxonomyFields,

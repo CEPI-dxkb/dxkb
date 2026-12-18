@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ReadLibraryInputSection } from "@/components/services/read-library-input-section";
+import type { Library } from "@/types/services";
 
 vi.mock("@/components/workspace/workspace-object-selector", () => ({
   WorkspaceObjectSelector: ({
@@ -20,12 +21,21 @@ vi.mock("@/components/workspace/workspace-object-selector", () => ({
   ),
 }));
 
+vi.mock("@/components/services/sra-run-accession-with-validation", () => ({
+  default: ({ selectedLibraries }: { selectedLibraries: Library[] }) => (
+    <output data-testid="sra-input">{selectedLibraries.length}</output>
+  ),
+}));
+
 const callbacks = {
   onPairedRead1Change: vi.fn(),
   onPairedRead2Change: vi.fn(),
   onSingleReadChange: vi.fn(),
   onAddPairedLibrary: vi.fn(),
   onAddSingleLibrary: vi.fn(),
+  sraResetKey: 0,
+  selectedLibraries: [] as Library[],
+  setSelectedLibraries: vi.fn(),
 };
 
 beforeEach(() => {
@@ -111,5 +121,34 @@ describe("ReadLibraryInputSection", () => {
     expect(callbacks.onSingleReadChange).toHaveBeenCalledWith(
       "/Select READ FILE...",
     );
+  });
+
+  it("passes the selected libraries to the SRA input and remounts it on reset", () => {
+    const selectedLibraries: Library[] = [{ id: "SRR1", name: "SRR1", type: "sra" }];
+    const { rerender } = render(
+      <ReadLibraryInputSection
+        pairedRead1={null}
+        pairedRead2={null}
+        singleRead={null}
+        {...callbacks}
+        selectedLibraries={selectedLibraries}
+      />,
+    );
+
+    const sraInput = screen.getByTestId("sra-input");
+    expect(sraInput).toHaveTextContent("1");
+
+    rerender(
+      <ReadLibraryInputSection
+        pairedRead1={null}
+        pairedRead2={null}
+        singleRead={null}
+        {...callbacks}
+        selectedLibraries={selectedLibraries}
+        sraResetKey={1}
+      />,
+    );
+
+    expect(screen.getByTestId("sra-input")).not.toBe(sraInput);
   });
 });

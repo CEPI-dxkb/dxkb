@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   isProtectedPagePath,
   protectedPageRequestHeader,
+  signInHref,
 } from "@/lib/auth/routes";
 import { hasSessionCookies } from "@/lib/auth/server/cookies";
 import { mapLegacyMsaPath } from "@/lib/msa/legacy-url";
-import { encodeQueryComponent, toQueryString } from "@/lib/url";
+import { toQueryString } from "@/lib/url";
 import {
   legacySearchFromParams,
   mapLegacyViewPath,
@@ -54,10 +55,7 @@ export function proxy(request: NextRequest) {
       : pathname;
     if (!hasSessionCookies(request)) {
       return NextResponse.redirect(
-        new URL(
-          `/sign-in?redirect=${encodeQueryComponent(requestPath)}`,
-          request.url,
-        ),
+        new URL(signInHref(requestPath), request.url),
       );
     }
 

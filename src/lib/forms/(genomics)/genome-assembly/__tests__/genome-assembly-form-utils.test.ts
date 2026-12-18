@@ -1,6 +1,6 @@
 import {
+  genomeAssemblyRecipes,
   transformGenomeAssemblyParams,
-  rerunGenomeAssemblyAdvancedOptions,
 } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
 
 describe("transformGenomeAssemblyParams", () => {
@@ -108,46 +108,22 @@ describe("transformGenomeAssemblyParams", () => {
   });
 });
 
-describe("rerunGenomeAssemblyAdvancedOptions", () => {
-  it("restores every advanced option the job ran with", () => {
-    expect(
-      rerunGenomeAssemblyAdvancedOptions({
-        genome_size: 4600000,
-        target_depth: 250,
-        trim: false,
-        normalize: true,
-        filtlong: false,
-        racon_iter: 3,
-        pilon_iter: 1,
-        min_contig_len: 500,
-        min_contig_cov: 10,
-      }),
-    ).toEqual({
-      values: {
-        genome_size: 4600000,
-        target_depth: 250,
-        trim: false,
-        normalize: true,
-        filtlong: false,
-        racon_iter: 3,
-        pilon_iter: 1,
-        min_contig_len: 500,
-        min_contig_cov: 10,
-      },
-      genomeSize: { count: 4600, unit: "K" },
+describe("genomeAssemblyRecipes", () => {
+  it("offers the nine assembly strategies, without metaFlye", () => {
+    expect(genomeAssemblyRecipes.map((recipe) => recipe.value)).toEqual([
+      "auto",
+      "unicycler",
+      "spades",
+      "canu",
+      "meta-spades",
+      "plasmid-spades",
+      "single-cell",
+      "flye",
+      "megahit",
+    ]);
+    expect(genomeAssemblyRecipes).toContainEqual({
+      value: "single-cell",
+      label: "MDA (single-cell)",
     });
-  });
-
-  it("leaves out options the job did not set or set to nonsense", () => {
-    expect(
-      rerunGenomeAssemblyAdvancedOptions({
-        output_file: "x",
-        genome_size: 0,
-        target_depth: "lots",
-        min_contig_len: null,
-        racon_iter: "",
-        pilon_iter: "  ",
-      }),
-    ).toEqual({ values: {} });
   });
 });

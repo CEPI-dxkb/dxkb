@@ -2,17 +2,8 @@ import type {
   GeneProteinTreeFormData,
   SequenceItem,
 } from "./gene-protein-tree-form-schema";
-import * as GeneProteinTreeSchema from "./gene-protein-tree-form-schema";
 
 export type Alphabet = "DNA" | "Protein";
-
-export function getDisplayName(name: string): string {
-  const maxName = 36;
-  if (name.length <= maxName) return name;
-  return `${name.slice(0, maxName / 2 - 2)}...${name.slice(
-    name.length - maxName / 2 + 2,
-  )}`;
-}
 
 export function getSequenceTypeLabel(
   type: SequenceItem["type"],
@@ -23,34 +14,6 @@ export function getSequenceTypeLabel(
     return `${alphabet} Aligned FASTA`;
   }
   return `${alphabet} Unaligned FASTA`;
-}
-
-export function checkDuplicateSequence(
-  sequences: SequenceItem[],
-  filename: string,
-  type: SequenceItem["type"],
-): boolean {
-  return sequences.some(
-    (seq) => seq.filename === filename && seq.type === type,
-  );
-}
-
-export function checkSequenceLimit(sequences: SequenceItem[]): boolean {
-  return sequences.length >= GeneProteinTreeSchema.maxSequences;
-}
-
-export function removeSequenceAtIndex(
-  sequences: SequenceItem[],
-  index: number,
-): SequenceItem[] {
-  return sequences.filter((_, i) => i !== index);
-}
-
-export function createSequenceItem(
-  filename: string,
-  type: SequenceItem["type"],
-): SequenceItem {
-  return { filename, type };
 }
 
 export function transformGeneProteinTreeParams(

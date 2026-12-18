@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { libraryWithSampleIdSchema, type LibraryWithSampleId } from "@/lib/forms/shared-schemas";
+import {
+  hasReadLibrary,
+  libraryWithSampleIdSchema,
+  missingLibraryMessage,
+} from "@/lib/forms/shared-schemas";
 
 export const sequencingTypeSchema = z.enum(["wgs", "16s"]);
 
@@ -21,9 +25,6 @@ export const hostGenomeSchema = z.enum([
   "mustela_putorius_furo",
   "sus_scrofa",
 ]);
-
-export const librarySchema = libraryWithSampleIdSchema;
-export type LibraryItem = LibraryWithSampleId;
 
 export const srrLibItemSchema = z.object({
   srr_accession: z.string(),
@@ -47,8 +48,8 @@ export const confidenceIntervalOptions = [
 
 export const taxonomicClassificationFormSchema = z
   .object({
-    paired_end_libs: z.array(librarySchema).optional(),
-    single_end_libs: z.array(librarySchema).optional(),
+    paired_end_libs: z.array(libraryWithSampleIdSchema).optional(),
+    single_end_libs: z.array(libraryWithSampleIdSchema).optional(),
     srr_libs: z.array(srrLibItemSchema).optional(),
 
     sequence_type: sequencingTypeSchema,
@@ -67,14 +68,10 @@ export const taxonomicClassificationFormSchema = z
     output_file: z.string().min(1, "Output name is required"),
   })
   .superRefine((data, ctx) => {
-    const hasPaired = data.paired_end_libs && data.paired_end_libs.length > 0;
-    const hasSingle = data.single_end_libs && data.single_end_libs.length > 0;
-    const hasSrr = data.srr_libs && data.srr_libs.length > 0;
-
-    if (!hasPaired && !hasSingle && !hasSrr) {
+    if (!hasReadLibrary(data)) {
       ctx.addIssue({
         code: "custom",
-        message: "At least one library (paired, single, or SRA) must be provided",
+        message: missingLibraryMessage,
         path: ["paired_end_libs"],
       });
     }

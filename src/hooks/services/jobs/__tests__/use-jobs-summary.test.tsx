@@ -65,28 +65,6 @@ describe("useJobsSummary", () => {
     expect(capturedBody).toEqual(expect.objectContaining({ include_archived: false }));
   });
 
-  it("unwraps array-wrapped summaries", async () => {
-    const taskSummary = { completed: 3, running: 1 };
-    const appSummary = { Blast: 4 };
-
-    server.use(
-      http.post("/api/services/app-service/jobs/summary", () => {
-        return HttpResponse.json({
-          taskSummary: [taskSummary],
-          appSummary: [appSummary],
-        });
-      }),
-    );
-
-    const { result } = renderHook(() => useJobsSummary(true), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-
-    expect(result.current.data).toEqual({ taskSummary, appSummary });
-  });
-
   it("backs off instead of polling a failing summary at the 5 s no-data rate", async () => {
     server.use(
       http.post("/api/services/app-service/jobs/summary", () =>
@@ -258,7 +236,7 @@ describe("useJobsSummary", () => {
 });
 
 describe("useJobsTaskSummary", () => {
-  it("reads only task-summary and unwraps its { summary } answer", async () => {
+  it("reads only task-summary and takes its { summary } answer", async () => {
     let summaryCalls = 0;
     let capturedBody: unknown;
     server.use(
@@ -268,7 +246,7 @@ describe("useJobsTaskSummary", () => {
       }),
       http.post("/api/services/app-service/jobs/task-summary", async ({ request }) => {
         capturedBody = await request.json();
-        return HttpResponse.json({ summary: [{ running: 2 }] });
+        return HttpResponse.json({ summary: { running: 2 } });
       }),
     );
 

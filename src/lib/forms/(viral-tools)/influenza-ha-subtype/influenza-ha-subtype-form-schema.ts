@@ -6,7 +6,6 @@ export const inputSourceSchema = z.enum([
   "fasta_file",
   "feature_group",
 ]);
-export type InputSource = z.infer<typeof inputSourceSchema>;
 
 export const influenzaHaSubtypeFormSchema = z
   .object({

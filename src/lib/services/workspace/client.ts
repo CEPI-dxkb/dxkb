@@ -1,3 +1,5 @@
+import { errorMessageOf } from "@/lib/utils";
+
 import { WorkspaceMethod } from "./types";
 import { parseTupleToRawObject } from "./adapters/parsers";
 
@@ -127,7 +129,7 @@ export class WorkspaceApiClient {
       if (!silent) {
         console.error(`Failed to call ${method}:`, error);
         console.error("Error details:", {
-          message: error instanceof Error ? error.message : String(error),
+          message: errorMessageOf(error),
           status: (error as { status?: number }).status,
           response: (error as { response?: unknown }).response,
         });

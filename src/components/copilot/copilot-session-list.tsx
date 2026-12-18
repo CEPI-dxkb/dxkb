@@ -31,47 +31,12 @@ import {
   renameCopilotSession,
 } from "@/lib/copilot/client";
 import type { CopilotSessionSummary } from "@/lib/copilot/types";
+import { formatRelativeDate } from "@/lib/relative-date";
 
-const relativeTimeFormatter = new Intl.RelativeTimeFormat("en", {
-  numeric: "auto",
-});
-
-export function formatRelativeTime(date: Date, now = Date.now()): string {
-  const diffSeconds = Math.round((date.getTime() - now) / 1000);
-  const absSeconds = Math.abs(diffSeconds);
-  if (absSeconds < 45) {
-    return diffSeconds <= 0 ? "just now" : "in a moment";
-  }
-  const absMinutes = Math.round(absSeconds / 60);
-  if (absMinutes < 60) {
-    return relativeTimeFormatter.format(Math.round(diffSeconds / 60), "minute");
-  }
-  const absHours = Math.round(absSeconds / 3600);
-  if (absHours < 24) {
-    return relativeTimeFormatter.format(Math.round(diffSeconds / 3600), "hour");
-  }
-  const absDays = Math.round(absSeconds / 86_400);
-  if (absDays < 30) {
-    return relativeTimeFormatter.format(Math.round(diffSeconds / 86_400), "day");
-  }
-  const absMonths = Math.round(absDays / 30);
-  if (absMonths < 12) {
-    return relativeTimeFormatter.format(
-      Math.sign(diffSeconds) * absMonths,
-      "month",
-    );
-  }
-  const absYears = Math.round(absDays / 365);
-  return relativeTimeFormatter.format(
-    Math.sign(diffSeconds) * Math.max(1, absYears),
-    "year",
-  );
-}
-
-function when(iso: string | null): string | null {
+function when(iso: string | null, now: number): string | null {
   if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : formatRelativeTime(date);
+  const time = Date.parse(iso);
+  return Number.isNaN(time) ? null : formatRelativeDate(time, now);
 }
 
 function RenameForm({
@@ -125,18 +90,20 @@ function RenameForm({
 
 function SessionRow({
   session,
+  now,
   current,
   onSelect,
   onRename,
   onDelete,
 }: {
   session: CopilotSessionSummary;
+  now: number;
   current: boolean;
   onSelect: () => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
-  const updated = when(session.lastModified ?? session.createdAt);
+  const updated = when(session.lastModified ?? session.createdAt, now);
   return (
     <li className="group flex items-center gap-1 rounded-md pr-1 transition-colors duration-150 ease-out hover:bg-muted aria-current:bg-muted" aria-current={current}>
       <button
@@ -257,6 +224,7 @@ export function CopilotSessionList({
               <SessionRow
                 key={session.sessionId}
                 session={session}
+                now={sessions.dataUpdatedAt}
                 current={session.sessionId === currentSessionId}
                 onSelect={() => {
                   onSelect(session.sessionId);

@@ -199,6 +199,27 @@ describe("MsaToolbar", () => {
     });
   });
 
+  it("condenses a very long export error and still shows a rejection that is not an Error", async () => {
+    const user = userEvent.setup();
+    const controls = fakeControls();
+    controls.exportSvg
+      .mockRejectedValueOnce(new Error("x".repeat(500)))
+      .mockRejectedValueOnce("canvas lost");
+    render(<MsaToolbar controls={controls} nucleotide={false} />);
+
+    for (const description of [`${"x".repeat(300)}…`, "canvas lost"]) {
+      const menu = await openExport(user);
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Entire alignment" }),
+      );
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Could not export the SVG", {
+          description,
+        });
+      });
+    }
+  });
+
   it("disables every control until the viewer is ready", () => {
     render(<MsaToolbar controls={null} nucleotide={false} />);
 

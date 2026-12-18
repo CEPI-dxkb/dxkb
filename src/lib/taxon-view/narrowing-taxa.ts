@@ -1,3 +1,5 @@
+import { popularTaxaById } from "./popular-taxa";
+
 export interface NarrowingTaxon {
   taxonId: string;
   taxonName: string;
@@ -32,4 +34,58 @@ export function partitionNarrowingTaxa(
     (taxon.genomes <= limit ? groups.selectable : groups.tooLarge).push(taxon);
   }
   return groups;
+}
+
+const maxSelectable = 12;
+const maxTooLarge = 6;
+const minPopularSelectable = 4;
+const popularFirst = { pathogen: 0, family: 1 } as const;
+
+function byPopularity(first: NarrowingTaxon, second: NarrowingTaxon): number {
+  const kinds =
+    popularFirst[popularTaxaById.get(first.taxonId)?.kind ?? "family"] -
+    popularFirst[popularTaxaById.get(second.taxonId)?.kind ?? "family"];
+  return kinds === 0 ? second.genomes - first.genomes : kinds;
+}
+
+function named(taxon: NarrowingTaxon): NarrowingTaxon {
+  const popular = popularTaxaById.get(taxon.taxonId);
+  return popular ? { ...taxon, taxonName: popular.name } : taxon;
+}
+
+function withoutRepeats(taxa: NarrowingTaxon[]): NarrowingTaxon[] {
+  const seen = new Set<string>();
+  return taxa.filter(
+    (taxon) => !seen.has(taxon.taxonId) && seen.add(taxon.taxonId),
+  );
+}
+
+/**
+ * The taxa worth offering for a scope: the featured viruses inside it (pathogens before families,
+ * the most sequenced first, under their familiar names), topped up with the scope's own children
+ * only when fewer than a handful of those fit under the limit.
+ */
+export function suggestNarrowingTaxa(
+  popularRows: readonly Record<string, unknown>[],
+  childRows: readonly Record<string, unknown>[],
+  limit: number,
+): NarrowingGroups {
+  const popular = partitionNarrowingTaxa(
+    popularRows.filter((row) => popularTaxaById.has(String(row.taxon_id))),
+    limit,
+  );
+  const children = partitionNarrowingTaxa(childRows, limit);
+  const popularSelectable = popular.selectable.map(named).sort(byPopularity);
+  const popularTooLarge = popular.tooLarge.map(named).sort(byPopularity);
+  const enough = popularSelectable.length >= minPopularSelectable;
+  return {
+    selectable: withoutRepeats(
+      enough
+        ? popularSelectable
+        : [...popularSelectable, ...children.selectable],
+    ).slice(0, maxSelectable),
+    tooLarge: withoutRepeats(
+      enough ? popularTooLarge : [...popularTooLarge, ...children.tooLarge],
+    ).slice(0, maxTooLarge),
+  };
 }

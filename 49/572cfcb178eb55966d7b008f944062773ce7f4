@@ -1,0 +1,63 @@
+docs/architecture.md
+  s_f5bc8975cfd981::t_b552e3bcaf23d3 280,459
+src/app/advanced-search/[type]/__tests__/advanced-search-queries.test.tsx
+  s_f5bc8975cfd981::t_9a069083cf7644 70,81,99
+src/app/advanced-search/[type]/__tests__/advanced-search-specs.test.ts
+  s_f5bc8975cfd981::t_bdc1c1fa630cd0 69,78,94,98
+src/app/advanced-search/[type]/__tests__/genome-search.test.tsx
+  s_f5bc8975cfd981::t_5392489e0d0015 57,86,100
+src/app/advanced-search/influenza/__tests__/influenza-search.test.tsx
+  s_f5bc8975cfd981::t_d9e8a161d7999d 238
+src/components/services/__tests__/genome-suggestion-list.test.tsx
+  s_f5bc8975cfd981::t_f427c8ea448198 137-158
+src/components/services/genome-suggestion-list.tsx
+  s_f5bc8975cfd981::t_19171d511560cb 40
+src/components/services/lookup-error-alert.tsx
+  s_f5bc8975cfd981::t_19e519b301a129 6,13-17,25
+src/components/shared/__tests__/suggestion-list-status.test.tsx
+  s_f5bc8975cfd981::t_54182b3fe876a2 38-44,47-49,52-59
+src/components/shared/suggestion-list-status.tsx
+  s_f5bc8975cfd981::t_dc86e83dcae69e 31-35
+src/components/workspace/file-viewer/file-viewer-content.tsx
+  s_f5bc8975cfd981::t_0345fbc543556c 62
+src/components/workspace/file-viewer/viewers/__tests__/csv-viewer.test.tsx
+  s_f5bc8975cfd981::t_72b03bcdb327e2 51,85,117,146,171,199,257,276,293,313,342,368,376,383-416
+src/components/workspace/file-viewer/viewers/csv-viewer.tsx
+  s_f5bc8975cfd981::t_4e08bb5458c54c 33,37-42,57,83,88,92-93
+src/hooks/services/workspace/use-workspace-csv-preview.ts
+  s_f5bc8975cfd981::t_583a113fd3dc22 42-46,50
+src/lib/influenza-search/__tests__/build-query.test.ts
+  s_f5bc8975cfd981::t_0389793fa18bd4 9,11,322,327-329,360,454,458,481,499,542,604,827-828,833-834,860-861,879-880
+src/lib/influenza-search/__tests__/dates.test.ts
+  s_f5bc8975cfd981::t_4211153dee8f4e 20,22,38-39,90,185,188,191,197,200,212,216,329,332,335,341,344,394
+src/lib/influenza-search/__tests__/range.test.ts
+  s_f5bc8975cfd981::t_f2ab1595a475a0 4,6,11-12,21-22,28,33,40-41,43
+src/lib/influenza-search/range.ts
+  s_11d598a41b0cf0::t_bd2e0639f2aa93 4,20-21
+src/lib/services/workspace/workspace-query-keys.ts
+  s_f5bc8975cfd981::t_fff7e1c6ca4733 65-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49572cfcb178eb55966d7b008f944062773ce7f4",
+  "prompts": {},
+  "sessions": {
+    "s_11d598a41b0cf0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8f51310-00f7-4b4f-9306-441c95f00dae",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { ActionRail } from "@/components/shared/grid/action-rail";
 import {
   WorkspaceActionBar,
   workspaceActionBlockedReason,
+  visibleWorkspaceActions,
   workspaceActions,
   type WorkspaceActionId,
 } from "../workspace-action-bar";
@@ -89,6 +90,19 @@ const folderItem = makeItem({
   name: "My Project",
   path: "/alice@bvbrc/home/My Project",
 });
+const ownedWorkspace = makeItem({
+  id: "workspace-1",
+  type: "folder",
+  name: "Project",
+  path: "/alice@bvbrc/Project",
+});
+const viewOnlyWorkspace = makeItem({
+  id: "workspace-2",
+  type: "folder",
+  name: "Shared",
+  path: "/bob@bvbrc/Shared",
+  permissions: { user: "r", global: "n" },
+});
 const readOnlyFile = makeItem({
   id: "read-only",
   permissions: { user: "r", global: "n" },
@@ -115,8 +129,12 @@ const tileLabels = [
   "Rename",
   "Edit type",
   "Favorite",
-  "Share",
   "Delete",
+];
+const tileLabelsWithShare = [
+  ...tileLabels.slice(0, 9),
+  "Share",
+  ...tileLabels.slice(9),
 ];
 
 const essentialFolder =
@@ -154,7 +172,14 @@ describe("workspaceActionBlockedReason", () => {
     [[anyFile], "editType", null],
     [[readOnlyFile], "editType", "Select items you can edit"],
     [[anyFile], "rename", renameOff],
-    [[folderItem], "share", "Feature to be implemented later"],
+    [[ownedWorkspace], "share", null],
+    [[], "share", "Select a workspace to share"],
+    [[folderItem], "share", "Only a workspace can be shared"],
+    [
+      [viewOnlyWorkspace],
+      "share",
+      "Only a workspace's owner or an administrator can share it",
+    ],
     [[], "download", "Select items to download"],
     [[anyFile, folderItem], "download", null],
     [[], "copy", "Select items to copy"],
@@ -212,12 +237,77 @@ describe("workspaceActionBlockedReason", () => {
 });
 
 describe("WorkspaceActionBar", () => {
-  it("renders all eleven tiles, in order, whatever is selected", () => {
+  it("renders ten tiles without Share, in order, whatever is selected", () => {
     render(<WorkspaceActionBar selection={[]} onAction={vi.fn()} />);
 
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
     ).toEqual(tileLabels);
+  });
+
+  it("renders all eleven tiles, Share in its place, where the page lists workspaces", () => {
+    render(
+      <WorkspaceActionBar listsWorkspaces selection={[]} onAction={vi.fn()} />,
+    );
+
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(tileLabelsWithShare);
+  });
+
+  it("offers Share only to a page that lists workspaces", () => {
+    expect(visibleWorkspaceActions(false).map((action) => action.label)).toEqual(
+      tileLabels,
+    );
+    expect(visibleWorkspaceActions(true).map((action) => action.label)).toEqual(
+      tileLabelsWithShare,
+    );
+  });
+
+  it("enables Share on one owned workspace and runs it", async () => {
+    const onAction = vi.fn();
+    render(
+      <WorkspaceActionBar
+        listsWorkspaces
+        selection={[ownedWorkspace]}
+        onAction={onAction}
+      />,
+    );
+
+    expect(tile("Share")).not.toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(tile("Share"));
+    expect(onAction).toHaveBeenCalledWith("share", [ownedWorkspace]);
+  });
+
+  it("disables Share on a workspace the user may only view, with its reason", () => {
+    render(
+      <WorkspaceActionBar
+        listsWorkspaces
+        selection={[viewOnlyWorkspace]}
+        onAction={vi.fn()}
+      />,
+    );
+
+    expect(tile("Share")).toHaveAttribute("aria-disabled", "true");
+    expect(tile("Share")).toHaveAccessibleDescription(
+      "Only a workspace's owner or an administrator can share it",
+    );
+  });
+
+  it("keeps Share disabled in a read-only listing, ahead of its own reason", () => {
+    render(
+      <WorkspaceActionBar
+        listsWorkspaces
+        readOnly
+        selection={[ownedWorkspace]}
+        onAction={vi.fn()}
+      />,
+    );
+
+    expect(tile("Share")).toHaveAttribute("aria-disabled", "true");
+    expect(tile("Share")).toHaveAccessibleDescription(
+      "Public Workspaces are read-only",
+    );
   });
 
   it("leaves naming the tile group to the rail that holds it", () => {
@@ -270,7 +360,6 @@ describe("WorkspaceActionBar", () => {
       Rename: renameOff,
       "Edit type": "Select items you can edit",
       Favorite: "Only folders can be favorites",
-      Share: "Feature to be implemented later",
       Delete: "Select items you can edit",
     };
     for (const [name, reason] of Object.entries(expected)) {
@@ -287,7 +376,7 @@ describe("WorkspaceActionBar", () => {
       <WorkspaceActionBar readOnly selection={[folderItem]} onAction={vi.fn()} />,
     );
 
-    for (const name of ["Copy", "Move", "Rename", "Edit type", "Favorite", "Share", "Delete"]) {
+    for (const name of ["Copy", "Move", "Rename", "Edit type", "Favorite", "Delete"]) {
       expect(tile(name)).toHaveAttribute("aria-disabled", "true");
       expect(tile(name)).toHaveAccessibleDescription(
         "Public Workspaces are read-only",

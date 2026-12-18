@@ -510,6 +510,7 @@ function useWorkspaceBrowser({
         username={username}
         viewMode={isHome ? "home" : "shared"}
         sort={sort}
+        listsWorkspaces={isAtSharedRoot}
       />
     );
   }
@@ -522,6 +523,7 @@ function useWorkspaceBrowser({
           username={username}
           viewMode="shared"
           sort={sort}
+          listsWorkspaces={isAtSharedRoot}
         />
       );
     }
@@ -577,6 +579,7 @@ function useWorkspaceBrowser({
           loadingActionIds={loadingActionIds}
           busyActionIds={busyTile ? [busyTile] : []}
           readOnly={isPublic}
+          listsWorkspaces={isAtSharedRoot}
           onAction={handleAction}
           onActionIntent={preloadTileDialog}
           actionRefs={tileRefs}

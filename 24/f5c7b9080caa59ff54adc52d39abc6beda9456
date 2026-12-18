@@ -1,0 +1,19 @@
+src/components/services/form-ui/__tests__/service-submit-error.test.tsx
+  s_f5bc8975cfd981::t_7199bd40906244 159-160,192-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24f5c7b9080caa59ff54adc52d39abc6beda9456",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

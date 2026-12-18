@@ -1,4 +1,5 @@
 import { guardFormula } from "@/lib/formula-guard";
+import { formatEvalue } from "@/lib/number-format";
 import type { BlastHitDetail } from "./hit-details";
 import type {
   BlastHit,
@@ -119,11 +120,6 @@ function coveredPositions(
 export function genomeIdFromFigId(id: string): string | null {
   const match = /^fig\|(\d+\.\d+)\./.exec(id);
   return match ? match[1] : null;
-}
-
-/** 0 -> "0", else `value.toExponential(2)`. */
-export function formatEvalue(value: number): string {
-  return value === 0 ? "0" : value.toExponential(2);
 }
 
 /**

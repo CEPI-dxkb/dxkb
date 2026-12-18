@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { facetDisplayLabel } from "@/components/organisms/facet-label";
 import { Card } from "@/components/ui/card";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 
 import { organismAvatarColors } from "./avatar-colors";
@@ -55,7 +55,7 @@ export function GeneraCard({
           </h3>
           {count !== undefined && (
             <p className="text-2xs leading-tight text-muted-foreground">
-              {numberFormatter.format(count)} genomes
+              {formatInteger(count)} genomes
             </p>
           )}
         </div>

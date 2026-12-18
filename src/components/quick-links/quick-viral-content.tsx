@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatInteger } from "@/lib/number-format";
 import {
   quickAccessDefinitions,
   type QuickAccessKey,
@@ -19,8 +20,6 @@ import SequenceIcon from "@public/icons/sequence.svg";
 import GenomeIcon from "@public/icons/genome.svg";
 import PartialSeqIcon from "@public/icons/pipeline.svg";
 import { Box, Target } from "lucide-react";
-
-const numberFormatter = new Intl.NumberFormat("en-US");
 
 // Every count on this section is viruses only, so the card links open the
 // Viruses page's tab that lists what the card counts.
@@ -57,7 +56,7 @@ const CountValue = ({ count }: { count: number | null }) =>
       <span className="sr-only">Count unavailable</span>
     </>
   ) : (
-    numberFormatter.format(count)
+    formatInteger(count)
   );
 
 const CountRow = ({ icon, statKey, counts }: CountRowProps) => {

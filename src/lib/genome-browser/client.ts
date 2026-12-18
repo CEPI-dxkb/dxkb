@@ -4,6 +4,7 @@
  */
 import { registerAccountCacheClear } from "@/lib/account-caches";
 import { httpFailure } from "@/lib/data-api/route-failure-client";
+import { formatInteger } from "@/lib/number-format";
 import { toQueryString } from "@/lib/url";
 import { BoundedCache } from "./bounded-cache";
 import { loadChunks } from "./chunks";
@@ -109,7 +110,7 @@ export async function loadGenomeBrowserFeatures(
       );
       if (result.truncated) {
         throw new Error(
-          `More than ${maxFeatureRows.toLocaleString("en-US")} ${track.annotation} features in ${formatLocation(track.refName, spanStart + 1, spanEnd)}; zoom in to see them.`,
+          `More than ${formatInteger(maxFeatureRows)} ${track.annotation} features in ${formatLocation(track.refName, spanStart + 1, spanEnd)}; zoom in to see them.`,
         );
       }
       return result.features;

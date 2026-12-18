@@ -14,8 +14,8 @@ import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import type { CollectionColumnOption } from "@/components/views/collection-filters/types";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { BlastHitDetail } from "@/lib/blast/hit-details";
-import { formatEvalue } from "@/lib/blast/parse-blast-output";
 import type { BlastHit } from "@/lib/blast/types";
+import { formatEvalue } from "@/lib/number-format";
 import {
   applyBooleanOverrides,
   applyColumnOrder,

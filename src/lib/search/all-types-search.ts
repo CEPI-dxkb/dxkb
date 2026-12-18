@@ -4,6 +4,7 @@ import { allTermSearchTypes, searchHref } from "@/constants/search-info";
 import { DataRepositoryError } from "@/lib/data-api/client";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
 import { cleanProteinFeatureValue } from "@/lib/protein-feature-view/display";
+import { formatInteger } from "@/lib/number-format";
 import { isTaxonId, taxonViewHeader } from "@/lib/taxonomy-view";
 import {
   epitopeHref,
@@ -249,15 +250,10 @@ function percent(value: unknown): string {
   return text(value) && Number.isFinite(raw) ? `${raw.toFixed(1)}%` : "";
 }
 
-const countFormat = new Intl.NumberFormat("en-US");
 const compactFormat = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
-
-export function formatCount(count: number): string {
-  return countFormat.format(count);
-}
 
 export function formatCompact(count: number): string {
   return compactFormat.format(count);
@@ -266,12 +262,12 @@ export function formatCompact(count: number): string {
 function counted(value: unknown, noun: string): string {
   const raw = text(value);
   if (!raw) return "";
-  return `${formatCount(Number(raw))} ${noun}${raw === "1" ? "" : "s"}`;
+  return `${formatInteger(Number(raw))} ${noun}${raw === "1" ? "" : "s"}`;
 }
 
 function measured(value: unknown, unit: string): string {
   const raw = text(value);
-  return raw ? `${formatCount(Number(raw))} ${unit}` : "";
+  return raw ? `${formatInteger(Number(raw))} ${unit}` : "";
 }
 
 function stringList(value: unknown): string[] {

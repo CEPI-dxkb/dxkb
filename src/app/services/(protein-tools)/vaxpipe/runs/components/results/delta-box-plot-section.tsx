@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/collapsible";
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
 import { boxedRows, medianSampleCount } from "@/lib/vaxpipe/results/box-plot";
-import { formatCount } from "@/lib/vaxpipe/results/format";
+import { formatInteger } from "@/lib/number-format";
 import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import { LazyDeltaBoxPlot } from "./lazy-results-charts";
@@ -29,7 +29,7 @@ function subtitleOf(sampleCount: number | null): string {
   const scope =
     sampleCount === null
       ? ""
-      : `, over a median of ${formatCount(sampleCount)} models per mutation`;
+      : `, over a median of ${formatInteger(sampleCount)} models per mutation`;
   return `Δ total score of each design against the relaxed wild type${scope}. ${signSentence}`;
 }
 
@@ -38,7 +38,7 @@ function recomputedNoteOf(recomputed: number, drawn: number): string {
   const scope =
     recomputed === drawn
       ? "All quartiles are"
-      : `The quartiles of ${formatCount(recomputed)} of the ${formatCount(drawn)} drawn mutations are`;
+      : `The quartiles of ${formatInteger(recomputed)} of the ${formatInteger(drawn)} drawn mutations are`;
   return `${scope} ${recomputedReason}`;
 }
 
@@ -68,7 +68,7 @@ function undrawnSentence(
   if (count === 0) return null;
   return count === 1
     ? `1 mutation ${one} and is not drawn.`
-    : `${formatCount(count)} mutations ${many} and are not drawn.`;
+    : `${formatInteger(count)} mutations ${many} and are not drawn.`;
 }
 
 /** One sentence per reason that applies, so a mutation is never blamed on missing energy data when its energy row is there. */
@@ -96,7 +96,7 @@ function noDistributionNote(counts: UndrawnCounts): string {
     const scope =
       mutations === 1
         ? "The only mutation has no"
-        : `None of the ${formatCount(mutations)} mutations has`;
+        : `None of the ${formatInteger(mutations)} mutations has`;
     return `${scope} energy data, so there is no distribution to draw.`;
   }
   return `${undrawnNote(counts)} There is no distribution to draw.`;

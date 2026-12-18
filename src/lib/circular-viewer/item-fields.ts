@@ -1,3 +1,4 @@
+import { formatInteger } from "@/lib/number-format";
 import type { HoverItem } from "./drawing";
 
 export function itemTitle(item: HoverItem): string {
@@ -13,10 +14,6 @@ export function itemTitle(item: HoverItem): string {
   }
 }
 
-function formatBases(value: number): string {
-  return `${value.toLocaleString("en-US")} bp`;
-}
-
 export function itemFields(item: HoverItem, full: boolean): [string, string][] {
   const rows: [string, string | undefined][] = [];
   if (item.kind === "feature") {
@@ -29,7 +26,7 @@ export function itemFields(item: HoverItem, full: boolean): [string, string][] {
     );
     if (full) {
       rows.push(
-        ["Length", feature.naLength === undefined ? undefined : formatBases(feature.naLength)],
+        ["Length", feature.naLength === undefined ? undefined : `${formatInteger(feature.naLength)} bp`],
         ["Protein length", feature.aaLength === undefined ? undefined : `${String(feature.aaLength)} aa`],
         ["RefSeq locus tag", feature.refseqLocusTag],
         ["Protein ID", feature.proteinId],
@@ -39,7 +36,7 @@ export function itemFields(item: HoverItem, full: boolean): [string, string][] {
   } else if (item.kind === "contig") {
     const { contig } = item;
     rows.push(
-      ["Length", formatBases(contig.length)],
+      ["Length", `${formatInteger(contig.length)} bp`],
       ["GC content", contig.gcContent === undefined ? undefined : `${String(contig.gcContent)}%`],
       ["Topology", contig.topology],
       ["Sequence type", contig.sequenceType],

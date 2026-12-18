@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { WorkspaceItemIcon } from "@/components/workspace/workspace-item-icon";
 import { WorkspaceUploadPanel } from "@/components/workspace/upload-panel";
+import { formatCountOf } from "@/lib/number-format";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   formatDate,
@@ -57,10 +58,6 @@ const filePlaceHints: Record<PickerView, string> = {
   workshop:
     "BV-BRC workshop data you can pick files from, handy as test input.",
 };
-
-function plural(count: number, noun: string): string {
-  return `${String(count)} ${noun}${count === 1 ? "" : "s"}`;
-}
 
 interface FolderPickerInfoProps {
   target?: PickerTarget;
@@ -171,7 +168,7 @@ export function FolderPickerInfo({
                   ? "Couldn't check"
                   : children.length === 0
                     ? "Nothing yet"
-                    : `${plural(folders, "folder")}, ${plural(files, "file")}`
+                    : `${formatCountOf(folders, "folder", "folders")}, ${formatCountOf(files, "file", "files")}`
             }
           />
         </dl>

@@ -9,6 +9,7 @@ import {
   type DataSort,
 } from "@/lib/data-api";
 import { fetchSelectedRows } from "@/lib/data-api/selected-rows";
+import { formatInteger } from "@/lib/number-format";
 
 // Lives in the data layer, where the Interactions Graph reads a selection too;
 // re-exported for this module's callers.
@@ -134,7 +135,7 @@ export function useResourceCollectionRowResolution<Row extends DataTableRow>({
     const isAllMatching = isAllPagesSelected && !hasLoadedKeyword;
     const limitError = () =>
       new Error(
-        `${actionLabel} supports at most ${maxRows.toLocaleString()} ${label}. Narrow the selection and try again.`,
+        `${actionLabel} supports at most ${formatInteger(maxRows)} ${label}. Narrow the selection and try again.`,
       );
     const count =
       isAllMatching && isPlaceholderData

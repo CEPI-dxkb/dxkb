@@ -18,9 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import { previewRowCount } from "@/lib/search/all-types-query";
 import {
-  formatCount,
   type FactTone,
   type ResultRow,
   type RowFact,
@@ -186,7 +186,7 @@ export function TypeResultsCard({ type }: { type: TypeResults }) {
             {type.label}
           </h2>
           <span className="text-sm text-muted-foreground tabular-nums">
-            {formatCount(type.count)} {type.count === 1 ? "match" : "matches"}
+            {formatCountOf(type.count, "match", "matches")}
           </span>
         </div>
         <Link
@@ -354,7 +354,7 @@ export function TypeResultsCard({ type }: { type: TypeResults }) {
             </Button>
           ) : null}
           <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-            {formatCount(shown)} of {formatCount(type.count)} shown
+            {formatInteger(shown)} of {formatInteger(type.count)} shown
           </span>
         </div>
       ) : null}

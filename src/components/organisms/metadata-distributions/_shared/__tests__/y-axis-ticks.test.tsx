@@ -16,7 +16,7 @@ describe("YAxisTicks", () => {
     expect(container.querySelectorAll("text")[2].textContent).toBe("100");
   });
 
-  it("formats tick numbers with numberFormatter (thousands separator)", () => {
+  it("formats tick numbers with a thousands separator", () => {
     const { container } = render(
       <svg>
         <YAxisTicks ticks={[1000]} yScale={(v) => v} innerWidth={400} />

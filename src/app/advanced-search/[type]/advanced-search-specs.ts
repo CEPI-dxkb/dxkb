@@ -21,7 +21,8 @@ export interface AdvancedSearchSpec {
   cards: readonly SearchCardSpec[];
   // Text-field ids in the order their clauses are written, where that differs from the drawing order.
   clauseOrder?: readonly string[];
-  ranges?: readonly { kind: RangeKind; field: string }[];
+  // `instant`: a Solr date field, which answers a bare `YYYY-MM-DD` bound with 400 "Invalid Date String".
+  ranges?: readonly { kind: RangeKind; field: string; instant?: true }[];
   flags?: readonly { id: string; label: string; field: string; value: string }[];
   anyOf?: { title: string; id: string; field: string; options: readonly string[] };
 }
@@ -248,7 +249,7 @@ export const advancedSearchSpecs: Readonly<Partial<Record<string, AdvancedSearch
     ],
     ranges: [
       { kind: "year", field: "collection_year" },
-      { kind: "date", field: "collection_date" },
+      { kind: "date", field: "collection_date", instant: true },
     ],
   },
   experiment: {
@@ -299,20 +300,39 @@ export function rangeInputId(kind: RangeKind, edge: "from" | "to"): string {
 
 const formDate = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/;
 
+function formDay(year: string, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** The first and last day a `YYYY`, `YYYY-MM` or `YYYY-MM-DD` value stands for, or nothing for any other text or an impossible day. */
+function datePeriod(value: string): { first: string; last: string } | undefined {
+  const match = formDate.exec(value);
+  if (!match) return undefined;
+  const [, year, monthText, dayText] = match;
+  const lastMonth = monthText ? Number(monthText) : 12;
+  const monthEnd = new Date(0);
+  monthEnd.setUTCFullYear(Number(year), lastMonth, 0);
+  const day = dayText ? Number(dayText) : undefined;
+  if (day !== undefined && day > monthEnd.getUTCDate()) return undefined;
+  return {
+    first: formDay(year, monthText ? lastMonth : 1, day ?? 1),
+    last: formDay(year, lastMonth, day ?? monthEnd.getUTCDate()),
+  };
+}
+
 /**
- * A `YYYY`, `YYYY-MM` or `YYYY-MM-DD` To date as the last second of its period: `collection_date` compares as text, so `le(…,2013-12)` misses `2013-12-05` and `le(…,2013-12-05)` misses `2013-12-05T08:30:00Z`.
- * Anything else, an impossible day included, is returned as typed.
+ * A To date as the last second of its period: a string `collection_date` compares as text, so `le(…,2013-12)` misses `2013-12-05` and `le(…,2013-12-05)` misses `2013-12-05T08:30:00Z`.
+ * Other text is returned as typed.
  */
 export function inclusiveDateUpperBound(value: string): string {
-  const match = formDate.exec(value);
-  if (!match) return value;
-  const month = match[2] ? Number(match[2]) : 12;
-  const monthEnd = new Date(0);
-  monthEnd.setUTCFullYear(Number(match[1]), month, 0);
-  const lastDay = monthEnd.getUTCDate();
-  const day = match[3] ? Number(match[3]) : lastDay;
-  if (day > lastDay) return value;
-  return `${match[1]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T23%3A59%3A59Z`;
+  const period = datePeriod(value);
+  return period ? `${period.last}T23%3A59%3A59Z` : value;
+}
+
+/** A From date on an `instant` field as the first second of its period; other text is returned as typed. */
+export function instantDateLowerBound(value: string): string {
+  const period = datePeriod(value);
+  return period ? `${period.first}T00%3A00%3A00Z` : value;
 }
 
 export function advancedSearchRql(
@@ -327,11 +347,12 @@ export function advancedSearchRql(
   for (const flag of spec.flags ?? []) {
     if (values.flags.includes(flag.id)) clauses.push(rqlEq(flag.field, flag.value));
   }
-  for (const { kind, field } of spec.ranges ?? []) {
+  for (const { kind, field, instant } of spec.ranges ?? []) {
+    const from = values.text[rangeInputId(kind, "from")]?.trim();
     const to = values.text[rangeInputId(kind, "to")]?.trim();
     const range = rangeClause(
       field,
-      values.text[rangeInputId(kind, "from")],
+      kind === "date" && instant && from ? instantDateLowerBound(from) : from,
       kind === "date" && to ? inclusiveDateUpperBound(to) : to,
     );
     if (range) clauses.push(range);

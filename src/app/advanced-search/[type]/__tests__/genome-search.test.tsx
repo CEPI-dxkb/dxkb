@@ -1,7 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AdvancedSearchForm } from "../advanced-search-form";
-import { advancedSearchSpecs, inclusiveDateUpperBound } from "../advanced-search-specs";
+import {
+  advancedSearchSpecs,
+  inclusiveDateUpperBound,
+  instantDateLowerBound,
+} from "../advanced-search-specs";
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -165,4 +169,18 @@ describe("inclusiveDateUpperBound", () => {
       expect(inclusiveDateUpperBound(value)).toBe(value);
     },
   );
+});
+
+describe("instantDateLowerBound", () => {
+  it.each([
+    ["2013", "2013-01-01T00%3A00%3A00Z"],
+    ["2013-12", "2013-12-01T00%3A00%3A00Z"],
+    ["2024-02-29", "2024-02-29T00%3A00%3A00Z"],
+  ])("starts %s at %s", (value, bound) => {
+    expect(instantDateLowerBound(value)).toBe(bound);
+  });
+
+  it.each(["2023-02-29", "2013-13", "Dec 2013", ""])("returns %j as typed", (value) => {
+    expect(instantDateLowerBound(value)).toBe(value);
+  });
 });

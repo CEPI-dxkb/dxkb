@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CircleAlert, Download, Info } from "lucide-react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,11 +12,7 @@ import { applyHitDetails } from "@/lib/blast/hit-details";
 import type { BlastHit, BlastResultSet } from "@/lib/blast/types";
 import { getOutputFile, getOutputPath } from "@/lib/jobs/formatting";
 import { formatCountOf, formatInteger } from "@/lib/number-format";
-import {
-  cn,
-  formatPrefixedErrorMessage,
-  formatUserFacingErrorMessage,
-} from "@/lib/utils";
+import { cn, formatPrefixedErrorMessage } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import { BlastHitsWorkspace } from "./blast-hits-workspace";
 import { BlastResultTooLargeError } from "./load-blast-result";
@@ -87,19 +84,13 @@ function LoadFailure({
     );
   }
   return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden="true" />
-      <AlertTitle>Could not load the BLAST results</AlertTitle>
-      <AlertDescription>
-        <p>
-          {formatUserFacingErrorMessage(
-            error,
-            "The workspace did not return the BLAST results.",
-          )}
-        </p>
-        <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title="Could not load the BLAST results"
+      error={error}
+      fallback="The workspace did not return the BLAST results."
+      retrying={retrying}
+      onRetry={onRetry}
+    />
   );
 }
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ServiceAutocompleteInput } from "@/components/services/form-ui/service-autocomplete";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import {
   Autocomplete,
   AutocompleteContent,
@@ -159,14 +159,12 @@ export function RcsbEntryIdInput({
         </AutocompleteContent>
       </Autocomplete>
       {error && (
-        <Alert variant="destructive" size="sm">
-          <AlertDescription>
-            <p>{error} Any 4-character PDB ID can still be entered.</p>
-            <Button type="button" variant="link" size="xs" onClick={retry}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          size="sm"
+          retrySize="xs"
+          message={`${error} Any 4-character PDB ID can still be entered.`}
+          onRetry={retry}
+        />
       )}
     </div>
   );

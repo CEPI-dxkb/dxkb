@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { parse } from "csv-parse/sync";
+import { useMemo, useRef, type CSSProperties } from "react";
 import {
   columnVisibilityFeature,
   createSortedRowModel,
@@ -14,35 +13,33 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
-import { throwResponseError } from "@/lib/api/client";
-import { formatFileSize } from "@/lib/services/workspace/helpers";
+import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import {
-  buildEncodedSegmentPath,
-  parsePathSegments,
-} from "@/lib/services/workspace/path-utils";
-import { formatUserFacingErrorMessage, triggerDownload } from "@/lib/utils";
+  csvPreviewMaxBytes,
+  useWorkspaceCsvPreview,
+  type CsvRow,
+} from "@/hooks/services/workspace/use-workspace-csv-preview";
+import { formatFileSize } from "@/lib/services/workspace/helpers";
+import { triggerDownload } from "@/lib/utils";
 import { getProxyUrl, previewMaxBytes } from "../file-viewer-registry";
 import { CodeMirrorViewer } from "./codemirror-viewer";
-import { trimTruncatedCsvToCompleteRecords } from "./csv-preview-utils";
-
-const csvPreviewMaxBytes = 5 * 1024 * 1024;
-
-function getCsvPreviewUrl(filePath: string): string {
-  const encoded = buildEncodedSegmentPath(parsePathSegments(filePath));
-  return `/api/workspace/preview/${encoded}?maxBytes=${String(csvPreviewMaxBytes)}`;
-}
 
 interface CsvViewerProps {
   filePath: string;
   fileName: string;
+  objectId: string;
   fileSize?: number;
 }
 
-export function CsvViewer({ filePath, fileName, fileSize }: CsvViewerProps) {
+export function CsvViewer({
+  filePath,
+  fileName,
+  objectId,
+  fileSize,
+}: CsvViewerProps) {
   if (fileSize && fileSize > previewMaxBytes) {
     return (
       <CodeMirrorViewer
@@ -57,6 +54,7 @@ export function CsvViewer({ filePath, fileName, fileSize }: CsvViewerProps) {
     <InteractiveCsvViewer
       filePath={filePath}
       fileName={fileName}
+      objectId={objectId}
       fileSize={fileSize}
     />
   );
@@ -75,105 +73,42 @@ const csvTableFeatures = tableFeatures({
 });
 
 type CsvTableFeatures = typeof csvTableFeatures;
-type CsvRow = Record<string, string>;
 
-interface CsvData {
-  records: CsvRow[];
-  columnNames: string[];
-  columns: ColumnDef<CsvTableFeatures, CsvRow>[];
-  truncated: boolean;
-}
-
-const emptyCsvData: CsvData = {
-  records: [],
-  columnNames: [],
-  columns: [],
-  truncated: false,
-};
-
-async function readCsvResponse(
-  response: Response,
-): Promise<{ text: string; truncated: boolean }> {
-  if (!response.ok) await throwResponseError(response);
-  const truncated = response.headers.get("X-Truncated") === "true";
-  const text = await response.text();
-  return { text, truncated };
-}
+const noCsvRecords: CsvRow[] = [];
+const noCsvColumnNames: string[] = [];
 
 function InteractiveCsvViewer({
   filePath,
   fileName,
+  objectId,
   fileSize,
 }: {
   filePath: string;
   fileName: string;
+  objectId: string;
   fileSize?: number;
 }) {
   "use no memo";
-  const [data, setData] = useState<CsvData>(emptyCsvData);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
+  const preview = useWorkspaceCsvPreview(filePath, fileName, objectId);
+  const loadRetry = useRetryKeepingError(preview, `${filePath}\n${objectId}`);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    setLoading(true);
-    setError(null);
-    setData(emptyCsvData);
-
-    fetch(getCsvPreviewUrl(filePath), { signal: controller.signal })
-      .then(readCsvResponse)
-      .then(({ text, truncated }) => {
-        if (cancelled) return;
-
-        try {
-          const delimiter = fileName.endsWith(".tsv") ? "\t" : ",";
-          const csvText = truncated
-            ? trimTruncatedCsvToCompleteRecords(text)
-            : text;
-          const records: Record<string, string>[] = parse(csvText, {
-            delimiter,
-            columns: true,
-            skip_empty_lines: true,
-            relax_column_count: true,
-          });
-          const columnNames = records[0] ? Object.keys(records[0]) : [];
-          const columns = columnNames.map(
-            (column): ColumnDef<CsvTableFeatures, CsvRow> => ({
-              accessorFn: (row) => row[column] ?? "",
-              id: column,
-              header: column,
-              cell: (info) => info.getValue(),
-              sortFn: "auto",
-            }),
-          );
-          setData({ records, columnNames, columns, truncated });
-        } catch (err) {
-          setError(formatUserFacingErrorMessage(err, "Failed to parse CSV/TSV"));
-        }
-      })
-      .catch((err: unknown) => {
-        if (
-          cancelled ||
-          (err instanceof DOMException && err.name === "AbortError")
-        )
-          return;
-        setError(formatUserFacingErrorMessage(err, "Unknown error"));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [attempt, fileName, filePath]);
-
-  const { records, columnNames, columns, truncated } = data;
+  const records = preview.data?.records ?? noCsvRecords;
+  const columnNames = preview.data?.columnNames ?? noCsvColumnNames;
+  const truncated = preview.data?.truncated ?? false;
+  const columns = useMemo(
+    () =>
+      columnNames.map(
+        (column): ColumnDef<CsvTableFeatures, CsvRow> => ({
+          accessorFn: (row) => row[column] ?? "",
+          id: column,
+          header: column,
+          cell: (info) => info.getValue(),
+          sortFn: "auto",
+        }),
+      ),
+    [columnNames],
+  );
 
   const table = useTable({
     features: csvTableFeatures,
@@ -190,29 +125,24 @@ function InteractiveCsvViewer({
     overscan: 20,
   });
 
-  if (loading) {
+  if (loadRetry.error) {
     return (
-      <div className="flex size-full items-center justify-center gap-2 text-muted-foreground">
-        Loading... <Spinner />
+      <div className="size-full p-3">
+        <RetryAlert
+          title="Could not load this file"
+          error={loadRetry.error}
+          fallback="Unknown error"
+          retrying={loadRetry.retrying}
+          onRetry={loadRetry.retry}
+        />
       </div>
     );
   }
 
-  if (error) {
+  if (preview.isPending) {
     return (
-      <div className="size-full p-3">
-        <Alert variant="destructive">
-          <AlertTitle>Could not load this file</AlertTitle>
-          <AlertDescription>
-            <p>{error}</p>
-            <QueryRetryButton
-              retrying={false}
-              onRetry={() => {
-                setAttempt((current) => current + 1);
-              }}
-            />
-          </AlertDescription>
-        </Alert>
+      <div className="flex size-full items-center justify-center gap-2 text-muted-foreground">
+        Loading... <Spinner />
       </div>
     );
   }

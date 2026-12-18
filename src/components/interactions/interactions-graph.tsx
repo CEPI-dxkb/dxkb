@@ -2,13 +2,12 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GridCard } from "@/components/shared/grid/grid-card";
 import { GridToolbar } from "@/components/shared/grid/grid-toolbar";
 import { useCollectionToolbarLayout } from "@/components/views/collection-filters/toolbar-layout";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useFacetCounts } from "@/hooks/views/use-facet-counts";
 import { DataRepository } from "@/lib/data-api";
@@ -354,21 +353,13 @@ export function InteractionsGraph({
       // and no empty frame below: there is no graph to fill it.
       <GridCard toolbar={toolbar} fill={false}>
         <div className="p-1.5">
-          <Alert variant="destructive">
-            <AlertTitle>Could not load interactions</AlertTitle>
-            <AlertDescription>
-              <p>
-                {formatUserFacingErrorMessage(
-                  loadRetry.error,
-                  "Failed to load interactions.",
-                )}
-              </p>
-              <QueryRetryButton
-                retrying={loadRetry.retrying}
-                onRetry={loadRetry.retry}
-              />
-            </AlertDescription>
-          </Alert>
+          <RetryAlert
+            title="Could not load interactions"
+            error={loadRetry.error}
+            fallback="Failed to load interactions."
+            retrying={loadRetry.retrying}
+            onRetry={loadRetry.retry}
+          />
         </div>
       </GridCard>
     );
@@ -527,23 +518,15 @@ export function InteractionsGraph({
                   )}
                   {layoutQuery.isError && (
                     <div className="pointer-events-auto">
-                      <Alert variant="destructive">
-                        <AlertTitle>Could not lay out the graph</AlertTitle>
-                        <AlertDescription>
-                          <p>
-                            {formatUserFacingErrorMessage(
-                              layoutQuery.error,
-                              "Failed to lay out the graph.",
-                            )}
-                          </p>
-                          <QueryRetryButton
-                            retrying={layoutQuery.isFetching}
-                            onRetry={() => {
-                              void layoutQuery.refetch();
-                            }}
-                          />
-                        </AlertDescription>
-                      </Alert>
+                      <RetryAlert
+                        title="Could not lay out the graph"
+                        error={layoutQuery.error}
+                        fallback="Failed to lay out the graph."
+                        retrying={layoutQuery.isFetching}
+                        onRetry={() => {
+                          void layoutQuery.refetch();
+                        }}
+                      />
                     </div>
                   )}
                 </div>

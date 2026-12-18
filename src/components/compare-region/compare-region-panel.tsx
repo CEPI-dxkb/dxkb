@@ -3,9 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParentSize } from "@visx/responsive";
 import type { ReactNode } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useAuth } from "@/lib/auth/provider";
@@ -25,7 +24,6 @@ import {
   writeCompareRegionUrlState,
 } from "@/lib/compare-region/url-state";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { CompareRegionChart } from "./compare-region-chart";
 import { CommandBar } from "./compare-region-command-bar";
 import { exportSvgFigure } from "@/lib/svg-figure-export";
@@ -149,36 +147,23 @@ export function CompareRegionPanel({ patricId }: CompareRegionPanelProps) {
   if (isCompareRegionSignInError(loadRetry.error)) {
     // A group filter without a session: retrying would answer 401 again.
     status = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not compare regions</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              loadRetry.error,
-              "Sign in to compare against a workspace group.",
-            )}
-          </p>
-          <p>{signInHint}</p>
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        title="Could not compare regions"
+        error={loadRetry.error}
+        fallback="Sign in to compare against a workspace group."
+      >
+        <p>{signInHint}</p>
+      </RetryAlert>
     );
   } else if (loadRetry.error) {
     status = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not compare regions</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              loadRetry.error,
-              "The compare region service did not answer.",
-            )}
-          </p>
-          <QueryRetryButton
-            retrying={loadRetry.retrying}
-            onRetry={loadRetry.retry}
-          />
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        title="Could not compare regions"
+        error={loadRetry.error}
+        fallback="The compare region service did not answer."
+        retrying={loadRetry.retrying}
+        onRetry={loadRetry.retry}
+      />
     );
   } else if (!rows) {
     status = (

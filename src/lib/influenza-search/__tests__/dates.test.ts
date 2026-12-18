@@ -17,9 +17,9 @@ const fullPattern =
 const monthPattern = "%2F%5B0-9%5D%7B4%7D-%5B0-9%5D%7B2%7D%2F";
 const yearPattern = "%2F%5B0-9%5D%7B4%7D%2F";
 
-/** The date clause of the live-verified ticket RQL (operator spike, section (c)), byte for byte. */
+/** The date clause of the ticket RQL with inclusive `ge`/`le` bounds, byte for byte. */
 const ticketDateClause =
-  "or(and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-0%5B1-9%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-3%5B01%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-3%5B01%5D%2F),gt(collection_date,2024-01-01),lt(collection_date,2026-12-31)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-%5B0-9%5D%7B2%7D%2F),gt(collection_date,2024-01),lt(collection_date,2026-12)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D%2F),gt(collection_date,2024),lt(collection_date,2026)))";
+  "or(and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-0%5B1-9%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-3%5B01%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-3%5B01%5D%2F),ge(collection_date,2024-01-01),le(collection_date,2026-12-31)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-%5B0-9%5D%7B2%7D%2F),ge(collection_date,2024-01),le(collection_date,2026-12)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D%2F),ge(collection_date,2024),le(collection_date,2026)))";
 
 function fullBranch(lo?: string, hi?: string): string {
   return branch(fullPattern, lo, hi);
@@ -35,8 +35,8 @@ function yearBranch(lo?: string, hi?: string): string {
 
 function branch(pattern: string, lo?: string, hi?: string): string {
   const parts = [`eq(collection_date,${pattern})`];
-  if (lo !== undefined) parts.push(`gt(collection_date,${lo})`);
-  if (hi !== undefined) parts.push(`lt(collection_date,${hi})`);
+  if (lo !== undefined) parts.push(`ge(collection_date,${lo})`);
+  if (hi !== undefined) parts.push(`le(collection_date,${hi})`);
   return `and(${parts.join(",")})`;
 }
 
@@ -87,7 +87,7 @@ describe("isValidFluDate", () => {
 });
 
 describe("collectionDateClause", () => {
-  it("matches the live-verified legacy clause for the ticket range, byte for byte", () => {
+  it("matches the ticket date clause with inclusive bounds, byte for byte", () => {
     expect(canonical(collectionDateClause("2024-01-01", "2026-12-31", false))).toBe(ticketDateClause);
   });
 
@@ -182,22 +182,22 @@ describe("submissionDateClause", () => {
 
   it("writes ISO instants on completion_date, colons encoded", () => {
     expect(canonical(submissionDateClause("2024-01-01", ""))).toBe(
-      "gt(completion_date,2024-01-01T00%3A00%3A00Z)",
+      "ge(completion_date,2024-01-01T00%3A00%3A00Z)",
     );
     expect(canonical(submissionDateClause("", "2024-12-31"))).toBe(
-      "lt(completion_date,2024-12-31T23%3A59%3A59Z)",
+      "le(completion_date,2024-12-31T23%3A59%3A59Z)",
     );
     expect(canonical(submissionDateClause("2024-01-01", "2024-12-31"))).toBe(
-      "and(gt(completion_date,2024-01-01T00%3A00%3A00Z),lt(completion_date,2024-12-31T23%3A59%3A59Z))",
+      "and(ge(completion_date,2024-01-01T00%3A00%3A00Z),le(completion_date,2024-12-31T23%3A59%3A59Z))",
     );
   });
 
   it("expands partial dates to the start and end of the period", () => {
     expect(canonical(submissionDateClause("2024", "2024-02"))).toBe(
-      "and(gt(completion_date,2024-01-01T00%3A00%3A00Z),lt(completion_date,2024-02-29T23%3A59%3A59Z))",
+      "and(ge(completion_date,2024-01-01T00%3A00%3A00Z),le(completion_date,2024-02-29T23%3A59%3A59Z))",
     );
     expect(canonical(submissionDateClause("2023-02", "2023"))).toBe(
-      "and(gt(completion_date,2023-02-01T00%3A00%3A00Z),lt(completion_date,2023-12-31T23%3A59%3A59Z))",
+      "and(ge(completion_date,2023-02-01T00%3A00%3A00Z),le(completion_date,2023-12-31T23%3A59%3A59Z))",
     );
   });
 
@@ -209,11 +209,11 @@ describe("submissionDateClause", () => {
       ["2024-05-17", "2024-05-17"],
     ]) {
       const clause = canonical(submissionDateClause(from, to));
-      const bounds = [...clause.matchAll(/(gt|lt)\(completion_date,([^)]*)\)/g)];
+      const bounds = [...clause.matchAll(/(ge|le)\(completion_date,([^)]*)\)/g)];
       expect(bounds.length).toBeGreaterThan(0);
       for (const [, operator, value] of bounds) {
         expect(value).toMatch(
-          operator === "gt" ? /^\d{4}-\d{2}-\d{2}T00%3A00%3A00Z$/ : /^\d{4}-\d{2}-\d{2}T23%3A59%3A59Z$/,
+          operator === "ge" ? /^\d{4}-\d{2}-\d{2}T00%3A00%3A00Z$/ : /^\d{4}-\d{2}-\d{2}T23%3A59%3A59Z$/,
         );
       }
     }
@@ -326,22 +326,22 @@ describe("advancedRowsClause", () => {
 
   it("writes a numeric row as an inclusive range, one-sided when a bound is empty", () => {
     expect(advancedRowsClause([row({ column: "genome_length", kind: "numeric", from: "1000", to: "2000" })])).toBe(
-      "and(gt(genome_length,1000),lt(genome_length,2000))",
+      "and(ge(genome_length,1000),le(genome_length,2000))",
     );
     expect(advancedRowsClause([row({ column: "gc_content", kind: "numeric", from: " 40.5 " })])).toBe(
-      "gt(gc_content,40.5)",
+      "ge(gc_content,40.5)",
     );
     expect(advancedRowsClause([row({ column: "collection_year", kind: "numeric", to: "2020" })])).toBe(
-      "lt(collection_year,2020)",
+      "le(collection_year,2020)",
     );
   });
 
   it("writes a date row as ISO instants", () => {
     expect(advancedRowsClause([row({ column: "date_inserted", kind: "date", from: "2024", to: "2024-02" })])).toBe(
-      "and(gt(date_inserted,2024-01-01T00%3A00%3A00Z),lt(date_inserted,2024-02-29T23%3A59%3A59Z))",
+      "and(ge(date_inserted,2024-01-01T00%3A00%3A00Z),le(date_inserted,2024-02-29T23%3A59%3A59Z))",
     );
     expect(advancedRowsClause([row({ column: "completion_date", kind: "date", to: "2025-06-15" })])).toBe(
-      "lt(completion_date,2025-06-15T23%3A59%3A59Z)",
+      "le(completion_date,2025-06-15T23%3A59%3A59Z)",
     );
   });
 
@@ -391,7 +391,7 @@ describe("advancedRowsClause", () => {
     );
     expect(
       advancedRowsClause([human, row({ op: "NOT", column: "genome_length", kind: "numeric", from: "1", to: "9" })]),
-    ).toBe("and(eq(host_group,Human),not(and(gt(genome_length,1),lt(genome_length,9))))");
+    ).toBe("and(eq(host_group,Human),not(and(ge(genome_length,1),le(genome_length,9))))");
   });
 
   it("combines strictly left to right", () => {

@@ -2,9 +2,8 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, RotateCw } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 
 interface RetryButtonProps {
   /**
@@ -19,29 +18,13 @@ export function RetryButton({ retry, label = "Retry" }: RetryButtonProps) {
   const [isRetrying, startRetry] = useTransition();
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={isRetrying}
-      aria-busy={isRetrying || undefined}
-      onClick={() => {
-        startRetry(() => {
-          retry();
-        });
+    <QueryRetryButton
+      retrying={isRetrying}
+      onRetry={() => {
+        startRetry(retry);
       }}
-    >
-      {isRetrying ? (
-        <Loader2
-          className="animate-spin"
-          data-icon="inline-start"
-          aria-hidden="true"
-        />
-      ) : (
-        <RotateCw data-icon="inline-start" aria-hidden="true" />
-      )}
-      {isRetrying ? "Retrying…" : label}
-    </Button>
+      label={label}
+    />
   );
 }
 

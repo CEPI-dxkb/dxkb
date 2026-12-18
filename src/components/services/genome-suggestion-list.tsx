@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
-import { Loader2, ShieldUser } from "lucide-react";
+import { ShieldUser } from "lucide-react";
 
-import { LookupErrorAlert } from "@/components/services/lookup-error-alert";
+import { SuggestionListStatus } from "@/components/shared/suggestion-list-status";
 import type { GenomeSummary } from "@/lib/services/genome";
 import { cn } from "@/lib/utils";
 
@@ -34,76 +34,61 @@ export function GenomeSuggestionList({
   showPrivateIndicator = false,
   itemClassName,
 }: GenomeSuggestionListProps) {
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center p-4">
-        <Loader2 className="mr-2 size-4 animate-spin" />
-        <span className="text-sm text-muted-foreground">Searching...</span>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-2">
-        <LookupErrorAlert message={error} onRetry={onRetry} />
-      </div>
-    );
-  }
-
-  if (suggestions.length === 0) {
-    return emptyMessage ? (
-      <p className="py-4 text-center text-sm text-muted-foreground">
-        {emptyMessage}
-      </p>
-    ) : null;
-  }
-
-  return suggestions.map((genome, index) => {
-    const disabled = isDisabled(genome);
-    const highlighted = highlightedIndex === index;
-    return (
-      <button
-        key={genome.genome_id}
-        ref={(element) => {
-          itemRefs.current[index] = element;
-        }}
-        type="button"
-        className={cn(
-          "group/suggestion flex w-full flex-col items-start px-4 py-1 text-left hover:bg-accent",
-          // Caller overrides come before the state classes so a caller
-          // background cannot strip the keyboard highlight through
-          // tailwind-merge.
-          itemClassName,
-          disabled && "cursor-not-allowed opacity-60",
-          highlighted && "bg-accent",
-        )}
-        aria-disabled={disabled || undefined}
-        onClick={() => {
-          if (!disabled) onSelect(genome);
-        }}
-        onMouseEnter={() => {
-          onHighlight(index);
-        }}
-      >
-        <span className="flex items-center gap-1 truncate text-sm font-medium">
-          {showPrivateIndicator && genome.public === false && (
-            <ShieldUser className="size-3.5 shrink-0 text-foreground/90" />
-          )}
-          <span className="truncate">{genome.genome_name}</span>
-        </span>
-        {/* `muted-foreground` is 2-3:1 on the accent fill, so the second line
-            takes the accent foreground while hovered or highlighted. */}
-        <span
-          className={cn(
-            "text-xs text-muted-foreground group-hover/suggestion:text-accent-foreground",
-            highlighted && "text-accent-foreground",
-          )}
-        >
-          {genome.genome_id}
-          {genome.strain ? ` • ${genome.strain}` : ""}
-        </span>
-      </button>
-    );
-  });
+  return (
+    <SuggestionListStatus
+      loading={isLoading}
+      error={isLoading ? null : error}
+      onRetry={onRetry}
+      empty={suggestions.length === 0}
+      emptyMessage={emptyMessage}
+    >
+      {suggestions.map((genome, index) => {
+        const disabled = isDisabled(genome);
+        const highlighted = highlightedIndex === index;
+        return (
+          <button
+            key={genome.genome_id}
+            ref={(element) => {
+              itemRefs.current[index] = element;
+            }}
+            type="button"
+            className={cn(
+              "group/suggestion flex w-full flex-col items-start px-4 py-1 text-left hover:bg-accent",
+              // Caller overrides come before the state classes so a caller
+              // background cannot strip the keyboard highlight through
+              // tailwind-merge.
+              itemClassName,
+              disabled && "cursor-not-allowed opacity-60",
+              highlighted && "bg-accent",
+            )}
+            aria-disabled={disabled || undefined}
+            onClick={() => {
+              if (!disabled) onSelect(genome);
+            }}
+            onMouseEnter={() => {
+              onHighlight(index);
+            }}
+          >
+            <span className="flex items-center gap-1 truncate text-sm font-medium">
+              {showPrivateIndicator && genome.public === false && (
+                <ShieldUser className="size-3.5 shrink-0 text-foreground/90" />
+              )}
+              <span className="truncate">{genome.genome_name}</span>
+            </span>
+            {/* `muted-foreground` is 2-3:1 on the accent fill, so the second line
+                takes the accent foreground while hovered or highlighted. */}
+            <span
+              className={cn(
+                "text-xs text-muted-foreground group-hover/suggestion:text-accent-foreground",
+                highlighted && "text-accent-foreground",
+              )}
+            >
+              {genome.genome_id}
+              {genome.strain ? ` • ${genome.strain}` : ""}
+            </span>
+          </button>
+        );
+      })}
+    </SuggestionListStatus>
+  );
 }

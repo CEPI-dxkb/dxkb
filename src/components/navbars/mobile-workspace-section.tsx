@@ -9,10 +9,9 @@ import {
   buildFolderHref,
   resolveWorkspaceHref,
 } from "@/components/navbars/workspace-nav-utils";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { signInHref } from "@/lib/auth/routes";
 import {
   getWorkspaceFolderDisplayName,
@@ -84,23 +83,15 @@ export function MobileWorkspaceSection({
             Favorites <Star className="size-3 fill-highlight text-highlight" />
           </MobileSubSectionLabel>
           {favoritesError ? (
-            <Alert variant="destructive" size="sm">
-              <AlertDescription>
-                <p>
-                  Couldn&apos;t load favorites:{" "}
-                  {formatUserFacingErrorMessage(
-                    favoritesError,
-                    "the workspace service did not answer.",
-                  )}
-                </p>
-                {onRetryFavorites && (
-                  <QueryRetryButton
-                    retrying={favoritesRetrying}
-                    onRetry={onRetryFavorites}
-                  />
-                )}
-              </AlertDescription>
-            </Alert>
+            <RetryAlert
+              size="sm"
+              message={`Couldn't load favorites: ${formatUserFacingErrorMessage(
+                favoritesError,
+                "the workspace service did not answer.",
+              )}`}
+              retrying={favoritesRetrying}
+              onRetry={onRetryFavorites}
+            />
           ) : favoritesLoading ? (
             <div className="space-y-1 p-2">
               <Skeleton className="h-5 w-32" />

@@ -2,12 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { EditorView } from "@codemirror/view";
-import { RotateCw } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, formatUserFacingErrorMessage } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { TextEditorOptions } from "./codemirror-loader";
 
 type CodeMirrorModule = typeof import("./codemirror-loader");
@@ -269,26 +267,12 @@ export function CodeMirrorText({
       )}
       {load.status === "failed" && (
         <div className="p-3">
-          <Alert variant="destructive">
-            <AlertTitle>Could not load the text viewer</AlertTitle>
-            <AlertDescription>
-              <p>
-                {formatUserFacingErrorMessage(
-                  load.error,
-                  "The viewer's code did not load.",
-                )}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={loadCodeMirror}
-              >
-                <RotateCw data-icon="inline-start" aria-hidden="true" />
-                Retry
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <RetryAlert
+            title="Could not load the text viewer"
+            error={load.error}
+            fallback="The viewer's code did not load."
+            onRetry={loadCodeMirror}
+          />
         </div>
       )}
     </div>

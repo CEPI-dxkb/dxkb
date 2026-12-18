@@ -241,19 +241,8 @@ describe("layout spacing scale", () => {
     expect(source).not.toContain('<ul className="grid gap-4 sm:grid-cols-2">');
   });
 
-  it.each([
-    "domains",
-    "epitope",
-    "experiment",
-    "feature",
-    "genome",
-    "protein-structure",
-    "serology",
-    "strain",
-    "surveillance",
-    "taxa",
-  ])("advanced-search/[type]/%s-search.tsx stacks its cards on the flow gap", (name) => {
-    const source = read(`src/app/advanced-search/[type]/${name}-search.tsx`);
+  it("advanced-search/[type]/advanced-search-form.tsx stacks its cards on the flow gap", () => {
+    const source = read("src/app/advanced-search/[type]/advanced-search-form.tsx");
     expect(source).toContain(
       '<form onSubmit={handleSubmit} onReset={handleReset} className="space-y-flow">',
     );

@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 import type { CachedEntry } from "./codemirror-loader";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { throwResponseError } from "@/lib/api/client";
 import { formatUserFacingErrorMessage, triggerDownload } from "@/lib/utils";
 import { formatFileSize } from "@/lib/services/workspace/helpers";
@@ -271,13 +270,11 @@ export function CodeMirrorViewer({
   if (status === "error") {
     return (
       <div className="size-full p-3">
-        <Alert variant="destructive">
-          <AlertTitle>Could not load this file</AlertTitle>
-          <AlertDescription>
-            <p>{errorMsg}</p>
-            <QueryRetryButton retrying={false} onRetry={retry} />
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          title="Could not load this file"
+          message={errorMsg ?? "An unknown error occurred"}
+          onRetry={retry}
+        />
       </div>
     );
   }

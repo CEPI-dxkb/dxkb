@@ -1,7 +1,7 @@
 import { escapeRqlValue, rqlAnd } from "@/lib/views/rql";
 
 /**
- * An inclusive range on `field`, as RQL: the Data API inverts the ordered operators (`gt`/`lt` inclusive, `ge`/`le` exclusive), so the lower bound is `gt` and the upper `lt`.
+ * An inclusive range on `field`: `ge`/`le` are Solr `[]` bounds.
  * A missing bound writes no clause, never `*`, which `validateRql` accepts only for `eq` and `ne`.
  */
 export function rangeClause(field: string, lo?: string, hi?: string): string | undefined {
@@ -17,7 +17,7 @@ export function rangeBounds(field: string, lo?: string, hi?: string): string[] {
   const clauses: string[] = [];
   const lower = lo?.trim() ?? "";
   const upper = hi?.trim() ?? "";
-  if (lower !== "") clauses.push(`gt(${field},${escapeRqlValue(lower)})`);
-  if (upper !== "") clauses.push(`lt(${field},${escapeRqlValue(upper)})`);
+  if (lower !== "") clauses.push(`ge(${field},${escapeRqlValue(lower)})`);
+  if (upper !== "") clauses.push(`le(${field},${escapeRqlValue(upper)})`);
   return clauses;
 }

@@ -8,16 +8,11 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import {
-  AlertCircle,
-  ChevronDown,
-  FolderOpen,
-  Loader2,
-  Search,
-} from "lucide-react";
+import { AlertCircle, ChevronDown, FolderOpen, Search } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
+import { SuggestionListStatus } from "@/components/shared/suggestion-list-status";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +27,7 @@ export function WorkspaceObjectSelectorView({
   objects,
   loading,
   error,
+  onRetry,
   showDropdown,
   highlightedIndex,
   dropdownLayout,
@@ -113,6 +109,7 @@ export function WorkspaceObjectSelectorView({
               objects={objects}
               loading={loading}
               error={error}
+              onRetry={onRetry}
               searchQuery={searchQuery}
               highlightedIndex={highlightedIndex}
               dropdownLayout={dropdownLayout}
@@ -161,6 +158,7 @@ interface WorkspaceObjectSelectorViewProps {
   objects: WorkspaceObject[];
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
   showDropdown: boolean;
   highlightedIndex: number;
   dropdownLayout: DropdownLayout;
@@ -189,6 +187,7 @@ function WorkspaceObjectDropdown({
   objects,
   loading,
   error,
+  onRetry,
   searchQuery,
   highlightedIndex,
   dropdownLayout,
@@ -202,6 +201,7 @@ function WorkspaceObjectDropdown({
   | "objects"
   | "loading"
   | "error"
+  | "onRetry"
   | "searchQuery"
   | "highlightedIndex"
   | "dropdownLayout"
@@ -235,22 +235,19 @@ function WorkspaceObjectDropdown({
         } as CSSProperties
       }
     >
-      {error ? (
-        <div className="p-4">
-          <Alert variant="destructive">
-            <AlertCircle className="size-4" />
-            <AlertDescription>
-              Failed to load workspace objects: {error}
-            </AlertDescription>
-          </Alert>
-        </div>
-      ) : loading ? (
-        <div className="flex items-center justify-center p-4">
-          <Loader2 className="mr-2 size-4 animate-spin" />
-          <span className="text-sm text-muted-foreground">Loading...</span>
-        </div>
-      ) : objects.length > 0 ? (
-        objects.map((object, index) => {
+      <SuggestionListStatus
+        loading={loading}
+        error={error === null ? null : `Failed to load workspace objects: ${error}`}
+        onRetry={onRetry}
+        empty={objects.length === 0}
+        emptyMessage={
+          searchQuery
+            ? "No objects found matching your search"
+            : "No objects found"
+        }
+        loadingLabel="Loading..."
+      >
+        {objects.map((object, index) => {
           const cleanPath =
             object.path.replace(/^\/[^/]+@[^/]+/, "") ||
             object.path ||
@@ -293,14 +290,8 @@ function WorkspaceObjectDropdown({
               </span>
             </button>
           );
-        })
-      ) : (
-        <p className="py-4 text-center text-sm text-muted-foreground">
-          {searchQuery
-            ? "No objects found matching your search"
-            : "No objects found"}
-        </p>
-      )}
+        })}
+      </SuggestionListStatus>
     </div>,
     document.body,
   );

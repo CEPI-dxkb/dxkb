@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -33,6 +33,18 @@ describe("QueryRetryButton", () => {
     const button = screen.getByRole("button", { name: "Retry" });
     expect(button).toHaveAttribute("data-variant", "outline-foreground");
     expect(button).toHaveClass(...cn(buttonVariants({ variant: "outline-foreground", size: "xs" })).split(/\s+/));
+  });
+
+  it("keeps focus where it is on press only when asked to", () => {
+    render(
+      <>
+        <QueryRetryButton retrying={false} onRetry={vi.fn()} keepFocus label="Keep" />
+        <QueryRetryButton retrying={false} onRetry={vi.fn()} label="Move" />
+      </>,
+    );
+
+    expect(fireEvent.mouseDown(screen.getByRole("button", { name: "Keep" }))).toBe(false);
+    expect(fireEvent.mouseDown(screen.getByRole("button", { name: "Move" }))).toBe(true);
   });
 
   it("reads Retrying…, disabled and busy, while a retry runs", async () => {

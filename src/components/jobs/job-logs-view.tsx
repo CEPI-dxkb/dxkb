@@ -3,19 +3,18 @@
 import { useEffect, useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Download } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import { downloadBlob, formatUserFacingErrorMessage } from "@/lib/utils";
+import { downloadBlob } from "@/lib/utils";
 import { copyText } from "@/lib/clipboard";
 import {
+  JobOutputError,
   outputLabels,
   refetchFinalOutput,
   tailLog,
@@ -47,18 +46,7 @@ function LogBody({
   if (retry.error) {
     return (
       <div className="p-4">
-        <Alert variant="destructive">
-          <AlertTitle>Could not load the {label.toLowerCase()}</AlertTitle>
-          <AlertDescription>
-            <p>
-              {formatUserFacingErrorMessage(
-                retry.error,
-                "The job service did not return this output.",
-              )}
-            </p>
-            <QueryRetryButton retrying={retry.retrying} onRetry={retry.retry} />
-          </AlertDescription>
-        </Alert>
+        <JobOutputError outputType={outputType} retry={retry} />
       </div>
     );
   }

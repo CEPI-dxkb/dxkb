@@ -125,6 +125,7 @@ function useWorkspaceObjectSelector({
     searchQuery,
     setSearchQuery,
     search,
+    refresh,
   } = useWorkspaceObjectSearch({
     username,
     path,
@@ -399,6 +400,9 @@ function useWorkspaceObjectSelector({
         objects={displayObjects}
         loading={loading}
         error={error}
+        onRetry={() => {
+          void refresh();
+        }}
         showDropdown={showDropdown}
         highlightedIndex={highlightedIndex}
         dropdownLayout={{

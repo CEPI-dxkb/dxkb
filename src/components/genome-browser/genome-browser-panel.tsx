@@ -2,8 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import {
@@ -16,7 +15,6 @@ import {
   type GenomeBrowserFocus,
 } from "@/lib/genome-browser/contract";
 import { parseGenomeBrowserUrlState } from "@/lib/genome-browser/url-state";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { GenomeBrowserSkeleton } from "./genome-browser-skeleton";
 
 const GenomeBrowserView = dynamic(
@@ -44,21 +42,13 @@ export function GenomeBrowserPanel({
 
   if (loadRetry.error) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load the Genome Browser</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              loadRetry.error,
-              "Failed to load this genome's sequences.",
-            )}
-          </p>
-          <QueryRetryButton
-            retrying={loadRetry.retrying}
-            onRetry={loadRetry.retry}
-          />
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        title="Could not load the Genome Browser"
+        error={loadRetry.error}
+        fallback="Failed to load this genome's sequences."
+        retrying={loadRetry.retrying}
+        onRetry={loadRetry.retry}
+      />
     );
   }
   if (regions.data?.length === 0) {

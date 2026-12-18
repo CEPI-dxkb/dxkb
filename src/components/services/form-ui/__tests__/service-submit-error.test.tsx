@@ -156,7 +156,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => {
@@ -188,7 +189,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => {

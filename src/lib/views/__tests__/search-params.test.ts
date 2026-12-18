@@ -1,4 +1,8 @@
-import { canonicalizeMemberTabQuery, firstSearchParam } from "../search-params";
+import {
+  canonicalizeMemberTabQuery,
+  firstSearchParam,
+  parseTabParam,
+} from "../search-params";
 
 describe("firstSearchParam", () => {
   it("returns a scalar value as-is", () => {
@@ -38,5 +42,32 @@ describe("canonicalizeMemberTabQuery", () => {
         "biosets",
       ),
     ).toBeNull();
+  });
+});
+
+describe("parseTabParam", () => {
+  const keys = ["overview", "assays", "genome-browser"] as const;
+
+  it("returns a listed key and reads the first of a repeated value", () => {
+    expect(parseTabParam("assays", keys, "overview")).toBe("assays");
+    expect(parseTabParam(["assays", "overview"], keys, "overview")).toBe(
+      "assays",
+    );
+  });
+
+  it("falls back for a missing, empty or unknown value", () => {
+    expect(parseTabParam(undefined, keys, "overview")).toBe("overview");
+    expect(parseTabParam([], keys, "overview")).toBe("overview");
+    expect(parseTabParam("missing", keys, "overview")).toBe("overview");
+    expect(parseTabParam("constructor", keys, "overview")).toBe("overview");
+  });
+
+  it("maps a legacy alias to its key, and only when one is given", () => {
+    const legacy = { browser: "genome-browser" } as const;
+
+    expect(parseTabParam("browser", keys, "overview", legacy)).toBe(
+      "genome-browser",
+    );
+    expect(parseTabParam("browser", keys, "overview")).toBe("overview");
   });
 });

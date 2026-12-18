@@ -1,10 +1,74 @@
 import {
+  capitalize,
+  clientRowId,
   downloadBlob,
+  errorMessageOf,
   formatUserFacingErrorMessage,
   getFirstDefined,
+  isRecord,
   maxUserFacingErrorMessageLength,
+  property,
   truncateMiddle,
 } from "@/lib/utils";
+
+describe("isRecord", () => {
+  it("accepts plain and null-prototype objects", () => {
+    expect(isRecord({})).toBe(true);
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord(Object.create(null))).toBe(true);
+  });
+
+  it("rejects null, arrays and primitives", () => {
+    for (const value of [null, undefined, [], [1], "x", 0, true, () => undefined]) {
+      expect(isRecord(value)).toBe(false);
+    }
+  });
+});
+
+describe("capitalize", () => {
+  it("upper-cases only the first character", () => {
+    expect(capitalize("workspace")).toBe("Workspace");
+    expect(capitalize("data API")).toBe("Data API");
+    expect(capitalize("Already")).toBe("Already");
+  });
+
+  it("leaves an empty string empty", () => {
+    expect(capitalize("")).toBe("");
+  });
+});
+
+describe("clientRowId", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("answers a fresh UUID each call", () => {
+    const first = clientRowId();
+    expect(first).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    expect(clientRowId()).not.toBe(first);
+  });
+
+  it("falls back to a timestamped id where randomUUID is missing, as outside a secure context", () => {
+    vi.stubGlobal("crypto", {});
+    const first = clientRowId();
+    expect(first).toMatch(/^\d+-[0-9a-f]+$/);
+    expect(clientRowId()).not.toBe(first);
+  });
+});
+
+describe("property", () => {
+  it("reads an own or inherited key of an object", () => {
+    expect(property({ a: 1 }, "a")).toBe(1);
+    expect(property([1, 2], "length")).toBe(2);
+  });
+
+  it("answers undefined for a missing key or a non-object", () => {
+    expect(property({ a: 1 }, "b")).toBeUndefined();
+    for (const value of [null, undefined, "abc", 5]) {
+      expect(property(value, "length")).toBeUndefined();
+    }
+  });
+});
 
 describe("truncateMiddle", () => {
   it("returns names at the limit unchanged", () => {
@@ -101,6 +165,22 @@ describe("formatUserFacingErrorMessage", () => {
     );
     expect(formatted).toBe(`${long.slice(0, maxUserFacingErrorMessageLength)}…`);
     expect(formatted).toContain("Upstream failure:");
+  });
+});
+
+describe("errorMessageOf", () => {
+  it("returns an Error's message untouched, however long or empty", () => {
+    expect(errorMessageOf(new Error("connection reset"))).toBe("connection reset");
+    expect(errorMessageOf(new Error(""))).toBe("");
+    const long = "x".repeat(maxUserFacingErrorMessageLength + 100);
+    expect(errorMessageOf(new Error(long))).toBe(long);
+  });
+
+  it("writes any other thrown value as text", () => {
+    expect(errorMessageOf("socket reset")).toBe("socket reset");
+    expect(errorMessageOf(502)).toBe("502");
+    expect(errorMessageOf(undefined)).toBe("undefined");
+    expect(errorMessageOf({ status: 502 })).toBe("[object Object]");
   });
 });
 

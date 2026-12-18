@@ -8,7 +8,8 @@ import { useTooltip } from "@visx/tooltip";
 
 import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
 import { boxedRows, boxPlotYDomain } from "@/lib/vaxpipe/results/box-plot";
-import { formatCount, formatDeltaReu } from "@/lib/vaxpipe/results/format";
+import { formatInteger } from "@/lib/number-format";
+import { formatDeltaReu } from "@/lib/vaxpipe/results/format";
 import {
   branchLabels,
   type BoxStats,
@@ -79,7 +80,7 @@ function boxName(row: BoxedPlotRow, selected: boolean): string {
   const parts = [
     `Rank ${String(row.rank)}`,
     row.label,
-    `n = ${formatCount(box.n)}`,
+    `n = ${formatInteger(box.n)}`,
     `median ${formatDeltaReu(box.med)}`,
     `Q1 ${formatDeltaReu(box.q1)}`,
     `Q3 ${formatDeltaReu(box.q3)}`,
@@ -396,7 +397,7 @@ export function DeltaBoxPlot({
       {tooltipData && (
         <ChartTooltip position={tooltipPosition}>
           <span className="font-medium">{tooltipData.label}</span>
-          <span className="tabular-nums">{`Rank ${String(tooltipData.rank)}, n = ${formatCount(tooltipData.box.n)}`}</span>
+          <span className="tabular-nums">{`Rank ${String(tooltipData.rank)}, n = ${formatInteger(tooltipData.box.n)}`}</span>
           <dl className="mt-1 grid grid-cols-2 gap-x-3 tabular-nums">
             {figuresOf(tooltipData.box).map(([name, value]) => (
               <div key={name} className="contents">

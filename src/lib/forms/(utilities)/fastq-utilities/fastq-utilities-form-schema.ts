@@ -4,7 +4,6 @@ import {
   hasReadLibrary,
   libraryWithPlatformSchema,
   missingLibraryMessage,
-  platformSchema,
   type Platform,
   platformOptions,
 } from "@/lib/forms/shared-schemas";
@@ -18,7 +17,7 @@ export const pipelineActionSchema = z.enum([
 ]);
 export type PipelineAction = z.infer<typeof pipelineActionSchema>;
 
-export { platformSchema, type Platform, platformOptions };
+export { type Platform, platformOptions };
 
 export const pipelineActionItemSchema = z.object({
   id: z.string(),

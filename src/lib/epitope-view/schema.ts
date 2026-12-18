@@ -27,5 +27,3 @@ export const epitopeViewRecordSchema = z.looseObject({
 });
 
 export type EpitopeViewRecord = z.infer<typeof epitopeViewRecordSchema>;
-
-export { isEpitopeId } from "./id";

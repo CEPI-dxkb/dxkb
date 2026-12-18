@@ -307,11 +307,10 @@ describe("useTanstackLibrarySelection", () => {
           read2: "/ws/same.fq",
           buildLibrary: () => ({ library: undefined }),
           onError,
-          sameFileMessage: "Files must differ",
         });
       });
 
-      expect(onError).toHaveBeenCalledWith("Files must differ");
+      expect(onError).toHaveBeenCalledWith("READ FILE 1 and READ FILE 2 cannot be the same");
     });
 
     it("calls onError for duplicate library", () => {

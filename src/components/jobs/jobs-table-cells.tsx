@@ -1,18 +1,17 @@
 import type { ReactNode } from "react";
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { formatDate } from "@/lib/services/workspace/helpers";
-import { statusConfig } from "@/lib/jobs/constants";
+import { jobStatusDisplay } from "@/lib/jobs/constants";
 import { getOutputName } from "@/lib/jobs/formatting";
 import { serviceDisplayName } from "@/lib/services/service-names";
 
 function StatusCell({ status }: { status: JobStatus }) {
-  const config = statusConfig[status] ?? statusConfig.pending;
-  const Icon = config.icon;
+  const { icon: Icon, className, label } = jobStatusDisplay(status);
   return (
     <div className="flex items-center gap-1.5">
-      <Icon className={`size-3.5 shrink-0 ${config.className}`} />
+      <Icon className={`size-3.5 shrink-0 ${className}`} />
       <span className="truncate text-xs text-grid-muted-foreground">
-        {config.label}
+        {label}
       </span>
     </div>
   );

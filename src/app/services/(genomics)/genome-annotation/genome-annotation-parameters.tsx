@@ -142,7 +142,6 @@ export function GenomeAnnotationParameters({
                       updateOutputName(name, form.state.values.my_label);
                     }}
                     placeholder="e.g. Bacillus cereus..."
-                    includeEukaryotes={false}
                     fieldError={fieldErrorMessage(field)}
                   />
                 </FieldItem>

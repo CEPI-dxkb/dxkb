@@ -149,7 +149,7 @@ export async function parseJsonBody<T>(request: NextRequest): Promise<T> {
   return (await request.json().catch(() => ({}))) as T;
 }
 
-async function toResponse(
+export async function toResponse(
   fn: () => Promise<NextResponse>,
 ): Promise<NextResponse> {
   try {

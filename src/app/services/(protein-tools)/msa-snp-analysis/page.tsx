@@ -68,6 +68,7 @@ import {
 import * as MsaSnpAnalysis from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-schema";
 import * as MsaSnpAnalysisUtils from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-utils";
 import { msaSnpAnalysisService } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-service";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 import { msaSNPAnalysisAligners } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-utils";
 
@@ -333,10 +334,10 @@ function useMSAandSNPAnalysisPage() {
           return genomeGroupRejection(validation);
         } catch (error) {
           console.error("Failed to validate genome group:", error);
-          const message =
-            error instanceof Error
-              ? error.message
-              : "Failed to validate genome group";
+          const message = formatUserFacingErrorMessage(
+            error,
+            "Failed to validate genome group",
+          );
           return { title: "Could not validate the genome group", message };
         }
       },

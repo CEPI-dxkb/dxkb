@@ -8,13 +8,15 @@ import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { Button } from "@/components/ui/button";
 import { GenomeSuggestionList } from "@/components/services/genome-suggestion-list";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
-import { cn } from "@/lib/utils";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
 import { toast } from "sonner";
 import {
   useGenomeTypeahead,
   shouldSearch,
 } from "@/hooks/services/use-genome-typeahead";
+
+const minQueryLength = 3;
 
 interface GenomeNameSelectorProps {
   title?: string;
@@ -23,9 +25,6 @@ interface GenomeNameSelectorProps {
   onSelect: (genome: GenomeSummary) => void;
   selectedGenomeIds?: string[];
   maxSelections?: number;
-  disabled?: boolean;
-  className?: string;
-  minQueryLength?: number;
 }
 
 export function GenomeNameSelector({
@@ -35,12 +34,8 @@ export function GenomeNameSelector({
   onSelect,
   selectedGenomeIds = [],
   maxSelections = 20,
-  disabled = false,
-  className,
-  minQueryLength = 3,
 }: GenomeNameSelectorProps) {
-  const selectionDisabled =
-    disabled || selectedGenomeIds.length >= maxSelections;
+  const selectionDisabled = selectedGenomeIds.length >= maxSelections;
 
   const existingGenomeIds = new Set(selectedGenomeIds.map((id) => id.trim()));
   const toggleRef = useRef<HTMLButtonElement | null>(null);
@@ -123,11 +118,7 @@ export function GenomeNameSelector({
       (error: unknown) => ({ error }),
     );
     if ("error" in result) {
-      const message =
-        result.error instanceof Error
-          ? result.error.message
-          : "Failed to add genome";
-      toast.error(message);
+      toast.error(formatUserFacingErrorMessage(result.error, "Failed to add genome"));
     } else if (result.results.length === 0) {
       toast.error("Genome not found", {
         description: `${trimmed} was not found in BV-BRC`,
@@ -187,7 +178,7 @@ export function GenomeNameSelector({
   };
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className="space-y-2">
       {title && <ServiceLabel>{title}</ServiceLabel>}
       <div className="flex items-start gap-2">
         <div className="relative flex-1">

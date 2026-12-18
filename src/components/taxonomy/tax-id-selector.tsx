@@ -14,18 +14,12 @@ import { TaxonomyItem, TaxonomySelectorProps } from "@/types";
 
 interface TaxIDSelectorProps extends TaxonomySelectorProps {
   id?: string;
-  apiServiceUrl?: string;
-  queryFilter?: string;
-  /** Draws the error border for a caller-reported failure; unlike `required`, adds no message. */
-  invalid?: boolean;
   /** The form field's error, shown under the input; a failed search shows instead while nothing is picked. */
   fieldError?: string | null;
 }
 
 async function searchTaxonById(
-  apiUrl: string,
   query: string,
-  queryFilter?: string,
   signal?: AbortSignal,
 ): Promise<TaxonomyItem[]> {
   const searchQuery = `taxon_id:${query.trim()}`;
@@ -34,13 +28,9 @@ async function searchTaxonById(
   params.append("fl", "taxon_id,taxon_name");
   params.append("sort", "taxon_id asc");
 
-  if (queryFilter) {
-    params.append("fq", queryFilter);
-  }
-
   const docs = await apiGet<
     (Omit<TaxonomyItem, "taxon_id"> & { taxon_id: number | string })[]
-  >(`${apiUrl}?${params.toString()}`, undefined, {
+  >(`/api/services/taxonomy?${params.toString()}`, undefined, {
     headers: { Accept: "application/json" },
     signal,
   });
@@ -53,14 +43,9 @@ export function TaxIDSelector({
   onChange,
   placeholder = "NCBI Taxonomy ID",
   required = false,
-  disabled = false,
   className,
-  invalid = false,
   fieldError = null,
-  apiServiceUrl = "/api/services/taxonomy",
-  queryFilter,
 }: TaxIDSelectorProps) {
-  const resolvedApiServiceUrl = apiServiceUrl;
   const [showDropdown, setShowDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState(
     value ? String(value.taxon_id) : "",
@@ -87,20 +72,9 @@ export function TaxIDSelector({
   }, [searchQuery]);
 
   const searchResult = useQuery<TaxonomyItem[]>({
-    queryKey: [
-      "taxonomy-search-id",
-      resolvedApiServiceUrl,
-      debouncedQuery,
-      queryFilter,
-    ],
-    queryFn: ({ signal }) =>
-      searchTaxonById(
-        resolvedApiServiceUrl,
-        debouncedQuery,
-        queryFilter,
-        signal,
-      ),
-    enabled: !!debouncedQuery.trim() && !disabled,
+    queryKey: ["taxonomy-search-id", debouncedQuery],
+    queryFn: ({ signal }) => searchTaxonById(debouncedQuery, signal),
+    enabled: !!debouncedQuery.trim(),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -108,13 +82,9 @@ export function TaxIDSelector({
   const lookup = taxonomyLookupState(searchResult);
 
   const [prevValue, setPrevValue] = useState(value);
-  const [prevDisabled, setPrevDisabled] = useState(disabled);
-  if (prevValue !== value || prevDisabled !== disabled) {
+  if (prevValue !== value) {
     setPrevValue(value);
-    setPrevDisabled(disabled);
-    if (disabled) {
-      setSearchQuery(value ? String(value.taxon_id) : "");
-    } else if (value && String(value.taxon_id) !== searchQuery) {
+    if (value && String(value.taxon_id) !== searchQuery) {
       setSearchQuery(String(value.taxon_id));
     } else if (
       !value &&
@@ -126,7 +96,6 @@ export function TaxIDSelector({
   }
 
   const handleSearchChange = (query: string) => {
-    if (disabled) return;
     setSearchQuery(query);
     setShowDropdown(query.length > 0);
     if (query.trim() !== String(value?.taxon_id ?? "")) {
@@ -135,7 +104,6 @@ export function TaxIDSelector({
   };
 
   const handleSelect = (item: TaxonomyItem) => {
-    if (disabled) return;
     onChange?.(item);
     setShowDropdown(false);
     setSearchQuery(String(item.taxon_id));
@@ -147,66 +115,51 @@ export function TaxIDSelector({
 
   const isValid = !required || !!value;
   const displayResults = results;
-  const shownLookupError = value || disabled ? null : lookup.error;
+  const shownLookupError = value ? null : lookup.error;
   const requiredMessage =
     fieldError ??
     (touched && required && !isValid ? "NCBI Tax ID is required." : null);
-  const inputValue = disabled && value ? String(value.taxon_id) : searchQuery;
 
   return (
     <div className={cn("relative w-full", className)}>
       <div ref={inputRef} className="relative">
-        {!disabled && (
-          <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        )}
+        <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <ServiceInput
           id={id}
-          placeholder={
-            disabled && !value ? "Select a taxon name first" : placeholder
-          }
-          value={inputValue}
+          placeholder={placeholder}
+          value={searchQuery}
           onChange={(e) => {
             handleSearchChange(e.target.value);
           }}
           onFocus={() => {
-            if (!disabled) {
-              setShowDropdown(searchQuery.length > 0);
-            }
+            setShowDropdown(searchQuery.length > 0);
           }}
           onBlur={() => {
             setTouched(true);
-            if (!disabled) {
-              clearTimeout(blurCloseTimeoutRef.current);
-              blurCloseTimeoutRef.current = setTimeout(() => {
-                setShowDropdown(false);
-              }, 200);
-            }
+            clearTimeout(blurCloseTimeoutRef.current);
+            blurCloseTimeoutRef.current = setTimeout(() => {
+              setShowDropdown(false);
+            }, 200);
           }}
           variant={
-            invalid || fieldError !== null || (touched && !isValid)
-              ? "invalid"
-              : "default"
+            fieldError !== null || (touched && !isValid) ? "invalid" : "default"
           }
-          inset={!disabled ? "both" : value ? "aligned" : "none"}
+          inset="both"
           className="w-full"
-          disabled={disabled}
-          readOnly={disabled}
         />
-        {!disabled && (
-          <Button
-            type="button"
-            variant="soft"
-            aria-label={showDropdown ? "Hide suggestions" : "Show suggestions"}
-            onClick={handleManualDropdownToggle}
-            className="absolute top-1/2 right-3 size-4 -translate-y-1/2"
-          >
-            <ChevronDownIcon
-              className={`size-4 transition-transform ${showDropdown ? "rotate-180" : ""}`}
-            />
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="soft"
+          aria-label={showDropdown ? "Hide suggestions" : "Show suggestions"}
+          onClick={handleManualDropdownToggle}
+          className="absolute top-1/2 right-3 size-4 -translate-y-1/2"
+        >
+          <ChevronDownIcon
+            className={`size-4 transition-transform ${showDropdown ? "rotate-180" : ""}`}
+          />
+        </Button>
 
-        {!disabled && showDropdown && (
+        {showDropdown && (
           <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent overflow-y-auto rounded-md border bg-popover shadow-md hover:scrollbar-thumb-muted-foreground/40 dark:scrollbar-thumb-muted-foreground/30 dark:hover:scrollbar-thumb-muted-foreground/50">
             <TaxonomySuggestionContent
               results={displayResults}

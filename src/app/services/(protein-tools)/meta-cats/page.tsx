@@ -76,6 +76,7 @@ import {
 import { metaCatsService } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats-service";
 import { fetchFeaturesFromGroup } from "@/lib/services/feature";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { LazyMetaCatsGroupsGrid } from "./lazy-meta-cats-groups-grid";
 import {
   MetaCatsGroupsGridEmpty,
@@ -107,11 +108,6 @@ function useMetaCATSPage() {
   const [selectedFeatureGroupObject, setSelectedFeatureGroupObject] =
     useState<WorkspaceObject | null>(null);
 
-  const [_selectedAlignmentFileObject, setSelectedAlignmentFileObject] =
-    useState<WorkspaceObject | null>(null);
-  const [_selectedGroupFileObject, setSelectedGroupFileObject] =
-    useState<WorkspaceObject | null>(null);
-
   const [isOutputNameValid, setIsOutputNameValid] = useState(true);
 
   const form = useForm({
@@ -126,8 +122,6 @@ function useMetaCATSPage() {
     form.reset(defaultMetaCatsFormValues);
     setSelectedAutoFeatureGroupObject(null);
     setSelectedFeatureGroupObject(null);
-    setSelectedAlignmentFileObject(null);
-    setSelectedGroupFileObject(null);
     setGridSelection({});
     setGroupNames([]);
     setSelectedGroupName("");
@@ -294,10 +288,11 @@ function useMetaCATSPage() {
       }
     } catch (error) {
       console.error("Failed to add feature group:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to add feature group";
       toast.error("Failed to add feature group", {
-        description: errorMessage,
+        description: formatUserFacingErrorMessage(
+          error,
+          "Failed to add feature group",
+        ),
         closeButton: true,
       });
     }
@@ -849,7 +844,6 @@ function useMetaCATSPage() {
                               field.handleChange("");
                               form.setFieldValue("alignment_type", "");
                             }
-                            setSelectedAlignmentFileObject(object);
                           }}
                           value={field.state.value}
                         />
@@ -873,7 +867,6 @@ function useMetaCATSPage() {
                             } else {
                               field.handleChange("");
                             }
-                            setSelectedGroupFileObject(object);
                           }}
                           value={field.state.value}
                         />

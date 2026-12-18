@@ -9,6 +9,8 @@ import {
   upstreamServices,
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
+import { formatInteger } from "@/lib/number-format";
+import { rqlAll } from "@/lib/views/rql";
 import {
   downloadFormats,
   downloadUnavailableReason,
@@ -49,7 +51,7 @@ import type {
   RowsResult,
 } from "./types";
 import { defaultFacetLimit, sortKeys } from "./types";
-import { pageSize as defaultPageSize } from "./validation";
+import { pageSize as defaultPageSize } from "./limits";
 
 interface RepositoryOptions {
   baseUrl: string;
@@ -135,25 +137,17 @@ function keywordPredicate(
   mode: DownloadQuery["keywordMode"],
 ): string | undefined {
   if (resource === "taxonomy") return taxonomyKeywordClause(keyword, mode);
-  const expressions = keywordClauses(keyword, mode);
-  if (expressions.length === 0) return undefined;
-  return expressions.length === 1
-    ? expressions[0]
-    : `and(${expressions.join(",")})`;
+  return rqlAll(...keywordClauses(keyword, mode));
 }
 
 function predicateClause(
   resource: DataResource,
   request: DownloadQuery,
 ): string | undefined {
-  const clauses: string[] = [];
-  if (request.rql) clauses.push(request.rql);
   const keyword = request.keyword
     ? keywordPredicate(resource, request.keyword, request.keywordMode)
     : undefined;
-  if (keyword) clauses.push(keyword);
-  if (clauses.length === 0) return undefined;
-  return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+  return rqlAll(request.rql, keyword);
 }
 
 function addPredicate(
@@ -743,7 +737,7 @@ export class ServerDataRepository {
           : null;
       if (overflowReason)
         throw new DataApiValidationError(
-          `${overflowReason} (the query now matches more than ${idLimit.toLocaleString("en-US")} rows).`,
+          `${overflowReason} (the query now matches more than ${formatInteger(idLimit)} rows).`,
         );
       if (ids.length === 0) {
         throw new DataApiError(
@@ -843,7 +837,7 @@ export class ServerDataRepository {
     });
     if (reason)
       throw new DataApiValidationError(
-        `${reason} (the query now matches ${total.toLocaleString("en-US")} rows).`,
+        `${reason} (the query now matches ${formatInteger(total)} rows).`,
       );
   }
 

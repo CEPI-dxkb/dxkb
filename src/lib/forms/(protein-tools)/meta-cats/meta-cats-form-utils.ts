@@ -1,5 +1,6 @@
 import type { RowSelectionState, SortingState } from "@tanstack/react-table";
 import type { DataTableColumn } from "@/components/shared/data-table";
+import { clientRowId } from "@/lib/utils";
 import {
   metadataOptions,
   type MetaCatsFormData,
@@ -219,11 +220,6 @@ export function validateYearRanges(yearRanges: string): {
   return { valid: true, message: `${String(ranges.length)} range(s) parsed successfully` };
 }
 
-function createMetaCatsRowId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
-  return `${String(Date.now())}-${Math.random().toString(16).slice(2)}`;
-}
-
 export function createGenomeIdMapFromFeatures(
   features: MetaCatsFeatureLike[],
 ): Map<string, string[]> {
@@ -263,7 +259,7 @@ export function buildMetaCatsAutoGroupsFromGenomes(args: {
     yearRanges,
     existingAutoGroups,
     existingGroupNames,
-    createId = createMetaCatsRowId,
+    createId = clientRowId,
   } = args;
 
   let parsedRanges: number[][] = [];

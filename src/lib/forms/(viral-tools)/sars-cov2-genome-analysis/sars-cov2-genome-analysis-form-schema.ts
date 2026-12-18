@@ -48,7 +48,6 @@ export const sarsCov2LibrarySchema = baseLibrarySchema
 export type SarsCov2LibraryItem = z.infer<typeof sarsCov2LibrarySchema>;
 
 export const inputTypeSchema = z.enum(["reads", "contigs"]);
-export type InputType = z.infer<typeof inputTypeSchema>;
 
 export const recipeSchema = z.enum([
   "onecodex",

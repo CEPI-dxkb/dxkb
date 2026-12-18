@@ -1,4 +1,5 @@
 import { encodeWorkspaceSegment } from "@/lib/services/workspace/path-utils";
+import { isRecord } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import {
   formatDuration,
@@ -58,10 +59,6 @@ export function isScalar(value: unknown): value is ScalarValue {
     typeof value === "number" ||
     typeof value === "boolean"
   );
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** A list or an object, which the Readable list draws under its key rather than beside it. */

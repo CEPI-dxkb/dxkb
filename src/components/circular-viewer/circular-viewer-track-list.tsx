@@ -11,6 +11,7 @@ import { maxTrackFeatures } from "@/lib/circular-viewer/contract";
 import type { TrackData } from "@/lib/circular-viewer/drawing";
 import type { TrackAction } from "@/lib/circular-viewer/track-state";
 import { canSetForeground, trackDescription, type CircularTrack } from "@/lib/circular-viewer/tracks";
+import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { TrackColorPicker } from "./track-color-picker";
 
@@ -40,7 +41,7 @@ function TrackStatus({ state }: { state: TrackData | undefined }) {
   if (items.kind === "features" && items.truncated) {
     return (
       <span className="shrink-0 text-2xs text-warning">
-        First {maxTrackFeatures.toLocaleString("en-US")}
+        First {formatInteger(maxTrackFeatures)}
       </span>
     );
   }

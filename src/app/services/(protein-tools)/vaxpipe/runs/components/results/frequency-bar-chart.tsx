@@ -7,7 +7,7 @@ import { scaleBand, scaleLinear } from "@visx/scale";
 import { useTooltip } from "@visx/tooltip";
 
 import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
-import { formatCount } from "@/lib/vaxpipe/results/format";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import {
   branchLabels,
   type BranchMutationRow,
@@ -52,7 +52,7 @@ const tooltipWidth = 150;
 const tooltipHeight = 40;
 
 function modelCount(count: number): string {
-  return `${formatCount(count)} ${count === 1 ? "model" : "models"}`;
+  return formatCountOf(count, "model", "models");
 }
 
 function barName(row: FrequencyDatum, selected: boolean): string {
@@ -108,7 +108,7 @@ export function FrequencyBarChart({
             ticks={yTicks}
             yScale={yScale}
             width={plotWidth}
-            format={formatCount}
+            format={formatInteger}
           />
           <text
             transform={`translate(${String(-(marginLeft - 12))} ${String(plotHeight / 2)}) rotate(-90)`}

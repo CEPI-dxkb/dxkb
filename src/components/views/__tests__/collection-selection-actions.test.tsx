@@ -306,6 +306,27 @@ describe("CollectionSelectionActions", () => {
     expect(screen.queryByTestId("selection-services")).not.toBeInTheDocument();
   });
 
+  it("condenses a very long failure to resolve the selection and shows a thrown string as is", async () => {
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    renderStrainActions({
+      resolveActionRows: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("x".repeat(500)))
+        .mockRejectedValueOnce("offline"),
+      onError,
+    });
+
+    await user.click(screen.getByRole("button", { name: /^services$/i }));
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(`${"x".repeat(300)}…`);
+    });
+    await user.click(screen.getByRole("button", { name: /^services$/i }));
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith("offline");
+    });
+  });
+
   it("opens the Genome list when the flattened IDs stay under the list ceiling", async () => {
     const user = userEvent.setup();
     renderStrainActions({

@@ -1,4 +1,5 @@
-import { keywordClauses, parseRql } from "@/lib/data-api";
+import { parseRql } from "@/lib/data-api";
+import { keywordClauses } from "@/lib/data-api/rql";
 import { encodeQueryComponent } from "@/lib/url";
 import { legacySearchFromParams, mapLegacyViewPath } from "../legacy-redirect";
 import { rqlAnd } from "../rql";

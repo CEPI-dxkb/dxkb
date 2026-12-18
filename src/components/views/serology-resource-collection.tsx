@@ -18,7 +18,6 @@ const repository = new DataRepository();
 
 interface SerologyResourceCollectionProps {
   baseRql?: string;
-  enableFacets?: boolean;
   enableRowLinks?: boolean;
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
@@ -27,7 +26,6 @@ interface SerologyResourceCollectionProps {
 
 function SerologyResourceCollectionContent({
   baseRql,
-  enableFacets = true,
   enableRowLinks = true,
   initialState,
   keywordMode = "server",
@@ -35,13 +33,13 @@ function SerologyResourceCollectionContent({
 }: SerologyResourceCollectionProps) {
   const [urlState, setState] = useCollectionUrlState(serologyCollectionOptions);
   const state = initialState ?? urlState;
-  const profile = enableFacets
-    ? serologyCollectionProfile
-    : { ...serologyCollectionProfile, facets: undefined };
+  const profile = serverKeywordMode
+    ? { ...serologyCollectionProfile, serverKeywordMode }
+    : serologyCollectionProfile;
 
   return (
     <ResourceCollection<SerologyViewRecord>
-      profile={serverKeywordMode ? { ...profile, serverKeywordMode } : profile}
+      profile={profile}
       repository={repository}
       state={state}
       filtersBesideRql={[

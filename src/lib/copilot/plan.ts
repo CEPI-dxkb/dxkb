@@ -2,7 +2,8 @@
  * The browser drives a plan: each step is one chat turn (`plan_action: "execute_next"`) and the
  * client starts the next when one completes.
  */
-import { isRecord, text } from "./steps";
+import { isRecord } from "@/lib/utils";
+import { text } from "./steps";
 
 export type CopilotPlanStepStatus =
   | "pending"

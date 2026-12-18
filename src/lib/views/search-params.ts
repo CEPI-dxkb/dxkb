@@ -9,6 +9,17 @@ export function firstSearchParam(
   return Array.isArray(value) ? value[0] : value;
 }
 
+export function parseTabParam<T extends string>(
+  value: string | string[] | undefined,
+  keys: readonly T[],
+  fallback: T,
+  legacy?: Partial<Record<string, T>>,
+): T {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const tab = raw === undefined ? undefined : (legacy?.[raw] ?? raw);
+  return keys.find((key) => key === tab) ?? fallback;
+}
+
 export function canonicalizeMemberTabQuery(
   params: SearchParamsRecord,
   activeTab: string,

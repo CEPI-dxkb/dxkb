@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
-import { formatEvalue } from "@/lib/blast/parse-blast-output";
+import { formatEvalue } from "@/lib/number-format";
 import type { BlastTableRow } from "../blast-hits-table";
 import { BlastHitDetailPanel } from "../blast-hit-detail-panel";
 
@@ -417,6 +417,23 @@ describe("BlastHitDetailPanel", () => {
       });
 
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    });
+  });
+
+  describe("many hits", () => {
+    it("groups thousands in the hit and feature counts", () => {
+      renderPanel({
+        selectedHits: Array.from({ length: 1_000 }, (_, index) =>
+          row({ key: `q1\tfig|1.1.peg.${String(index)}` }),
+        ),
+        featureCount: 1_200,
+      });
+
+      expect(
+        screen.getByRole("heading", {
+          name: "1,000 hits selected (1,200 features)",
+        }),
+      ).toBeInTheDocument();
     });
   });
 

@@ -1,22 +1,16 @@
+import { clientRowId } from "@/lib/utils";
 import type {
   ProteomeComparisonFormData,
   ComparisonItem,
   ComparisonItemType,
 } from "./proteome-comparison-form-schema";
 
-export function createComparisonItemId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `${String(Date.now())}-${Math.random().toString(16).slice(2)}`;
-}
-
 export function createGenomeComparisonItem(
   genomeId: string,
   genomeName: string
 ): ComparisonItem {
   return {
-    id: createComparisonItemId(),
+    id: clientRowId(),
     name: genomeName,
     genome_id: genomeId,
     type: "genome",
@@ -29,7 +23,7 @@ export function createPathComparisonItem(
   genomeIds?: string[],
 ): ComparisonItem {
   return {
-    id: createComparisonItemId(),
+    id: clientRowId(),
     name: path.split("/").pop() || path,
     path,
     type,

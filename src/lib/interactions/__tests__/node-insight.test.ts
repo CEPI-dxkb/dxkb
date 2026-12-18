@@ -4,7 +4,6 @@ import {
   nodeProduct,
   nodeSearchText,
   partnersOf,
-  plural,
   rankByLinks,
   shortId,
   siblingEdges,
@@ -228,13 +227,5 @@ describe("siblingEdges", () => {
 
   it("returns nothing when the pair has a single record", () => {
     expect(siblingEdges(eHubMid, incidence)).toEqual([]);
-  });
-});
-
-describe("plural", () => {
-  it("picks the singular for one and groups thousands", () => {
-    expect(plural(1, "protein", "proteins")).toBe("1 protein");
-    expect(plural(0, "protein", "proteins")).toBe("0 proteins");
-    expect(plural(2593, "protein", "proteins")).toBe("2,593 proteins");
   });
 });

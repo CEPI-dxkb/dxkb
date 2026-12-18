@@ -5,6 +5,7 @@ import {
   upstreamResponseError,
 } from "@/lib/api/upstream-failure";
 import { canonicalDatasetId } from "@/lib/phylogeny/nextstrain-dataset";
+import { isRecord } from "@/lib/utils";
 
 const contentOrigin = "https://www.bv-brc.org";
 const bacterialTreeBaseUrl = `${contentOrigin}/api/content/bvbrc_phylogeny_tab/phyloxml/`;
@@ -32,10 +33,6 @@ export interface PhyloGroup {
 export interface PhyloFamilyBlock {
   order?: string[];
   groups: PhyloGroup[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function parseTreeRef(value: unknown): PhyloTreeRef | null {

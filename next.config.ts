@@ -43,8 +43,6 @@ const nextConfig: NextConfig = {
     },
     optimizePackageImports: [
       "@base-ui/react",
-      "@dnd-kit/core",
-      "@dnd-kit/sortable",
       "@visx/geo",
       "@visx/group",
       "@visx/responsive",

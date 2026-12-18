@@ -17,7 +17,6 @@ const repository = new DataRepository();
 
 interface SurveillanceResourceCollectionProps {
   baseRql?: string;
-  enableFacets?: boolean;
   enableRowLinks?: boolean;
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
@@ -26,7 +25,6 @@ interface SurveillanceResourceCollectionProps {
 
 export function SurveillanceResourceCollection({
   baseRql,
-  enableFacets = true,
   enableRowLinks = true,
   initialState,
   keywordMode = "server",
@@ -36,13 +34,13 @@ export function SurveillanceResourceCollection({
     surveillanceCollectionOptions,
   );
   const state = initialState ?? urlState;
-  const profile = enableFacets
-    ? surveillanceCollectionProfile
-    : { ...surveillanceCollectionProfile, facets: undefined };
+  const profile = serverKeywordMode
+    ? { ...surveillanceCollectionProfile, serverKeywordMode }
+    : surveillanceCollectionProfile;
 
   return (
     <ResourceCollection<SurveillanceViewRecord>
-      profile={serverKeywordMode ? { ...profile, serverKeywordMode } : profile}
+      profile={profile}
       repository={repository}
       state={state}
       filtersBesideRql={[

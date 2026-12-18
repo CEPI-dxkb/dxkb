@@ -13,7 +13,10 @@ import { WorkspaceBrowserLoading } from "@/components/workspace/workspace-browse
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
+import {
+  InMemoryWorkspaceRepository,
+  type InMemoryFixtureItem,
+} from "@/test-helpers/in-memory-workspace-repository";
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
@@ -1366,17 +1369,87 @@ describe("WorkspaceBrowser rendering", () => {
       expect(share).toHaveAccessibleDescription("Select a workspace to share");
     });
 
-    it("is absent inside a folder", async () => {
-      const repository = new InMemoryWorkspaceRepository({
-        directories: {
-          "/alice@bvbrc/home": [{ name: "alpha.txt", type: "txt", size: 1 }],
+    interface Place {
+      place: string;
+      props: { mode: "home" | "shared" | "public"; username: string; path: string };
+      directories: Record<string, InMemoryFixtureItem[]>;
+    }
+
+    const folderMetadata = [
+      [
+        [
+          [
+            "shared-data",
+            "folder",
+            "/bob@bvbrc/",
+            "2024-01-01T00:00:00Z",
+            "folder-1",
+            "bob@bvbrc",
+            0,
+            {},
+            {},
+          ],
+        ],
+      ],
+    ];
+
+    const places: Place[] = [
+      {
+        place: "the home folder",
+        props: { mode: "home", username: "alice@bvbrc", path: "" },
+        directories: { "/alice@bvbrc/home": [{ name: "alpha.txt", type: "txt" }] },
+      },
+      {
+        place: "a folder in Shared with me",
+        props: {
+          mode: "shared",
+          username: "alice@bvbrc",
+          path: "bob@bvbrc/shared-data",
         },
-      });
+        directories: {
+          "/bob@bvbrc/shared-data": [{ name: "alpha.txt", type: "txt" }],
+        },
+      },
+      {
+        place: "the public workspaces list",
+        props: { mode: "public", username: "", path: "" },
+        directories: {
+          "/": [
+            { name: "alpha.txt", type: "txt", globalPermission: "r" },
+          ],
+        },
+      },
+      {
+        place: "one user's public workspaces",
+        props: { mode: "public", username: "bob@bvbrc", path: "bob@bvbrc" },
+        directories: {
+          "/bob@bvbrc": [
+            { name: "alpha.txt", type: "txt", globalPermission: "r" },
+          ],
+        },
+      },
+      {
+        place: "a public folder",
+        props: {
+          mode: "public",
+          username: "bob@bvbrc",
+          path: "bob@bvbrc/shared-data",
+        },
+        directories: {
+          "/bob@bvbrc/shared-data": [
+            { name: "alpha.txt", type: "txt", globalPermission: "r" },
+          ],
+        },
+      },
+    ];
+
+    it.each(places)("is absent in $place", async ({ props, directories }) => {
+      vi.mocked(getWorkspaceMetadata).mockResolvedValue(folderMetadata);
+      const repository = new InMemoryWorkspaceRepository({ directories });
       render(
         <WorkspaceBrowser
-          mode="home"
-          username="alice@bvbrc"
-          path=""
+          key={`${props.mode}-${props.path}`}
+          {...props}
           workspaceGuideUrl={guideUrl}
         />,
         { wrapper: makeWrapper(repository) },

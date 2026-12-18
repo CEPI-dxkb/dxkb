@@ -513,7 +513,6 @@ function useWorkspaceBrowser({
         username={username}
         viewMode={isHome ? "home" : "shared"}
         sort={sort}
-        listsWorkspaces={isAtSharedRoot}
       />
     );
   }

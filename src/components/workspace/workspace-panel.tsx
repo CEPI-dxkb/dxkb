@@ -242,9 +242,6 @@ function ItemDetails({
             {memberCount === undefined ? "—" : formatMemberCount(memberCount)}
           </DetailRow>
         </DetailRows>
-        <p className="-mt-1 pr-3 pb-2.5 pl-6.5 text-xs text-muted-foreground">
-          Sharing will be available later.
-        </p>
       </PanelSection>
       {isFolder(item.type) && (
         <PanelSection

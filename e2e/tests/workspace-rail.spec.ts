@@ -35,7 +35,7 @@ async function selectTwoFiles(workspace: WorkspacePage): Promise<void> {
 }
 
 /**
- * The Workspace's eleven tiles in a short window: the Actions group scrolls on its own under the pinned panel
+ * The Workspace's ten tiles in a short window: the Actions group scrolls on its own under the pinned panel
  * toggle, the count bubble is not clipped, a focused tile scrolls into view and nothing scrolls sideways.
  * Scrollbar widths differ by engine, so this runs in all three browsers.
  */

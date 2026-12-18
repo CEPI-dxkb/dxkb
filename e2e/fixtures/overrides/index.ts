@@ -8,9 +8,13 @@ export {
   workspaceEmptyOverrides,
   workspaceRpcOverride,
   workspaceObjectContentOverride,
+  buildSharedListingOverrides,
+  mockWorkspacePermissions,
+  userSearchOverrides,
   e2eUsername,
   e2eHomePath,
   type TupleItem,
+  type WorkspacePermissionsMock,
 } from "./workspace";
 export {
   jobsOverrides,

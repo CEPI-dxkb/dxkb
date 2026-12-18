@@ -2,7 +2,7 @@ import {
   buildBrowserRpcSuccess,
 } from "@/lib/e2e-fixtures/envelopes";
 import { workshopWorkspacePath } from "@/lib/services/workspace/workshop";
-import type { JsonOverride } from "../../mocks/backends";
+import type { JsonOverride, JsonOverrideBody } from "../../mocks/backends";
 
 export const e2eUsername = "e2e-test-user@patricbrc.org";
 export const e2eHomePath = `/${e2eUsername}/home`;
@@ -83,12 +83,86 @@ function mockWorkspaceLsResult(options: MockLsOptions): unknown {
   return [map];
 }
 
-function mockListPermissionsResult(paths: string[]): unknown {
-  const map: Record<string, [string, string][]> = {};
-  for (const path of paths) {
-    map[path] = [[e2eUsername, "o"]];
-  }
-  return [map];
+/** A `Workspace.list_permissions` row: a user and `r`, `w` or `a`, or the public flag as `["global_permission", "r" | "n"]`. */
+export type PermissionTuple = [string, string];
+
+/** The params of one `Workspace.set_permissions` call. */
+export interface SetPermissionsParams {
+  path: string;
+  permissions: PermissionTuple[];
+  new_global_permission?: string;
+}
+
+const globalPermissionKey = "global_permission";
+
+export interface WorkspacePermissionsMock {
+  /** Every `Workspace.set_permissions` call the page made, in order. */
+  readonly setCalls: SetPermissionsParams[];
+  /** What `Workspace.list_permissions` answers for `path` now. */
+  tuplesFor(path: string): PermissionTuple[];
+  /** The `Workspace.set_permissions` answer; list it in `extraRpc`. */
+  readonly setOverride: JsonOverride;
+}
+
+interface WorkspacePermissionsMockOptions {
+  /** Tuples by workspace path; any other path is private. */
+  initial?: Record<string, PermissionTuple[]>;
+  /** Makes every `set_permissions` fail with this Workspace message (HTTP 500), changing nothing. */
+  setFailure?: string;
+}
+
+/**
+ * Permissions as the real Workspace keeps them: the owner is never a row, the
+ * public flag is the last tuple, and an `n` entry removes its user.
+ */
+export function mockWorkspacePermissions(
+  options: WorkspacePermissionsMockOptions = {},
+): WorkspacePermissionsMock {
+  const state = new Map<string, PermissionTuple[]>(
+    Object.entries(options.initial ?? {}),
+  );
+  const setCalls: SetPermissionsParams[] = [];
+  const tuplesFor = (path: string): PermissionTuple[] =>
+    state.get(path) ?? [[globalPermissionKey, "n"]];
+
+  const applyCall = (call: SetPermissionsParams): PermissionTuple[] => {
+    const current = tuplesFor(call.path);
+    const users = new Map(
+      current.filter(([user]) => user !== globalPermissionKey),
+    );
+    const global =
+      call.new_global_permission ??
+      current.find(([user]) => user === globalPermissionKey)?.[1] ??
+      "n";
+    for (const [user, permission] of call.permissions) {
+      if (permission === "n") users.delete(user);
+      else users.set(user, permission);
+    }
+    const next: PermissionTuple[] = [
+      ...users,
+      [globalPermissionKey, global],
+    ];
+    state.set(call.path, next);
+    return next;
+  };
+
+  const failure = options.setFailure;
+  const setOverride: JsonOverride = {
+    ...workspaceRpcOverride("Workspace.set_permissions", ({ parsedBody }) => {
+      const call = (parsedBody as { params: [SetPermissionsParams] }).params[0];
+      setCalls.push(call);
+      if (failure !== undefined) {
+        return {
+          error: "BV-BRC API error: 500 Internal Server Error",
+          apiResponse: { code: -32603, message: `_ERROR_${failure}_ERROR_` },
+        };
+      }
+      return buildBrowserRpcSuccess([applyCall(call)]);
+    }),
+    ...(failure === undefined ? {} : { status: 500 }),
+  };
+
+  return { setCalls, tuplesFor, setOverride };
 }
 
 function mockWorkspaceGetContent(content: string): unknown {
@@ -97,7 +171,7 @@ function mockWorkspaceGetContent(content: string): unknown {
 
 export function workspaceRpcOverride(
   rpcMethod: string,
-  body: string | object,
+  body: JsonOverrideBody,
 ): JsonOverride {
   return {
     url: /\/api\/services\/workspace(?:$|\?)/,
@@ -155,6 +229,11 @@ interface BuildWorkspaceOverridesOptions {
    * default so unknown traffic fails strict mode.
    */
   permissiveCatchall?: boolean;
+  /**
+   * What `Workspace.list_permissions` answers; list its `setOverride` in
+   * `extraRpc`. Without it every path is private.
+   */
+  permissions?: WorkspacePermissionsMock;
 }
 
 const defaultHomeItems: TupleItem[] = [
@@ -262,9 +341,19 @@ export function buildWorkspaceOverrides(
     },
   };
 
+  const permissions = options.permissions ?? mockWorkspacePermissions();
   const listPermsOverride = workspaceRpcOverride(
     "Workspace.list_permissions",
-    buildBrowserRpcSuccess(mockListPermissionsResult(Object.keys(pathItems))),
+    ({ parsedBody }) => {
+      const requested =
+        (parsedBody as { params?: [{ objects?: string[] }] } | null)?.params?.[0]
+          .objects ?? [];
+      return buildBrowserRpcSuccess([
+        Object.fromEntries(
+          requested.map((path) => [path, permissions.tuplesFor(path)]),
+        ),
+      ]);
+    },
   );
 
   const getOverride: JsonOverride = {
@@ -476,6 +565,47 @@ const workshopItems: TupleItem[] = [
   },
 ];
 
+const sharedListingPathItems: Record<string, TupleItem[]> = {
+  [e2eHomePath]: defaultHomeItems,
+  [`/${e2eUsername}`]: [
+    { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
+  ],
+  "/": [
+    // The user's own workspace, which the shared root drops from this
+    // listing (it comes from `/<user>`), and one a collaborator shared.
+    { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
+    {
+      name: "Shared Project",
+      type: "folder",
+      parentPath: `/${collaboratorUsername}`,
+      ownerId: collaboratorUsername,
+      userPermission: "r",
+      globalPermission: "n",
+    },
+  ],
+};
+
+/**
+ * The shared root (`/workspace/<user>`) listing the user's own workspace and
+ * "Shared Project" (read-only for them), over the home folder's items.
+ */
+export function buildSharedListingOverrides(
+  options: Pick<BuildWorkspaceOverridesOptions, "permissions" | "extraRpc"> = {},
+): JsonOverride[] {
+  return buildWorkspaceOverrides({
+    pathItems: sharedListingPathItems,
+    ...options,
+  });
+}
+
+/**
+ * The Share dialog's user search. The app's route answers it from the e2e
+ * loopback (`/api/e2e-mock/user`), which a browser-side mock cannot reach.
+ */
+export const userSearchOverrides: JsonOverride[] = [
+  { url: /\/api\/users\/search(?:\?|$)/, method: "GET", passthrough: true },
+];
+
 /**
  * The a11y sweep's `needsWorkspace` routes, each listing a populated folder:
  * the home folder, the shared root (it lists `/` and `/<user>`, keeping the
@@ -518,25 +648,5 @@ export const workspaceSweepOverrides: JsonOverride[] = [
       }),
     ),
   },
-  ...buildWorkspaceOverrides({
-    pathItems: {
-      [e2eHomePath]: defaultHomeItems,
-      [`/${e2eUsername}`]: [
-        { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
-      ],
-      "/": [
-        // The user's own workspace, which the shared root drops from this
-        // listing (it comes from `/<user>`), and one a collaborator shared.
-        { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
-        {
-          name: "Shared Project",
-          type: "folder",
-          parentPath: `/${collaboratorUsername}`,
-          ownerId: collaboratorUsername,
-          userPermission: "r",
-          globalPermission: "n",
-        },
-      ],
-    },
-  }),
+  ...buildSharedListingOverrides(),
 ];

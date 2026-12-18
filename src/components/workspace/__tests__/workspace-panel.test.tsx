@@ -368,10 +368,9 @@ describe("WorkspacePanel", () => {
     expect(rowValue("Created")).not.toBeEmptyDOMElement();
   });
 
-  it("names the owner and the members under Sharing, and says sharing comes later", () => {
+  it("names the owner and the members under Sharing", () => {
     renderPanel([folderItem], { memberCountByPath: { [folderItem.path]: 3 } });
-    const sharing = screen.getByText("Sharing will be available later.");
-    expect(sharing).toBeInTheDocument();
+    expect(screen.queryByText(/available later/)).toBeNull();
     expect(screen.getByText("alice (me) – Owner")).toBeInTheDocument();
     expect(screen.getByText("3 members")).toBeInTheDocument();
   });

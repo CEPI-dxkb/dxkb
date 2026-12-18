@@ -64,6 +64,11 @@ export class ActionRail {
     return this.tiles().getByRole("button").first();
   }
 
+  /** The last tile in the rail (Delete, on every Workspace page). */
+  lastTile(): Locator {
+    return this.tiles().getByRole("button").last();
+  }
+
   downloadTile(): Locator {
     return this.tile("Download");
   }

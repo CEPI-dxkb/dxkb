@@ -57,28 +57,28 @@ const e2eSearchUsers = [
   { id: "e2e-test-user", first_name: "E2E", last_name: "User", realm: "patricbrc.org" },
   { id: "e2e-target-user", first_name: "Target", last_name: "User", realm: "patricbrc.org" },
   { id: "dovie", first_name: "Dovie", last_name: "Tester", realm: "bvbrc" },
+  { id: "alice", first_name: "Alice", last_name: "Anders", realm: "bvbrc" },
   { id: "jimdavis", first_name: "Jim", last_name: "Davis", realm: "patricbrc.org" },
 ];
 
-const userSearchQuery =
-  /^\?or\(eq\(id,re:([^)]*)\),eq\(first_name,re:\1\),eq\(last_name,re:\1\)\)&/;
+const userSearchTerm =
+  /^or\(eq\(id,re:(.*)\),eq\(first_name,re:\1\),eq\(last_name,re:\1\)\)$/;
 
-/** The literal text a user search's anchored, escaped regex stands for, or `null` for any other query. */
-function searchedText(search: string): string | null {
-  const encoded = userSearchQuery.exec(search)?.[1];
-  if (encoded === undefined) return null;
-  try {
-    const pattern = decodeURIComponent(encoded);
-    return pattern.startsWith("^")
-      ? pattern.slice(1).replace(/\\(.)/g, "$1")
-      : null;
-  } catch {
-    return null;
-  }
+/**
+ * The literal text a user search's anchored, escaped regex stands for, or `null` for any other
+ * query. Each RQL term is read as a decoded key, because Next's trailing-slash redirect (the route
+ * asks `.../user/?...`) rewrites the query as `term=` pairs.
+ */
+function searchedText(url: URL): string | null {
+  const [first, ...rest] = [...url.searchParams.keys()];
+  if (rest.length === 0) return null;
+  const pattern = userSearchTerm.exec(first)?.[1];
+  if (!pattern?.startsWith("^")) return null;
+  return pattern.slice(1).replace(/\\(.)/g, "$1");
 }
 
 function searchUsers(request: NextRequest): NextResponse | null {
-  const text = searchedText(new URL(request.url).search);
+  const text = searchedText(new URL(request.url));
   if (text === null) return null;
   if (!request.headers.get("Authorization")) {
     return NextResponse.json(

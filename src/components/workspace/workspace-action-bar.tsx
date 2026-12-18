@@ -50,7 +50,6 @@ export interface WorkspaceActionConfig {
   /** Runs in a public (read-only) workspace: it only reads what is selected. */
   readOnlyAllowed?: boolean;
   destructive?: boolean;
-  /** The tile exists only on the page that lists workspaces, where a workspace can be selected. */
   onlyWhenListingWorkspaces?: boolean;
   /** The tile counts the items it acts on (its bubble and "(N selected)"). */
   counts?: boolean;
@@ -73,7 +72,7 @@ function oneOf(types: readonly string[], typeReason: string) {
   };
 }
 
-/** Every tile of a page is listed; one the selection blocks is disabled in place with its reason. */
+/** A tile the selection blocks is disabled in place with its reason, not hidden. */
 export const workspaceActions: readonly WorkspaceActionConfig[] = [
   {
     id: "view",

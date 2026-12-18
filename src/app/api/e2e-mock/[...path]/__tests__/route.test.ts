@@ -973,6 +973,7 @@ describe("api/e2e-mock catch-all — enabled", () => {
 
     it("matches the start of an id, first name or last name, ignoring case", async () => {
       expect(await hitIds(await searchUsers("DOV"))).toEqual(["dovie"]);
+      expect(await hitIds(await searchUsers("ali"))).toEqual(["alice"]);
       expect(await hitIds(await searchUsers("jim"))).toEqual(["jimdavis"]);
       expect(await hitIds(await searchUsers("davi"))).toEqual(["jimdavis"]);
       expect(await hitIds(await searchUsers("e2e"))).toEqual([
@@ -992,6 +993,18 @@ describe("api/e2e-mock catch-all — enabled", () => {
         realm: string;
       }[];
       expect(jim[0]?.realm).toBe("patricbrc.org");
+    });
+
+    it("reads the query Next re-serializes after its trailing-slash redirect", async () => {
+      const resp = await GET(
+        mockNextRequest({
+          url: "http://localhost:3020/api/e2e-mock/user?or%28eq%28id%2Cre%3A%5Eali%29%2Ceq%28first_name%2Cre%3A%5Eali%29%2Ceq%28last_name%2Cre%3A%5Eali%29%29=&select%28id%2Cfirst_name%2Clast_name%2Csource%29=&limit%2825%29=",
+          headers: { Authorization: sessionToken },
+        }),
+        ctx(["user"]),
+      );
+
+      expect(await hitIds(resp)).toEqual(["alice"]);
     });
 
     it("matches only a prefix", async () => {

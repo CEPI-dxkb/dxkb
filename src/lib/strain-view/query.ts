@@ -1,39 +1,14 @@
 import { booleanFilterValues } from "@/lib/data-api";
-import type {
-  CollectionState,
-  CollectionStateOptions,
-} from "@/lib/views/collection-state";
-import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
-import type { SearchParamsRecord } from "@/lib/views/rql";
-import {
-  structuralFilterRql,
-  taxonLineageFieldMap,
-} from "@/lib/views/structural-rql";
+import { collectionQuery } from "@/lib/views/collection-query";
+import { taxonLineageFieldMap } from "@/lib/views/structural-rql";
 import { strainMetadata } from "./fields";
 
-export const strainSorts = strainMetadata.sorts;
-
-export const strainCollectionOptions: CollectionStateOptions = {
-  defaultSort: "unsorted",
-  sortAllowlist: ["unsorted", ...strainSorts],
-  friendlyFilters: ["taxon_id", "strain", ...strainMetadata.facetFields],
+export const {
+  options: strainCollectionOptions,
+  parse: parseStrainCollectionState,
+  structuralRql: strainStructuralRql,
+} = collectionQuery("strain", strainMetadata, {
+  friendlyFilterPrefix: ["taxon_id", "strain"],
   filterValues: booleanFilterValues(strainMetadata.facetFields),
-};
-
-export function parseStrainCollectionState(
-  params: SearchParamsRecord,
-): CollectionState {
-  return parseResourceCollectionState(
-    "strain",
-    params,
-    strainCollectionOptions,
-  );
-}
-
-export function strainStructuralRql(
-  state: CollectionState,
-): string | undefined {
-  return structuralFilterRql("strain", state, {
-    fieldMap: taxonLineageFieldMap,
-  });
-}
+  fieldMap: taxonLineageFieldMap,
+});

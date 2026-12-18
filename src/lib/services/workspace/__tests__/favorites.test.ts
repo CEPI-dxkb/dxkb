@@ -56,7 +56,7 @@ describe("favorites", () => {
 
       expect(result).toEqual([]);
       expect(calls.map((call) => call.params)).toEqual([
-        [{ objects: [favoritesPath] }],
+        [{ objects: [favoritesPath], metadata_only: false }],
       ]);
     });
   });

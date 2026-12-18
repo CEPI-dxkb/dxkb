@@ -19,6 +19,7 @@ export interface RpcRequestInit extends RpcOptions {
    * Some write-only Workspace methods may return an envelope without `result`.
    */
   allowMissingResult?: boolean;
+  signal?: AbortSignal;
 }
 
 function getErrorMessage(value: unknown): string | null {
@@ -40,6 +41,7 @@ export async function rpc<T = unknown>({
   baseUrl = "/api/services/workspace",
   silent = false,
   allowMissingResult = false,
+  signal,
 }: RpcRequestInit): Promise<T> {
   try {
     const response = await fetch(baseUrl, {
@@ -47,6 +49,7 @@ export async function rpc<T = unknown>({
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: 1, method, params, jsonrpc: "2.0" }),
+      signal,
     });
 
     if (!response.ok) {
@@ -63,7 +66,10 @@ export async function rpc<T = unknown>({
       throw new WorkspaceApiError(message, method, apiResponse, response.status);
     }
 
-    const rawPayload: unknown = await response.json();
+    const rawPayload: unknown = await response.json().catch((error: unknown) => {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    });
 
     if (!isRecord(rawPayload)) {
       throw new WorkspaceApiError(
@@ -97,8 +103,9 @@ export async function rpc<T = unknown>({
 
     return payload.result as T;
   } catch (error) {
+    const log = !silent && !signal?.aborted;
     if (error instanceof WorkspaceApiError) {
-      if (!silent) console.error(`Failed to call ${method}:`, error);
+      if (log) console.error(`Failed to call ${method}:`, error);
       throw error;
     }
     const apiError = new WorkspaceApiError(
@@ -106,7 +113,7 @@ export async function rpc<T = unknown>({
       method,
       undefined,
     );
-    if (!silent) console.error(`Failed to call ${method}:`, apiError);
+    if (log) console.error(`Failed to call ${method}:`, apiError);
     throw apiError;
   }
 }

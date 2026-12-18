@@ -11,9 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatElapsedSeconds } from "@/lib/jobs/formatting";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import { vaxpipeRunHref } from "@/lib/vaxpipe/client";
-import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
+import { runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
   isActiveRunState,
   isTerminalRunState,
@@ -36,7 +37,7 @@ function durationLabel(run: VaxpipeRunListItem, now: number | null): string {
   // A finished run's time comes from its timestamps; only an active run gets a clock.
   const seconds = runElapsedSeconds({ ...run, wallSeconds: null }, now ?? 0);
   if (active && seconds !== null && seconds < 1) return "just started";
-  const elapsed = formatRunDuration(seconds);
+  const elapsed = formatElapsedSeconds(seconds);
   return active && elapsed !== "—" ? `${elapsed} so far` : elapsed;
 }
 

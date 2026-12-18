@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { useWorkspacePickerListing } from "@/hooks/services/workspace/use-workspace-picker-listing";
 import { recentWorkspaceFoldersStorageKey } from "@/lib/recent-workspace-folders";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import type { PickerLocation } from "@/lib/services/workspace/picker-views";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";

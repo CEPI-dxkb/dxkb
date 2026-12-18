@@ -1,26 +1,4 @@
-import { capLogTail, formatRunDuration, runElapsedSeconds } from "../format";
-
-describe("formatRunDuration", () => {
-  it.each([
-    [0, "0s"],
-    [5, "5s"],
-    [59.9, "1m"],
-    [65, "1m 5s"],
-    [120, "2m"],
-    [3600, "1h"],
-    [3700, "1h 1m"],
-    [90000, "1d 1h"],
-  ])("formats %s seconds as %s, as the Jobs page does", (seconds, expected) => {
-    expect(formatRunDuration(seconds)).toBe(expected);
-  });
-
-  it.each([null, undefined, -1, Number.NaN, Number.POSITIVE_INFINITY])(
-    "shows a dash for %s",
-    (seconds) => {
-      expect(formatRunDuration(seconds)).toBe("—");
-    },
-  );
-});
+import { capLogTail, runElapsedSeconds } from "../format";
 
 describe("runElapsedSeconds", () => {
   const createdAt = "2026-12-01T10:00:00Z";

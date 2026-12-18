@@ -103,7 +103,7 @@ Authentication is a server-first integration with the BV-BRC identity service.
 All backend calls use **JSON-RPC 2.0 over HTTP POST**, implemented in `src/lib/jsonrpc-client.ts`. Service wrappers:
 
 - `AppService` (`src/lib/app-service.ts`) — job management: enumerate, query, kill, and submit jobs via `AppService.start_app2`.
-- `WorkspaceApiClient` (`src/lib/services/workspace/client.ts`) — workspace CRUD operations.
+- `WorkspaceRepository` (`src/lib/services/workspace/workspace-repository.ts`) — workspace operations; the HTTP adapter sends them through `rpc` (`src/lib/services/workspace/adapters/rpc.ts`).
 
 ### UI stack
 

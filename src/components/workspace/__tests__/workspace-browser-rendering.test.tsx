@@ -13,7 +13,7 @@ import { WorkspaceBrowserLoading } from "@/components/workspace/workspace-browse
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";

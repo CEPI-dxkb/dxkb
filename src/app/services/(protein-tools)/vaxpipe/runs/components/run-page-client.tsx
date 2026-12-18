@@ -20,8 +20,9 @@ import {
   useVaxpipeRun,
 } from "@/hooks/services/vaxpipe/use-vaxpipe-run";
 import { useNow } from "@/hooks/use-now";
+import { formatElapsedSeconds } from "@/lib/jobs/formatting";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
-import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
+import { runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
   isTerminalRunState,
   type VaxpipeRunSnapshot,
@@ -167,7 +168,7 @@ export function RunPageClient({ id }: { id: string }) {
   const stillPolling = !terminal || stage === "delivering";
   const showFailures = run.error !== null || failedLeafSteps(steps).length > 0;
   const lastUpdated = formatClockTime(dataUpdatedAt);
-  const foldedSummary = `${String(progress.finished)} of ${String(progress.total)} steps · ${formatRunDuration(runElapsedSeconds(run, now))}`;
+  const foldedSummary = `${String(progress.finished)} of ${String(progress.total)} steps · ${formatElapsedSeconds(runElapsedSeconds(run, now))}`;
 
   return (
     <div className="flex flex-col gap-flow">

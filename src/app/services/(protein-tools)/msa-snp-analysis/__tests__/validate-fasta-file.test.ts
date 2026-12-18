@@ -1,4 +1,4 @@
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import {
   checkFastaFile,
   fastaFileCheckBytes,

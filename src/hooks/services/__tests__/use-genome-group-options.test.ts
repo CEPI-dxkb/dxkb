@@ -70,6 +70,8 @@ describe("useGenomeGroupOptions", () => {
     expect(result.current.error).toBeNull();
     expect(workspaceBodies).toEqual([
       {
+        id: 1,
+        jsonrpc: "2.0",
         method: "Workspace.get",
         params: [{ objects: ["/user/home/group1"], metadata_only: false }],
       },

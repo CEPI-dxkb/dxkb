@@ -173,6 +173,18 @@ describe("HttpWorkspaceRepository", () => {
     });
   });
 
+  it.each([
+    ["an HTML page", () => HttpResponse.html("<html>proxy error</html>")],
+    ["an empty body", () => new HttpResponse(null, { status: 200 })],
+  ])("rejects %s answered with HTTP 200 as a malformed response, not a parse error", async (_label, respond) => {
+    server.use(http.post("/api/services/workspace", respond));
+
+    await expect(repository.listDirectory({ path: "/p" })).rejects.toMatchObject({
+      name: "WorkspaceApiError",
+      message: "Malformed JSON-RPC response: expected an object",
+    });
+  });
+
   it("rejects a read answer with neither result nor error", async () => {
     server.use(
       http.post("/api/services/workspace", () =>
@@ -650,6 +662,66 @@ describe("HttpWorkspaceRepository", () => {
         ids: ["g1"],
       }),
     ).rejects.toMatchObject({ message: "Group exists", code: -32603 });
+  });
+
+  describe("readIdGroup", () => {
+    const content = { name: "g", id_list: { genome_id: ["g1", "g2"] } };
+
+    it("reads the group's content with Workspace.get", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.get": [[[["g", "genome_group"], JSON.stringify(content)]]],
+      });
+      server.use(handler);
+
+      await expect(repository.readIdGroup("/user@bvbrc/home/g")).resolves.toEqual(content);
+      expect(calls.map((call) => call.params)).toEqual([
+        [{ objects: ["/user@bvbrc/home/g"], metadata_only: false }],
+      ]);
+    });
+
+    it.each([
+      ["base64-encoded content", [[["meta", btoa(JSON.stringify(content))]]]],
+      ["content stored as an object", [[["meta", content]]]],
+      ["an index-keyed entry", [[{ 0: ["meta", JSON.stringify(content)] }]]],
+      ["a { metadata, data } entry", [[{ metadata: "meta", data: JSON.stringify(content) }]]],
+      ["a { data } entry", [[{ data: JSON.stringify(content) }]]],
+      ["a path-keyed container", [{ "/user@bvbrc/home/g": [["meta", JSON.stringify(content)]] }]],
+      ["a path-keyed { metadata, data } container", [{ "/user@bvbrc/home/g": { metadata: "meta", data: content } }]],
+    ])("accepts the legacy answer shape of %s", async (_label, result) => {
+      server.use(jsonRpcHandler("/api/services/workspace", { "Workspace.get": result }).handler);
+
+      await expect(repository.readIdGroup("/user@bvbrc/home/g")).resolves.toEqual(content);
+    });
+
+    it.each([
+      ["no object", [null]],
+      ["an empty path-keyed container", [{}]],
+    ])("rejects an answer with %s", async (_label, result) => {
+      server.use(jsonRpcHandler("/api/services/workspace", { "Workspace.get": result }).handler);
+
+      await expect(repository.readIdGroup("/user@bvbrc/home/g")).rejects.toThrow(
+        "Workspace.get returned an invalid ID group response",
+      );
+    });
+
+    it("passes the caller's signal to the request", async () => {
+      const controller = new AbortController();
+      server.use(
+        http.post("/api/services/workspace", async ({ request }) => {
+          controller.abort();
+          await new Promise<void>((resolve) => {
+            if (request.signal.aborted) resolve();
+            request.signal.addEventListener("abort", () => { resolve(); });
+          });
+          return HttpResponse.json({ result: [] });
+        }),
+      );
+
+      await expect(
+        repository.readIdGroup("/user@bvbrc/home/g", { signal: controller.signal }),
+      ).rejects.toBeInstanceOf(WorkspaceApiError);
+      expect(console.error).not.toHaveBeenCalled();
+    });
   });
 
   it("reads the start of a file through the preview route", async () => {

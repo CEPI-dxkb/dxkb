@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClientHarness } from "@/test-helpers/react";
 import { toast } from "sonner";
 import { ensureDestinationWriteAccess } from "@/lib/services/workspace/helpers";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";

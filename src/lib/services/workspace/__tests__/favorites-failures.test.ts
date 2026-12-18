@@ -102,6 +102,29 @@ describe("toggleFavorite never overwrites favorites from a failed read", () => {
     expect(proxy.methods).toEqual(["Workspace.get"]);
   });
 
+  it.each([
+    ["an answer with neither result nor error", () => HttpResponse.json({ id: 1, jsonrpc: "2.0" })],
+    ["a null result", () => HttpResponse.json({ id: 1, jsonrpc: "2.0", result: null })],
+    [
+      "a JSON-RPC error inside HTTP 200",
+      () => HttpResponse.json({ id: 1, jsonrpc: "2.0", error: { code: -32603, message: "Internal error" } }),
+    ],
+    [
+      "a maintenance page",
+      () => new HttpResponse("<html>Down for maintenance</html>", { status: 503, headers: { "Content-Type": "text/html" } }),
+    ],
+  ])("backend down must not overwrite the favorites file: %s", async (_label, answer) => {
+    const proxy = workspaceProxy({
+      "Workspace.get": answer,
+      "Workspace.create": () => HttpResponse.json({ id: 1, jsonrpc: "2.0", result: [[]] }),
+    });
+
+    await expect(toggleFavorite(userId, "/alice@bvbrc/home/c")).rejects.toThrow(
+      /^Couldn't update favorites, nothing was changed: /,
+    );
+    expect(proxy.methods).toEqual(["Workspace.get"]);
+  });
+
   it("names the Workspace's reason, not the proxy's label, when the read fails", async () => {
     const proxy = workspaceProxy({
       "Workspace.get": () =>
@@ -169,7 +192,7 @@ describe("toggleFavorite never overwrites favorites from a failed read", () => {
 
     expect(methods).toEqual(["Workspace.get", "Workspace.get", "Workspace.create", "Workspace.create"]);
     expect(created[0]).toEqual({
-      objects: [["/alice@bvbrc/home/.preferences", "folder", {}]],
+      objects: [["/alice@bvbrc/home/.preferences", "Directory"]],
     });
     const file = (created[1] as { objects: [string, string, object, string][] }).objects[0];
     expect(file[0]).toBe(favoritesPath);

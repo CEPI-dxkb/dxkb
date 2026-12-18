@@ -1,4 +1,4 @@
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 
 describe("InMemoryWorkspaceRepository", () => {
@@ -242,6 +242,26 @@ describe("InMemoryWorkspaceRepository", () => {
       color: "blue",
       id_list: { genome_id: ["g1", "g2"], feature_id: ["f1"] },
     });
+  });
+
+  it("reads an ID group's content, legacy base64 included", async () => {
+    const content = { name: "old", id_list: { genome_id: ["g1", "g2"] } };
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/groups": [
+          { name: "old", type: "genome_group", content: btoa(JSON.stringify(content)) },
+        ],
+      },
+    });
+
+    await expect(repo.readIdGroup("/groups/old")).resolves.toEqual(content);
+    await expect(repo.readIdGroup("/groups/missing")).rejects.toThrow(
+      "Workspace ID group not found: /groups/missing",
+    );
+    expect(repo.calls).toEqual([
+      { method: "readIdGroup", path: "/groups/old" },
+      { method: "readIdGroup", path: "/groups/missing" },
+    ]);
   });
 
   it("rejects create overwrite and malformed append without mutating content", async () => {

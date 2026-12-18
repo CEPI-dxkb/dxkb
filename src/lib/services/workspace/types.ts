@@ -58,23 +58,6 @@ export interface ResolvedPathObject {
   jobSysMeta?: JobResultSysMeta;
 }
 
-export type WorkspaceMethod =
-  | "Workspace.ls"
-  | "Workspace.du"
-  | "Workspace.list_permissions"
-  | "Workspace.get_permissions"
-  | "Workspace.create"
-  | "Workspace.delete"
-  | "Workspace.copy"
-  | "Workspace.move"
-  | "Workspace.rename"
-  | "Workspace.get"
-  | "Workspace.save"
-  | "Workspace.get_download_url"
-  | "Workspace.get_archive_url"
-  | "Workspace.update_metadata"
-  | "Workspace.update_auto_meta";
-
 export const forbiddenDownloadTypes = [
   "experiment_group",
   "feature_group",

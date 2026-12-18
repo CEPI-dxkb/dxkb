@@ -1,8 +1,3 @@
-/**
- * In-memory `WorkspaceRepository` for tests and stories; tracks calls so specs
- * can assert on behavior.
- */
-
 import type {
   CopyInput,
   DeleteOptions,
@@ -10,17 +5,20 @@ import type {
   ListPermissionsResult,
   SearchWorkspaceObjectsInput,
   WorkspaceItem,
-  WorkspaceMetadata,
   WorkspaceReadOptions,
-} from "../domain";
-import { WorkspaceApiError } from "../domain";
+} from "@/lib/services/workspace/domain";
+import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import {
   appendIdGroupContent,
   createIdGroupContent,
   parseIdGroupContent,
-} from "../id-group";
-import { lastSegment, withWorkspaceRealm } from "../path-utils";
-import { assertNoProtectedFolders } from "../protected-folders";
+  type IdGroupContent,
+} from "@/lib/services/workspace/id-group";
+import {
+  lastSegment,
+  withWorkspaceRealm,
+} from "@/lib/services/workspace/path-utils";
+import { assertNoProtectedFolders } from "@/lib/services/workspace/protected-folders";
 import type {
   AppendToIdGroupInput,
   ArchiveRequest,
@@ -30,7 +28,13 @@ import type {
   UploadNodeResult,
   WorkspaceRepository,
   WorkspaceTextStart,
-} from "../workspace-repository";
+} from "@/lib/services/workspace/workspace-repository";
+
+interface WorkspaceMetadata {
+  path: string;
+  object: WorkspaceItem | null;
+  raw: unknown[] | null;
+}
 
 type CallRecord =
   | { method: "listDirectory"; input: ListDirectoryInput }
@@ -41,6 +45,7 @@ type CallRecord =
   | { method: "saveObject"; path: string; type: string; overwrite?: boolean }
   | { method: "createIdGroup"; input: CreateIdGroupInput }
   | { method: "appendToIdGroup"; input: AppendToIdGroupInput }
+  | { method: "readIdGroup"; path: string }
   | { method: "delete"; paths: string[]; options?: DeleteOptions }
   | { method: "copy"; input: CopyInput }
   | { method: "updateObjectType"; path: string; newType: string }
@@ -389,6 +394,25 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       );
       children[index] = { ...item, content: JSON.stringify(content) };
       this.directories[parent] = children;
+    });
+  }
+
+  readIdGroup(path: string): Promise<IdGroupContent> {
+    return this.run(() => {
+      this.calls.push({ method: "readIdGroup", path });
+      this.throwIfConfigured("readIdGroup");
+      const normalized = normalize(path);
+      const parent = normalize(
+        normalized.slice(0, normalized.lastIndexOf("/")) || "/",
+      );
+      const name = lastSegment(normalized);
+      const item = (this.directories[parent] ?? []).find(
+        (child) => child.name === name,
+      );
+      if (!item) {
+        throw new Error(`Workspace ID group not found: ${normalized}`);
+      }
+      return parseIdGroupContent(item.content);
     });
   }
 

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 
 import {
   GraphTruncationNotice,
@@ -17,6 +18,19 @@ describe("graphTruncationTitle", () => {
   });
 
   it("names the total beside the limit once it is known", () => {
+    expect(graphTruncationTitle(10_000, 46_888)).toBe(
+      "Showing the first 10,000 of 46,888 interactions",
+    );
+  });
+});
+
+describe("graphTruncationTitle in another locale", () => {
+  it("still writes the counts with a comma", () => {
+    stubNumberLocale("de-DE");
+
+    expect(graphTruncationTitle(10_000)).toBe(
+      "Showing the first 10,000 interactions",
+    );
     expect(graphTruncationTitle(10_000, 46_888)).toBe(
       "Showing the first 10,000 of 46,888 interactions",
     );

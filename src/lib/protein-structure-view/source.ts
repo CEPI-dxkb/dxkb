@@ -3,6 +3,7 @@ import {
   isPdbId,
   normalizeProteinStructureAccessions,
 } from "./mode";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export type StructureFormat = "pdb" | "mmcif" | "bcif";
 export type StructureSourceKind =
@@ -44,7 +45,7 @@ export function buildWorkspaceStructureSource(path: string): StructureSource {
   return {
     url: `/api/workspace/view/${encodePath(normalizedPath)}`,
     format: formatFromPath(normalizedPath),
-    label: normalizedPath.split("/").filter(Boolean).pop() ?? normalizedPath,
+    label: lastSegment(normalizedPath) || normalizedPath,
     kind: "workspace",
   };
 }
@@ -72,7 +73,7 @@ export function resolveProteinStructureSources(
     candidates.push({
       url: `/api/structure/${encodePath(sourcePath)}`,
       format: formatFromPath(sourcePath),
-      label: accession || normalizedPath.split("/").pop() || normalizedPath,
+      label: accession || lastSegment(normalizedPath) || normalizedPath,
       kind: "bv-brc",
     });
   }

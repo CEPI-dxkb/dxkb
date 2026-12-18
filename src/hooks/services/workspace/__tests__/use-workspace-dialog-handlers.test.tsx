@@ -1,9 +1,10 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { toast } from "sonner";
 import { ensureDestinationWriteAccess } from "@/lib/services/workspace/helpers";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
@@ -73,9 +74,7 @@ function defaultOptions(
 }
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -114,6 +113,9 @@ describe("useWorkspaceDialogHandlers", () => {
         paths: ["/testuser/home/to-delete.txt"],
         options: { force: true, deleteDirectories: true },
       });
+    });
+    await waitFor(() => {
+      expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "delete" });
     });
   });
 
@@ -162,6 +164,9 @@ describe("useWorkspaceDialogHandlers", () => {
           move: false,
         },
       });
+    });
+    await waitFor(() => {
+      expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "copy" });
     });
   });
 
@@ -251,6 +256,7 @@ describe("useWorkspaceDialogHandlers", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Created Folder: "New Folder"');
     });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "createFolder" });
   });
 
   it("handleCreateFolder skips empty/whitespace names", async () => {
@@ -329,19 +335,21 @@ describe("useWorkspaceDialogHandlers", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Created Workspace: "my-ws"');
     });
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "createWorkspace" });
   });
 
-  it("handleEditTypeConfirm calls repository.updateObjectType", async () => {
+  it("handleEditTypeConfirm calls repository.updateObjectType, then names the type and closes", async () => {
     const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt", type: "contigs" });
     mockActiveDialog.value = { type: "editType", item };
     const repo = new InMemoryWorkspaceRepository();
+    const options = defaultOptions();
 
     const { result } = renderHook(
-      () => useWorkspaceDialogHandlers(defaultOptions()),
+      () => useWorkspaceDialogHandlers(options),
       { wrapper: makeWrapper(repo) },
     );
-    await act(async () => {
-      await result.current.handleEditTypeConfirm("csv");
+    act(() => {
+      result.current.handleEditTypeConfirm("csv");
     });
 
     await waitFor(() => {
@@ -352,6 +360,36 @@ describe("useWorkspaceDialogHandlers", () => {
         newType: "csv",
       });
     });
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Object type updated", {
+        description: "data.txt is now CSV table.",
+      });
+    });
+    expect(options.clearSelection).toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE", only: "editType" });
+  });
+
+  it("handleEditTypeConfirm says why the type did not change", async () => {
+    const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt", type: "contigs" });
+    mockActiveDialog.value = { type: "editType", item };
+    const repo = new InMemoryWorkspaceRepository({
+      errors: { updateObjectType: new Error("Object is locked by another job") },
+    });
+
+    const { result } = renderHook(
+      () => useWorkspaceDialogHandlers(defaultOptions()),
+      { wrapper: makeWrapper(repo) },
+    );
+    act(() => {
+      result.current.handleEditTypeConfirm("csv");
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Failed to update object type", {
+        description: "Object is locked by another job",
+      });
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("copy onError with overwrite error code -32603 shows 'Can not overwrite'", async () => {
@@ -487,6 +525,192 @@ describe("useWorkspaceDialogHandlers", () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith("Permission denied");
     });
+  });
+
+  describe("a workspace failure the proxy labels as a bare HTTP 500", () => {
+    const proxyFailure = (method: string) =>
+      new WorkspaceApiError("BV-BRC API error: 500 Internal Server Error", method, {
+        message: "_ERROR_Object not found_ERROR_",
+      });
+
+    it("shows the workspace's own reason when a delete fails", async () => {
+      const item = makeItem({ name: "gone.txt", path: "/testuser/home/gone.txt" });
+      mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { delete: proxyFailure("Workspace.delete") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleConfirmDelete();
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Object not found");
+      });
+    });
+
+    it("shows the workspace's own reason as the title when a move fails", async () => {
+      const item = makeItem({ name: "moved.txt", path: "/testuser/home/moved.txt" });
+      mockActiveDialog.value = { type: "copy", items: [item], mode: "move" };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { copy: proxyFailure("Workspace.copy") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleCopyConfirm("/testuser/home/dest");
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "Object not found",
+          expect.objectContaining({
+            description: JSON.stringify(
+              { message: "_ERROR_Object not found_ERROR_" },
+              null,
+              2,
+            ),
+          }),
+        );
+      });
+    });
+
+    it("shows the workspace's own reason when an object type update fails", async () => {
+      const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt" });
+      mockActiveDialog.value = { type: "editType", item };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { updateObjectType: proxyFailure("Workspace.update_metadata") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      act(() => {
+        result.current.handleEditTypeConfirm("csv");
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Failed to update object type", {
+          description: "Object not found",
+        });
+      });
+    });
+
+    it("condenses a very long delete failure instead of toasting all of it", async () => {
+      const item = makeItem({ name: "big.txt", path: "/testuser/home/big.txt" });
+      mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { delete: new Error("x".repeat(500)) },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleConfirmDelete();
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(`${"x".repeat(300)}…`);
+      });
+    });
+  });
+
+  describe("dialogBusy", () => {
+    const idle = {
+      delete: false,
+      copy: false,
+      editType: false,
+      createFolder: false,
+      createWorkspace: false,
+    };
+    const item = makeItem({ name: "busy.txt", path: "/testuser/home/busy.txt" });
+    type Handlers = ReturnType<typeof useWorkspaceDialogHandlers>;
+
+    it.each([
+      {
+        busy: "delete" as const,
+        method: "delete" as const,
+        dialog: { type: "delete", items: [item] },
+        start: (handlers: Handlers) => {
+          void handlers.handleConfirmDelete();
+        },
+      },
+      {
+        busy: "copy" as const,
+        method: "copy" as const,
+        dialog: { type: "copy", items: [item], mode: "copy" },
+        start: (handlers: Handlers) => {
+          void handlers.handleCopyConfirm("/testuser/home/dest");
+        },
+      },
+      {
+        busy: "editType" as const,
+        method: "updateObjectType" as const,
+        dialog: { type: "editType", item },
+        start: (handlers: Handlers) => {
+          handlers.handleEditTypeConfirm("csv");
+        },
+      },
+      {
+        busy: "createFolder" as const,
+        method: "createFolder" as const,
+        dialog: { type: "createFolder" },
+        start: (handlers: Handlers) => {
+          void handlers.handleCreateFolder("New Folder");
+        },
+      },
+      {
+        busy: "createWorkspace" as const,
+        method: "createFolder" as const,
+        dialog: { type: "createWorkspace" },
+        start: (handlers: Handlers) => {
+          void handlers.handleCreateWorkspace("New Workspace");
+        },
+      },
+    ])(
+      "marks only the $busy dialog busy while its own mutation is pending",
+      async ({ busy, method, dialog, start }) => {
+        mockActiveDialog.value = dialog;
+        const repo = new InMemoryWorkspaceRepository();
+        let finish: () => void = () => undefined;
+        vi.spyOn(repo, method).mockReturnValue(
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+        );
+
+        const { result } = renderHook(
+          () => useWorkspaceDialogHandlers(defaultOptions()),
+          { wrapper: makeWrapper(repo) },
+        );
+        expect(result.current.dialogBusy).toEqual(idle);
+
+        act(() => {
+          start(result.current);
+        });
+        await waitFor(() => {
+          expect(result.current.dialogBusy).toEqual({ ...idle, [busy]: true });
+        });
+
+        await act(async () => {
+          finish();
+          await Promise.resolve();
+        });
+        await waitFor(() => {
+          expect(result.current.dialogBusy).toEqual(idle);
+        });
+      },
+    );
   });
 
   it("handleConfirmDelete returns early when dialog type is not delete", async () => {

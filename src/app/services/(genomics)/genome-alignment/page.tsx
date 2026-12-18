@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { CircleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
+import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { genomeAlignmentMauveInfo } from "@/lib/services/info/genome-alignment";
 import {
   defaultGenomeAlignmentFormValues,
@@ -182,18 +181,13 @@ export default function GenomeAlignmentServicePage() {
                   : "Remove any that no longer exist before you submit."}
               </p>
               {unverified.error ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isVerifying}
-                  onClick={() => {
+                <QueryRetryButton
+                  variant="outline-foreground"
+                  retrying={isVerifying}
+                  onRetry={() => {
                     restoreGenomes(genomesRef.current.map((genome) => genome.genome_id));
                   }}
-                >
-                  {isVerifying ? <Spinner /> : null}
-                  Retry
-                </Button>
+                />
               ) : null}
             </AlertDescription>
           </Alert>
@@ -204,26 +198,12 @@ export default function GenomeAlignmentServicePage() {
           setShowAdvanced={setShowAdvanced}
           onOutputNameValidationChange={setIsOutputNameValid}
         />
-        <ServiceSubmitError form={form} />
-        <div className="service-form-controls">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={reset}
-            disabled={runtime.isSubmitting}
-          >
-            Reset
-          </Button>
-          <Button
-            type="submit"
-            disabled={
-              runtime.isSubmitting || genomes.length < 2 || !isOutputNameValid
-            }
-          >
-            {runtime.isSubmitting ? <Spinner className="mr-2 size-4" /> : null}
-            Submit
-          </Button>
-        </div>
+        <ServiceFormFooter
+          form={form}
+          onReset={reset}
+          isSubmitting={runtime.isSubmitting}
+          submitDisabled={genomes.length < 2 || !isOutputNameValid}
+        />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />
     </section>

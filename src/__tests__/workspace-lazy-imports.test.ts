@@ -6,7 +6,6 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 const srcDir = resolve(__dirname, "..");
 
 const folderPicker = /^@\/components\/workspace\/folder-picker\/folder-picker-dialog$/;
-const groupDialog = /^@\/components\/workspace\/selection-to-group-dialog$/;
 const csvViewer =
   /^@\/components\/workspace\/file-viewer\/viewers\/csv-viewer$|^csv-parse(?:\/|$)/;
 const zoomPan =
@@ -30,7 +29,6 @@ const chatSurfaces =
 const lazyImporters: [file: string, heavy: RegExp][] = [
   ["components/workspace/workspace-object-selector.tsx", folderPicker],
   ["components/copilot/copilot-composer.tsx", folderPicker],
-  ["components/views/collection-selection-actions.tsx", groupDialog],
   ["components/workspace/file-viewer/file-viewer-content.tsx", csvViewer],
   ["components/workspace/workspace-panel.tsx", filePreview],
   ["components/workspace/workspace-shell.tsx", filePreview],
@@ -50,7 +48,7 @@ const lazyImporters: [file: string, heavy: RegExp][] = [
 ];
 
 describe("workspace lazy imports", () => {
-  it("keep the folder picker, group dialog, CSV viewer, file preview, zoom, CodeMirror, chat markdown and chat surfaces out of the static graph", () => {
+  it("keep the folder picker, CSV viewer, file preview, zoom, CodeMirror, chat markdown and chat surfaces out of the static graph", () => {
     const offenders = lazyImporters.flatMap(([file, heavy]) => {
       const path = resolve(srcDir, file);
       return valueImportsMatching(
@@ -73,13 +71,6 @@ describe("workspace lazy imports", () => {
         'import { WorkspaceFolderPickerDialog } from "@/components/workspace/folder-picker/folder-picker-dialog";',
         resolve(srcDir, "components/workspace"),
         folderPicker,
-      ),
-    ).toHaveLength(1);
-    expect(
-      imports(
-        'import { SelectionToGroupDialog } from "./selection-to-group-dialog";',
-        resolve(srcDir, "components/workspace"),
-        groupDialog,
       ),
     ).toHaveLength(1);
     expect(

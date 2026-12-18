@@ -1,3 +1,5 @@
+import { rqlAll } from "@/lib/views/rql";
+
 /**
  * A Genome list's query, split by where each clause can run; both parts are
  * already percent-encoded.
@@ -16,19 +18,11 @@ export type GenomeScope = number | GenomeQueryScope;
 /** Leaves out genomes BV-BRC has superseded, so counts match legacy's. */
 export const nonDeprecatedGenomeClause = "ne(genome_status,Deprecated)";
 
-function queryClauses(scope: GenomeQueryScope): string[] {
-  return [scope.fieldRql, scope.keywordRql].filter(
-    (clause): clause is string => Boolean(clause),
-  );
-}
-
 export function genomeScopeRql(scope: GenomeScope): string {
   if (typeof scope === "number") {
     return `and(eq(taxon_lineage_ids,${String(scope)}),${nonDeprecatedGenomeClause})`;
   }
-  const clauses = queryClauses(scope);
-  if (clauses.length === 0) return "eq(genome_id,*)";
-  return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+  return rqlAll(scope.fieldRql, scope.keywordRql) ?? "eq(genome_id,*)";
 }
 
 /**

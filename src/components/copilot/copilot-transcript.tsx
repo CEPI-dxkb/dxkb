@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Bot, Loader2, Square, Unplug } from "lucide-react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
@@ -107,16 +108,12 @@ export function CopilotTranscript({
   if (loadError && !detail) {
     return (
       <div className="p-4">
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden />
-          <AlertTitle>Could not load this chat</AlertTitle>
-          <AlertDescription>
-            <p>{loadError.message}</p>
-            <Button variant="outline" size="sm" onClick={onRetryLoad}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          title="Could not load this chat"
+          error={loadError}
+          fallback="This chat could not be loaded."
+          onRetry={onRetryLoad}
+        />
       </div>
     );
   }
@@ -128,6 +125,7 @@ export function CopilotTranscript({
   // A turn started in another tab, or one whose stream dropped: poll the session until it ends.
   const busyElsewhere = !active && Boolean(detail?.activeJobId);
   const sessionError = error?.sessionId === sessionId ? error : null;
+  const failedQuery = sessionError?.query ? sessionError.query : null;
   // The gateway checks a reply against the cards it stored, so only the newest card takes answers,
   // and only while nothing runs.
   const last = messages.at(-1);
@@ -278,24 +276,17 @@ export function CopilotTranscript({
                       </AlertDescription>
                     </Alert>
                   ) : (
-                    <Alert variant="destructive">
-                      <AlertCircle aria-hidden />
-                      <AlertTitle>{copilotName} could not answer</AlertTitle>
-                      <AlertDescription>
-                        <p>{sessionError.message}</p>
-                        {sessionError.query && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              if (sessionError.query) onRetry(sessionError.query);
-                            }}
-                          >
-                            Retry
-                          </Button>
-                        )}
-                      </AlertDescription>
-                    </Alert>
+                    <RetryAlert
+                      title={`${copilotName} could not answer`}
+                      message={sessionError.message}
+                      onRetry={
+                        failedQuery === null
+                          ? undefined
+                          : () => {
+                              onRetry(failedQuery);
+                            }
+                      }
+                    />
                   )}
                 </div>
               </MessageScrollerItem>

@@ -1,10 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState, type ReactNode } from "react";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
-import { createUiPreferencesWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createUiPreferencesWrapper,
+} from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
 import type { WorkspaceDataTableHandle } from "../workspace-file-table";
 
@@ -98,9 +101,7 @@ const importWait = { timeout: 5_000 };
 
 function makeWrapper() {
   const repository = new InMemoryWorkspaceRepository();
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   const UiPreferencesWrapper = createUiPreferencesWrapper({});
   return function Wrapper({ children }: { children: ReactNode }) {
     return (

@@ -26,6 +26,7 @@ import { writeStorageItem } from "@/lib/browser-storage";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { normalizePath } from "@/lib/services/workspace/mini-browser-items";
 import {
+  lastSegment,
   sanitizePathSegment,
   workspaceUsername,
 } from "@/lib/services/workspace/path-utils";
@@ -34,7 +35,6 @@ import {
   initialPickerSelection,
   isPickerItemInteractive,
   isPickerItemNavigable,
-  lastSegment,
   locationForView,
   pickerCommitState,
   pickerHomePath,

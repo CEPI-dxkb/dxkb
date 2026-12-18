@@ -378,7 +378,7 @@ describe("MsaViewer", () => {
 
       expect(
         await screen.findByText(
-          "x.afa is larger than 10 MB and was not loaded in full",
+          "x.afa is larger than 10.0 MB and was not loaded in full",
         ),
       ).toBeVisible();
       expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute(

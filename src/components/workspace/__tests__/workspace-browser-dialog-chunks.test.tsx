@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -94,7 +94,7 @@ let fresh: {
   browser: typeof import("../workspace-browser");
   panelContext: typeof import("@/contexts/workspace-panel-context");
   repositoryContext: typeof import("@/contexts/workspace-repository-context");
-  repository: typeof import("@/lib/services/workspace/adapters/in-memory-workspace-repository");
+  repository: typeof import("@/test-helpers/in-memory-workspace-repository");
   react: typeof import("@/test-helpers/react");
 };
 
@@ -134,7 +134,7 @@ beforeEach(async () => {
     panelContext: await import("@/contexts/workspace-panel-context"),
     repositoryContext: await import("@/contexts/workspace-repository-context"),
     repository: await import(
-      "@/lib/services/workspace/adapters/in-memory-workspace-repository"
+      "@/test-helpers/in-memory-workspace-repository"
     ),
     react: await import("@/test-helpers/react"),
   };
@@ -158,9 +158,7 @@ function renderHome() {
       ],
     },
   });
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = fresh.react.createQueryClientHarness();
   const UiPreferencesWrapper = fresh.react.createUiPreferencesWrapper({});
   const { WorkspacePanelProvider } = fresh.panelContext;
   const { WorkspaceRepositoryProvider } = fresh.repositoryContext;

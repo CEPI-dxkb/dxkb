@@ -1,6 +1,7 @@
 "use client";
 
 import { getProxyUrl } from "../file-viewer-registry";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 interface IframeViewerProps {
   filePath: string;
@@ -15,7 +16,7 @@ function getSandbox(fileName: string, allowScripts: boolean): string | undefined
 }
 
 export function IframeViewer({ filePath, allowScripts = false }: IframeViewerProps) {
-  const fileName = filePath.split("/").filter(Boolean).pop() ?? filePath;
+  const fileName = lastSegment(filePath) || filePath;
 
   return (
     <iframe

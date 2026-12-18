@@ -1,16 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
 import { DetailPanel, type DetailField } from "@/components/detail-panel";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
-import { formatEvalue } from "@/lib/blast/parse-blast-output";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatCountOf, formatEvalue, formatInteger } from "@/lib/number-format";
 import type { BlastTableRow } from "./blast-hits-table";
 import { useBlastFeatureDetail } from "./use-blast-feature-detail";
 
@@ -45,19 +42,13 @@ function FeatureRecord({ subjectId }: { subjectId: string }) {
   if (retry.error) {
     return (
       <div className="scrollbar-themed min-h-0 overflow-y-auto border-t p-3">
-        <Alert variant="destructive">
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>Could not load the feature</AlertTitle>
-          <AlertDescription>
-            <p>
-              {formatUserFacingErrorMessage(
-                retry.error,
-                "The Data API did not return the feature.",
-              )}
-            </p>
-            <QueryRetryButton retrying={retry.retrying} onRetry={retry.retry} />
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          title="Could not load the feature"
+          error={retry.error}
+          fallback="The Data API did not return the feature."
+          retrying={retry.retrying}
+          onRetry={retry.retry}
+        />
       </div>
     );
   }
@@ -144,10 +135,6 @@ function SingleHitDetail({
   );
 }
 
-function countOf(count: number, singular: string, plural: string): string {
-  return `${String(count)} ${count === 1 ? singular : plural}`;
-}
-
 /**
  * One selected hit shows its BLAST fields above the subject feature's record; several show only counts. The BLAST hit
  * section never waits for, or hides behind, the feature read.
@@ -171,7 +158,7 @@ export function BlastHitDetailPanel({
   return (
     <PanelColumn>
       <DetailPanel.Header
-        title={`${String(selectedHits.length)} hits selected (${countOf(featureCount, "feature", "features")})`}
+        title={`${formatInteger(selectedHits.length)} hits selected (${formatCountOf(featureCount, "feature", "features")})`}
       />
       <p className="p-3 text-muted-foreground">
         Select a single hit to view its details.

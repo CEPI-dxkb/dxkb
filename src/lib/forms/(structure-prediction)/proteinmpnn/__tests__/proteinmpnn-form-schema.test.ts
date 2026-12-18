@@ -41,7 +41,11 @@ describe("proteinMpnnFormSchema", () => {
       expect.objectContaining({ path: ["pdb_id"], message: "PDB ID is required" }),
     );
     expect(issues({ ...valid, pdb_id: "ZZZZ9" })).toContainEqual(
-      expect.objectContaining({ path: ["pdb_id"], message: "Invalid PDB ID" }),
+      expect.objectContaining({
+        path: ["pdb_id"],
+        message:
+          "PDB ID must be 4 characters: a digit followed by 3 letters or digits, for example 1UBQ",
+      }),
     );
   });
 

@@ -20,6 +20,7 @@ import {
   type CopilotDraftContent,
 } from "@/lib/copilot/drafts";
 import type { CopilotExecutionMode } from "@/lib/copilot/types";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const emptyContent: CopilotDraftContent = { text: "", attachments: [] };
 
@@ -43,7 +44,7 @@ async function attachToCopilotDraft(key: string, files: File[]): Promise<void> {
   const read = await Promise.all(
     accepted.map((file) =>
       readCopilotAttachment(file).catch((error: unknown) => ({
-        error: `${file.name}: ${error instanceof Error ? error.message : "could not be read."}`,
+        error: `${file.name}: ${formatUserFacingErrorMessage(error, "could not be read.")}`,
       })),
     ),
   );

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import React from "react";
 
@@ -8,15 +8,14 @@ import FrustraMpnnPage from "@/app/services/(structure-prediction)/frustrampnn/p
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { server } from "@/test-helpers/msw-server";
-import { testAuthUser } from "@/test-helpers/react";
+import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
 const outputFolder = "/testuser@bvbrc/home/Jobs";
 
 function Providers({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>
       {/* The default job folder pre-fills Output Folder, as it does for a signed-in user. */}
@@ -158,6 +157,11 @@ describe("FrustraMPNN page", () => {
       screen.getByRole("radio", { name: "Precomputed Structures" }),
     );
     expect(pdbIdBox()).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Upload a PDB File" }));
+    expect(screen.getByLabelText("PDB File")).toBeInTheDocument();
+    await settleBackgroundWork();
+    expect(screen.queryByText("PDB file is required")).toBeNull();
   });
 
   it("submits FrustraMPNN with the PDB ID only, uppercased, and the chosen weights", async () => {

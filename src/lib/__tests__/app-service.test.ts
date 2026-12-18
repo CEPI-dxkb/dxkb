@@ -443,6 +443,28 @@ describe("AppService", () => {
     );
   });
 
+  describe("queryAppSummaryFiltered", () => {
+    it.each([
+      ["a one-element array", [{ GenomeAssembly2: 5, BLAST: 7 }]],
+      ["a plain record", { GenomeAssembly2: 5, BLAST: 7 }],
+    ])("answers the counts as a record when the service answers %s", async (_label, raw) => {
+      const calls = answerJobService({
+        "AppService.query_app_summary_filtered": raw,
+      });
+
+      const result = await service.queryAppSummaryFiltered({ include_archived: true });
+
+      expect(result).toEqual({ GenomeAssembly2: 5, BLAST: 7 });
+      expect(calls.map((call) => call.params)).toEqual([[{ include_archived: 1 }]]);
+    });
+
+    it("answers an empty record when the service answers an empty array", async () => {
+      answerJobService({ "AppService.query_app_summary_filtered": [] });
+
+      expect(await service.queryAppSummaryFiltered({})).toEqual({});
+    });
+  });
+
   describe("submitService", () => {
     it("calls start_app2 with app_name, params, and APP_BASE_URL as the base_url", async () => {
       vi.stubEnv("APP_BASE_URL", "https://dev.dxkb.org/");

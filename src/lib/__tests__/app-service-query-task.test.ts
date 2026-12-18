@@ -174,7 +174,7 @@ describe("AppService.queryTask", () => {
 
     it.each([
       ["the clock form", "1:02:03", 3723, "1h 2m"],
-      ["the clock form past a day", "26:00:05", 93605, "26h"],
+      ["the clock form past a day", "26:00:05", 93605, "1d 2h"],
       ["a number of seconds", 453, 453, "7m 33s"],
     ])(
       "converts %s to seconds, as the Jobs list does",

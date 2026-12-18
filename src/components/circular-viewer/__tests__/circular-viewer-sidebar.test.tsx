@@ -376,7 +376,7 @@ describe("UserTrackForm", () => {
     const text = vi.spyOn(file, "text");
     Object.defineProperty(file, "size", { value: maxUserFileBytes + 1 });
     const onAdd = await addFile(file, null);
-    expect(toast.error).toHaveBeenCalledWith("User file format error: the file is larger than 20 MB.");
+    expect(toast.error).toHaveBeenCalledWith("User file format error: the file is larger than 20.0 MB.");
     expect(text).not.toHaveBeenCalled();
     expect(onAdd).not.toHaveBeenCalled();
   });

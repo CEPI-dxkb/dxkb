@@ -12,6 +12,7 @@ import {
   type Variant,
   type VaxpipeFormData,
 } from "./vaxpipe-form-schema";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /** Only chain A works end to end on the backend, so the form does not expose it. */
 export const vaxpipeChain = "A";
@@ -90,10 +91,6 @@ export function numberForInput(value: number): number | undefined {
   return Number.isNaN(value) ? undefined : value;
 }
 
-export function formatCount(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
-}
-
 function twoDigits(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -111,7 +108,7 @@ export function sampleTimestamp(now: Date): string {
  * The file name is cut to leave room for the stamp within the schema's length cap.
  */
 export function deriveSampleName(path: string, now: Date = new Date()): string {
-  const fileName = path.split("/").pop() ?? "";
+  const fileName = lastSegment(path);
   const stamp = sampleTimestamp(now);
   const base = fileName
     .replace(/\.(pdb|ent)$/i, "")

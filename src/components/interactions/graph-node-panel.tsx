@@ -11,16 +11,17 @@ import {
   nodeLabel,
   nodeProduct,
   partnersOf,
-  plural,
   shortId,
   type Partner,
 } from "@/lib/interactions/node-insight";
 import type { GEdge, GNode } from "@/lib/interactions/types";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 
 import {
   EvidenceSwatch,
   FocusAction,
   MaybeLink,
+  clip,
   featureLinkHref,
   genomeLinkHref,
 } from "./graph-detail-parts";
@@ -34,10 +35,6 @@ const centreY = height / 2;
 const ringX = 60;
 const ringY = 78;
 const listLimit = 40;
-
-function clip(text: string, max = 11): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
 
 interface GraphNodePanelProps {
   node: GNode;
@@ -145,7 +142,7 @@ export function GraphNodePanel({
           viewBox={`0 0 ${String(width)} ${String(height)}`}
           className="mx-auto w-full max-w-sm text-2xs [&_text]:fill-foreground"
           role="group"
-          aria-label={`${nodeLabel(node)} and ${plural(partners.length, "partner", "partners")}`}
+          aria-label={`${nodeLabel(node)} and ${formatCountOf(partners.length, "partner", "partners")}`}
         >
           {onRing.map((partner, index) => {
             const point = ringPoint(index, onRing.length);
@@ -221,7 +218,7 @@ export function GraphNodePanel({
                   textAnchor={anchor}
                   fontWeight={active ? 700 : 400}
                 >
-                  {clip(nodeLabel(partner.node))}
+                  {clip(nodeLabel(partner.node), 11)}
                 </text>
               </g>
             );
@@ -293,7 +290,7 @@ export function GraphNodePanel({
             }}
             className="self-start rounded-sm text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            Show all {filtered.length.toLocaleString()}
+            Show all {formatInteger(filtered.length)}
           </button>
         )}
         {filtered.length === 0 && (

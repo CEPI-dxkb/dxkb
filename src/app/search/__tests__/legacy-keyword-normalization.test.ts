@@ -1,4 +1,4 @@
-import { keywordClauses } from "@/lib/data-api";
+import { keywordClauses } from "@/lib/data-api/rql";
 import { normalizeLegacyKeyword } from "../legacy-keyword-normalization";
 import { searchToQuery } from "./fixtures/legacy-search-to-query";
 

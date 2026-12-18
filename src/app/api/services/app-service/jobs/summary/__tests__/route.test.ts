@@ -80,11 +80,10 @@ describe("POST /api/services/app-service/jobs/summary", () => {
     );
   });
 
-  it("overlays the fresh counts on the task summary and passes the app summary through", async () => {
-    const appSummary = [{ GenomeAssembly2: 5, BLAST: 7 }];
+  it("overlays the fresh counts on the task summary and answers both summaries as records", async () => {
     answerAppService({
       taskSummary: [{ completed: 10, deleted: 2 }],
-      appSummary,
+      appSummary: [{ GenomeAssembly2: 5, BLAST: 7 }],
       counts: { queued: 2, completed: 10 },
     });
 
@@ -99,7 +98,7 @@ describe("POST /api/services/app-service/jobs/summary", () => {
         failed: 0,
         deleted: 2,
       },
-      appSummary,
+      appSummary: { GenomeAssembly2: 5, BLAST: 7 },
     });
   });
 

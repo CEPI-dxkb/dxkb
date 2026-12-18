@@ -4,7 +4,7 @@ import { genomeRecord } from "./records";
  * Bodies the loopback mock answers when the download gateway asks the Data API for a file; `page.route()` never sees that server-side request.
  * Content types are the upstream's own (Text as `text/plain`, FASTA as `application/octet-stream`); the gateway relabels both.
  */
-export const e2eDownloadAcceptTypes = [
+const e2eDownloadAcceptTypes = [
   "text/tsv",
   "text/csv",
   "application/vnd.openxmlformats",
@@ -32,7 +32,7 @@ export const genomeDownloadTsv = [
   "",
 ].join("\n");
 
-export const genomeDownloadCsv = [
+const genomeDownloadCsv = [
   "Genome ID,Genome Name,Genome Status",
   `${genomeRecord.genome_id},"${genomeRecord.genome_name}",${genomeRecord.genome_status}`,
   "",
@@ -48,7 +48,7 @@ export const e2eProteinResidues = "MNEADALDIV";
 export const e2eDnaResidues = "ATGAACGAAGCA";
 
 /** `serializeRql` percent-encodes each value (a BRC ID's `|` arrives as `%7C`), and a POST body is not re-encoded. */
-export function inClauseValues(body: string): string[] {
+function inClauseValues(body: string): string[] {
   const match = /in\([^,()]+,\(([^)]*)\)\)/.exec(body);
   if (!match) return [];
   return match[1].split(",").map((value) => decodeURIComponent(value));

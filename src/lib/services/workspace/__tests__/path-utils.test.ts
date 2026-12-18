@@ -6,14 +6,18 @@ import {
   computeWorkspacePaths,
   encodeWorkspaceSegment,
   hasWorkspaceWritePermission,
+  lastSegment,
   parsePathSegments,
+  pathSegments,
   publicWorkspacesLabel,
   sanitizePathSegment,
   workspaceItemDestination,
   workspaceParentDestination,
   workspaceRootDestination,
+  withWorkspaceRealm,
   workspaceUsername,
 } from "@/lib/services/workspace/path-utils";
+import { defaultRealm } from "@/lib/services/workspace/realm";
 
 describe("computeWorkspacePaths", () => {
   it("home mode prepends /{root}/home to the relative path", () => {
@@ -549,6 +553,61 @@ describe("workspaceUsername", () => {
         realm: "patricbrc.org",
       }),
     ).toBe("testuser@patricbrc.org");
+  });
+});
+
+describe("withWorkspaceRealm", () => {
+  it("gives a bare name the default realm", () => {
+    expect(withWorkspaceRealm("alice")).toBe(`alice@${defaultRealm}`);
+  });
+
+  it("leaves a name that already names a realm alone", () => {
+    expect(withWorkspaceRealm("alice@bvbrc")).toBe("alice@bvbrc");
+    expect(withWorkspaceRealm("clark.cucinell@patricbrc.org")).toBe(
+      "clark.cucinell@patricbrc.org",
+    );
+  });
+});
+
+describe("pathSegments", () => {
+  it("ignores leading, trailing and repeated slashes", () => {
+    expect(pathSegments("//alice@bvbrc//home/a/")).toEqual([
+      "alice@bvbrc",
+      "home",
+      "a",
+    ]);
+    expect(pathSegments("")).toEqual([]);
+    expect(pathSegments("/")).toEqual([]);
+  });
+});
+
+// The one answer for "the file name of a workspace path": every site that names a file by its
+// path calls `lastSegment`, and a site that shows the raw path for a path with no segments
+// writes `lastSegment(path) || path`.
+describe("lastSegment", () => {
+  it("names a path by its last segment", () => {
+    expect(lastSegment("/alice@bvbrc/home/reads_1.fq")).toBe("reads_1.fq");
+    expect(lastSegment("reads_1.fq")).toBe("reads_1.fq");
+  });
+
+  it("ignores trailing and repeated slashes, so a folder path names the folder", () => {
+    expect(lastSegment("/alice@bvbrc/home/Experiments/")).toBe("Experiments");
+    expect(lastSegment("/alice@bvbrc//home///Experiments//")).toBe("Experiments");
+  });
+
+  it("is empty for a path with no segments, never the path itself", () => {
+    expect(lastSegment("")).toBe("");
+    expect(lastSegment("/")).toBe("");
+    expect(lastSegment("//")).toBe("");
+  });
+
+  it("does not decode a name", () => {
+    expect(lastSegment("/alice@bvbrc/home/my%20reads.fq")).toBe("my%20reads.fq");
+  });
+
+  it("keeps a dot name and a space as they are", () => {
+    expect(lastSegment("/alice@bvbrc/home/.job_results")).toBe(".job_results");
+    expect(lastSegment("/alice@bvbrc/home/my reads.fq")).toBe("my reads.fq");
   });
 });
 

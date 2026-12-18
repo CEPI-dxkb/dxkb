@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readSession } from "@/lib/auth/server/session";
 import {
   DataApiValidationError,
   isDataResource,
@@ -9,6 +8,7 @@ import {
   dataApiNotConfiguredMessage,
 } from "@/lib/data-api/route-errors";
 import {
+  anonymousCacheHeaders,
   declaresOversizedBody,
   oversizedBodyResponse,
   rateLimitedResponse,
@@ -132,25 +132,16 @@ async function execute(
         log: "Data API gateway is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
-    const publicCache =
-      allowPublicCache &&
-      process.env.E2E_MOCK_ENABLED !== "1" &&
-      !(await readSession());
+    const headers = await anonymousCacheHeaders(
+      anonymousGetCacheControl,
+      allowPublicCache,
+    );
     const result = await repository.execute(
       resourceName,
       validated,
       request.signal,
     );
-    // `Vary: Cookie` stays on both branches: a private response becomes
-    // shareable once the caller signs out.
-    return NextResponse.json(result, {
-      headers: {
-        "Cache-Control": publicCache
-          ? anonymousGetCacheControl
-          : "private, no-store",
-        Vary: "Cookie",
-      },
-    });
+    return NextResponse.json(result, { headers });
   } catch (error) {
     return dataApiErrorResponse(error);
   }

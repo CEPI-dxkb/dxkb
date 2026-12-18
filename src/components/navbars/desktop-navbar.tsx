@@ -34,6 +34,11 @@ import { SuBanner } from "@/components/auth/su-banner";
 import { SessionUnverifiedBanner } from "@/components/auth/session-unverified-banner";
 import { NavbarThemeSwitcher } from "@/components/navbars/theme-switcher-navbar";
 import {
+  CopilotLauncher,
+  JobStatusPill,
+  UserAvatarDropdown,
+} from "@/components/navbars/navbar-widgets";
+import {
   SignInRequiredIcon,
   signInRequiredLabel,
 } from "@/components/auth/sign-in-required-icon";
@@ -46,35 +51,6 @@ const WorkspaceDropdownContent = dynamic(
       (module) => module.WorkspaceDropdownContent,
     ),
   { ssr: false },
-);
-
-// Signed-in navbar widgets load only for authenticated sessions.
-const JobStatusPill = dynamic(
-  () =>
-    import("@/components/jobs/job-status-pill").then(
-      (module) => module.JobStatusPill,
-    ),
-  { ssr: false },
-);
-
-const CopilotLauncher = dynamic(
-  () =>
-    import("@/components/copilot/copilot-launcher").then(
-      (module) => module.CopilotLauncher,
-    ),
-  { ssr: false },
-);
-
-function AvatarPlaceholder() {
-  return <div className="size-9 shrink-0" aria-hidden="true" />;
-}
-
-const UserAvatarDropdown = dynamic(
-  () =>
-    import("@/components/navbars/user-avatar-dropdown").then(
-      (module) => module.UserAvatarDropdown,
-    ),
-  { ssr: false, loading: AvatarPlaceholder },
 );
 
 const serviceEntries = Object.entries(serviceItems) as unknown as [
@@ -169,7 +145,7 @@ const DesktopNavbar = () => {
                       <div key={colIdx} className="space-y-0">
                         {column.map(([key, section]) => (
                           <div key={key}>
-                            <h4 className="my-0.5 rounded-md bg-primary p-2 text-sm font-bold text-white">
+                            <h4 className={menuHeadingClass}>
                               {section.title}
                             </h4>
                             <div className="space-y-0">
@@ -281,22 +257,13 @@ const DesktopNavbar = () => {
               <>
                 <Link
                   href="/sign-in"
-                  className={buttonVariants({
-                    variant: "ghost",
-                    size: "sm",
-                    className: "text-white hover:bg-white/10 hover:text-white",
-                  })}
+                  className={buttonVariants({ variant: "navbar-ghost", size: "sm" })}
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/sign-up"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                    className:
-                      "text-foreground hover:text-secondary hover:bg-white",
-                  })}
+                  className={buttonVariants({ variant: "navbar-solid", size: "sm" })}
                 >
                   Sign Up
                 </Link>

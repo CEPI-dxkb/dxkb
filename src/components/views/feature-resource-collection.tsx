@@ -21,7 +21,6 @@ const repository = new DataRepository();
 interface FeatureResourceCollectionProps {
   baseRql?: string;
   collectionOptions?: CollectionStateOptions;
-  enableFacets?: boolean;
   enableRowLinks?: boolean;
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
@@ -32,7 +31,6 @@ interface FeatureResourceCollectionProps {
 export function FeatureResourceCollection({
   baseRql,
   collectionOptions = featureCollectionOptions,
-  enableFacets = true,
   enableRowLinks = true,
   initialState,
   keywordMode = "server",
@@ -43,7 +41,6 @@ export function FeatureResourceCollection({
   const state = initialState ?? urlState;
   const profile = {
     ...featureCollectionProfile,
-    ...(!enableFacets && { facets: undefined }),
     ...(serverKeywordMode && { serverKeywordMode }),
     ...(unsortedOrder && { unsortedOrder }),
   };

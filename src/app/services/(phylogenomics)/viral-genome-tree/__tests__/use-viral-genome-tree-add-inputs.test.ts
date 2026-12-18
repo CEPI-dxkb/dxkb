@@ -3,10 +3,8 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
 import { useViralGenomeTree } from "../use-viral-genome-tree";
-import {
-  maxSequences,
-  type ViralGenomeSequenceItem,
-} from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
+import type { ViralGenomeSequenceItem } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
+import { maxSequences } from "@/lib/forms/gene-tree/gene-tree-shared";
 import type { ViralGenomeValidationResult } from "@/lib/services/genome";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { server } from "@/test-helpers/msw-server";
@@ -335,21 +333,11 @@ describe("useViralGenomeTree genome group add", () => {
     });
   });
 
-  describe("a group with no readable genome ids", () => {
+  describe("a group with no genome ids", () => {
     it.each([
       ["an empty genome_id array", groupContent([])],
-      ["a genome_id array with no strings", groupContent([11320, null])],
       ["a genome_id string of only commas", groupContent(" , ,")],
-      ["a numeric genome_id", groupContent(11320)],
-      ["an object genome_id", groupContent({ first: "11320.1" })],
-      ["a null genome_id", groupContent(null)],
-      ["no id_list", JSON.stringify({ name: "Influenza" })],
-      ["a null id_list", JSON.stringify({ id_list: null })],
-      ["JSON that is not an object", JSON.stringify(["11320.1"])],
-      ["JSON null", "null"],
-      ["content that is neither JSON nor base64", "not json at all %%%"],
-      ["base64 of something that is not JSON", btoa("hello world")],
-      ["no content at all", null],
+      ["no genome_id list", JSON.stringify({ id_list: { feature_id: ["f1"] } })],
     ])("is reported as empty for %s", async (_label, content) => {
       serveWorkspaceGet(content);
       const validation = watchValidation();
@@ -367,6 +355,36 @@ describe("useViralGenomeTree genome group add", () => {
         "Failed to validate genome group:",
         expect.anything(),
       );
+      expectNotAdded(result);
+    });
+  });
+
+  describe("a group whose content cannot be read", () => {
+    const notStrings = "Workspace ID group id_list.genome_id must be a string array";
+    const noIdList = "Workspace ID group content must contain an id_list object";
+    const notJson = "Workspace ID group contains invalid JSON content";
+    it.each([
+      ["a genome_id array with no strings", groupContent([11320, null]), notStrings],
+      ["a numeric genome_id", groupContent(11320), notStrings],
+      ["an object genome_id", groupContent({ first: "11320.1" }), notStrings],
+      ["a null genome_id", groupContent(null), notStrings],
+      ["no id_list", JSON.stringify({ name: "Influenza" }), noIdList],
+      ["a null id_list", JSON.stringify({ id_list: null }), noIdList],
+      ["JSON that is not an object", JSON.stringify(["11320.1"]), noIdList],
+      ["JSON null", "null", noIdList],
+      ["content that is neither JSON nor base64", "not json at all %%%", notJson],
+      ["base64 of something that is not JSON", btoa("hello world"), notJson],
+      ["no content at all", null, noIdList],
+    ])("says why for %s", async (_label, content, message) => {
+      serveWorkspaceGet(content);
+      const validation = watchValidation();
+      const result = renderController();
+      selectGenomeGroup(result);
+
+      await addGenomeGroup(result);
+
+      expectSingleErrorToast("Validation error", message);
+      expect(validation.count).toBe(0);
       expectNotAdded(result);
     });
   });
@@ -408,9 +426,8 @@ describe("useViralGenomeTree genome group add", () => {
       ["a null body", () => HttpResponse.json(null)],
       ["an empty body", () => new HttpResponse(null, { status: 200 })],
       ["an HTML body", () => HttpResponse.html("<html>proxy error</html>")],
-      ["a string result", () => HttpResponse.json({ result: "unexpected" })],
     ])(
-      "reports %s from Workspace.get as an invalid response, not a parse or type error",
+      "reports %s from Workspace.get as a malformed response, not a parse or type error",
       async (_label, respond) => {
         server.use(http.post("*/api/services/workspace", respond));
         const result = renderController();
@@ -420,7 +437,7 @@ describe("useViralGenomeTree genome group add", () => {
 
         expectSingleErrorToast(
           "Validation error",
-          "Invalid workspace response for genome group",
+          "Malformed JSON-RPC response: expected an object",
         );
         expectNotAdded(result);
       },
@@ -464,13 +481,13 @@ describe("useViralGenomeTree genome group add", () => {
 
       await addGenomeGroup(result);
 
-      expectSingleErrorToast("Validation error", "Failed to load genome group");
+      expectSingleErrorToast("Validation error", "HTTP error! status: 500");
       expectNotAdded(result);
     });
 
     it.each([
+      ["a string result", { result: "unexpected" }],
       ["an empty result", { result: [] }],
-      ["no result", {}],
       ["an empty result container", { result: [[]] }],
       ["a null entry", { result: [[null]] }],
       ["an empty keyed container", { result: [{}] }],
@@ -490,11 +507,27 @@ describe("useViralGenomeTree genome group add", () => {
 
         expectSingleErrorToast(
           "Validation error",
-          "Invalid workspace response for genome group",
+          "Workspace.get returned an invalid ID group response",
         );
         expectNotAdded(result);
       },
     );
+
+    it("reports an answer with neither result nor error", async () => {
+      server.use(
+        http.post("*/api/services/workspace", () => HttpResponse.json({})),
+      );
+      const result = renderController();
+      selectGenomeGroup(result);
+
+      await addGenomeGroup(result);
+
+      expectSingleErrorToast(
+        "Validation error",
+        "Malformed JSON-RPC response: missing `result` and `error`",
+      );
+      expectNotAdded(result);
+    });
 
     it("reports a network failure on Workspace.get", async () => {
       server.use(
@@ -810,5 +843,24 @@ describe.each([
     expect(selectedFasta(result)).toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("useViralGenomeTree removeSequence", () => {
+  it("drops only the row at the given index", () => {
+    const result = renderController();
+    setSequences(result, [
+      { filename: "/ws/a.fasta", type: "aligned_dna_fasta" },
+      { filename: groupPath, type: "genome_group" },
+      { filename: "/ws/c.fasta", type: "feature_dna_fasta" },
+    ]);
+
+    act(() => {
+      result.current.removeSequence(1);
+    });
+
+    expect(
+      result.current.form.state.values.sequences.map((s) => s.filename),
+    ).toEqual(["/ws/a.fasta", "/ws/c.fasta"]);
   });
 });

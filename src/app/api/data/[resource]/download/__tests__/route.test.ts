@@ -114,7 +114,7 @@ describe("POST /api/data/[resource]/download", () => {
       "text/plain; charset=utf-8",
     );
     expect(response.headers.get("Content-Disposition")).toBe(
-      `attachment; filename="genome-selected.txt"; filename*=UTF-8''genome-selected.txt`,
+      'attachment; filename="genome-selected.txt"',
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("Vary")).toBe("Cookie");
@@ -159,7 +159,7 @@ describe("POST /api/data/[resource]/download", () => {
     expect(await response.text()).toBe("row 1\nrow 2\n");
   });
 
-  it("names the file in both header forms, keeping a non-ASCII name exact", async () => {
+  it("adds the exact name as `filename*` when it is not plain ASCII", async () => {
     captureUpstream("genome", () => new Response(tsv));
 
     const response = await post({

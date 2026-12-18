@@ -3,9 +3,7 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Files } from "lucide-react";
-import { toast } from "sonner";
 
 import {
   DetailPanel,
@@ -16,6 +14,7 @@ import {
   PanelSection,
 } from "@/components/detail-panel";
 import { getItemFullPath } from "@/components/detail-panel/info-panel-utils";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -27,8 +26,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
-import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
+import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
+import { useUpdateObjectType } from "@/hooks/services/workspace/use-update-object-type";
 import { useWorkspaceDu } from "@/hooks/services/workspace/use-workspace-du";
 import type { PanelTone } from "@/lib/grid/band-tones";
 import { formatInteger } from "@/lib/number-format";
@@ -40,11 +39,12 @@ import {
   formatMemberCount,
   formatOwner,
 } from "@/lib/services/workspace/helpers";
-import { workspaceTypeName } from "@/lib/services/workspace/type-names";
-import { editTypeOptions } from "@/lib/services/workspace/types";
+import {
+  workspaceTypeName,
+  workspaceTypeOptions,
+} from "@/lib/services/workspace/type-names";
 import { isFolder, isFolderType } from "@/lib/services/workspace/utils";
-import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import {
   getProxyUrl,
   getReportViewerUrl,
@@ -264,21 +264,19 @@ function ItemDetails({
 /** A folder's disk usage, read when its section first opens. */
 function FolderUsage({ path }: { path: string }) {
   const usage = useWorkspaceDu(path);
-  if (usage.error) {
+  const retry = useRetryKeepingError(usage, path);
+  if (retry.error != null) {
     return (
-      <div role="alert" className="grid justify-items-start gap-2 px-3 pb-3">
-        <p className="text-xs text-destructive">
-          <span className="font-medium">Folder usage could not be read: </span>
-          {formatUserFacingErrorMessage(
-            usage.error,
+      <div className="px-3 pb-3">
+        <RetryAlert
+          size="sm"
+          title="Folder usage could not be read"
+          message={workspaceErrorMessage(
+            retry.error,
             "The Workspace did not answer.",
           )}
-        </p>
-        <QueryRetryButton
-          retrying={usage.isFetching}
-          onRetry={() => {
-            void usage.refetch();
-          }}
+          retrying={retry.retrying}
+          onRetry={retry.retry}
         />
       </div>
     );
@@ -330,62 +328,19 @@ function TypeValue({
   return <TypeSelect item={item} />;
 }
 
-interface TypeOption {
-  value: string;
-  label: string;
-}
-
-/**
- * The types an item can be set to, the item's own first among them when it is not one, by plain
- * name. Two types that share a name (doc and docx, "Word document") add their ids to tell them
- * apart.
- */
-function typeOptions(current: string): TypeOption[] {
-  const ids =
-    current && !editTypeOptions.includes(current)
-      ? [current, ...editTypeOptions]
-      : editTypeOptions;
-  const names = ids.map(workspaceTypeName);
-  return ids
-    .map((id, index) => {
-      const name = names[index];
-      const shared = names.filter((other) => other === name).length > 1;
-      return { value: id, label: shared ? `${name} (${id})` : name };
-    })
-    .sort((a, b) => a.label.localeCompare(b.label));
-}
-
 function TypeSelect({ item }: { item: WorkspaceItem }) {
-  const queryClient = useQueryClient();
-  const repository = useWorkspaceRepository("authenticated");
-  const options = typeOptions(item.type);
-  const editType = useMutation({
-    mutationFn: async (newType: string) => {
-      await repository.updateObjectType(item.path, newType);
-    },
-    onSuccess: (_, newType) => {
-      void queryClient.invalidateQueries({ queryKey: workspaceQueryKeys.all });
-      toast.success("Object type updated", {
-        description: `${item.name} is now ${workspaceTypeName(newType)}.`,
-      });
-    },
-    onError: (error) => {
-      toast.error("Failed to update object type", {
-        description: formatUserFacingErrorMessage(
-          error,
-          "The Workspace did not change the type.",
-        ),
-      });
-    },
-  });
+  const options = workspaceTypeOptions(item.type);
+  const editType = useUpdateObjectType();
 
   return (
     <span className="-my-0.5 flex min-w-0">
       <Select
         items={options}
-        value={editType.isPending ? editType.variables : item.type}
+        value={editType.isPending ? editType.variables.newType : item.type}
         onValueChange={(value) => {
-          if (value && value !== item.type) editType.mutate(value);
+          if (value && value !== item.type) {
+            editType.mutate({ item, newType: value });
+          }
         }}
         disabled={editType.isPending}
       >

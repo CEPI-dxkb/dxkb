@@ -1,12 +1,13 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
 
 import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
 import { rcsbEntryIdsUrl } from "@/lib/rcsb/entry-ids";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness } from "@/test-helpers/react";
 
 /** 45 IDs: 1A00..1A44, so the first page is 20 and three pages in all. */
 const manyIds = Array.from(
@@ -17,11 +18,7 @@ const manyIds = Array.from(
 function Harness({ initial = "" }: { initial?: string }) {
   const [value, setValue] = useState(initial);
   return (
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={createQueryClientHarness().queryClient}>
       <RcsbEntryIdInput
         id="pdb_id"
         label="PDB ID"

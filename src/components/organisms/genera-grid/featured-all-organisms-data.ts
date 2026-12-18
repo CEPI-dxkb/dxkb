@@ -1,13 +1,10 @@
 import { taxonomyHref as taxonUrl } from "@/lib/views/hrefs";
 
-export interface FeaturedOrganismEntry {
-  name: string;
-  href: string;
-}
+import type { FeaturedOrganism } from "./featured-organisms-grid";
 
 export interface FeaturedOrganismCategory {
   title: string;
-  organisms: FeaturedOrganismEntry[];
+  organisms: FeaturedOrganism[];
 }
 
 export const featuredAllOrganisms: FeaturedOrganismCategory[] = [

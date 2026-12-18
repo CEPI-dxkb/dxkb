@@ -23,7 +23,7 @@ import {
   workspaceParentDestination,
   workspaceRootDestination,
 } from "@/lib/services/workspace/path-utils";
-import { normalizePath } from "@/lib/workspace/table-selection";
+import { selectionPathKey } from "@/lib/workspace/table-selection";
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { gridKeyHint } from "@/lib/grid/key-hint";
 import { pageCheckState } from "@/lib/grid/selection";
@@ -190,7 +190,7 @@ function WorkspaceTableBody({
           <FileTableSpacer edge="top" />
           {virtualRows.map((virtualRow) => {
             const row = rows[virtualRow.index];
-            const path = normalizePath(row.original.path);
+            const path = selectionPathKey(row.original.path);
             return (
               <DataRow
                 key={row.id}
@@ -264,7 +264,7 @@ export const WorkspaceDataTable = forwardRef<
   }));
 
   const pathSegments = parsePathSegments(path);
-  const selectedPathSet = new Set(selectedPaths.map(normalizePath));
+  const selectedPathSet = new Set(selectedPaths.map(selectionPathKey));
   const navigation = {
     mode: viewMode,
     path,
@@ -317,7 +317,7 @@ export const WorkspaceDataTable = forwardRef<
   const cursorIndex =
     cursorPath === null
       ? -1
-      : items.findIndex((item) => normalizePath(item.path) === cursorPath);
+      : items.findIndex((item) => selectionPathKey(item.path) === cursorPath);
 
   /** A folder or a job result navigates in a transition; the owner decides the rest. */
   const openItem = (item: WorkspaceItem, source: WorkspaceOpenSource) => {
@@ -332,7 +332,7 @@ export const WorkspaceDataTable = forwardRef<
   };
 
   const select = (item: WorkspaceItem, modifiers: SelectionModifiers) => {
-    setCursorPath(normalizePath(item.path));
+    setCursorPath(selectionPathKey(item.path));
     onSelect?.(item, modifiers);
   };
 
@@ -353,7 +353,7 @@ export const WorkspaceDataTable = forwardRef<
       },
       setCursorIndex: (index) => {
         const item = index >= 0 ? items.at(index) : undefined;
-        setCursorPath(item ? normalizePath(item.path) : null);
+        setCursorPath(item ? selectionPathKey(item.path) : null);
       },
       onToggle: (item) => {
         onSelect?.(item, { ctrlOrMeta: true, shift: false });
@@ -418,7 +418,7 @@ export const WorkspaceDataTable = forwardRef<
     currentOwnerId,
   });
 
-  const itemPaths = items.map((item) => normalizePath(item.path));
+  const itemPaths = items.map((item) => selectionPathKey(item.path));
   const checkState = pageCheckState(itemPaths, selectedPathSet);
   const headerCheckbox = (
     <GridSelectCheckbox

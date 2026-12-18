@@ -55,12 +55,13 @@ import { collectionDownloadFileNameBase } from "@/lib/views/download-name";
  * defaults, or its options declare no default filter.
  */
 const viewsDir = path.resolve(__dirname, "..");
+const read = (file: string) => readFileSync(path.join(viewsDir, file), "utf8");
+const urlResourceCollection = "url-resource-collection.tsx";
 const wrapperFiles = readdirSync(viewsDir).filter(
   (file) =>
     file.endsWith("-resource-collection.tsx") &&
-    readFileSync(path.join(viewsDir, file), "utf8").includes(
-      "useCollectionUrlState(",
-    ),
+    file !== urlResourceCollection &&
+    /useCollectionUrlState\(|<UrlResourceCollection\b/.test(read(file)),
 );
 
 /** The wrappers that pass no `facetState`, each with the options it parses its URL with. */
@@ -128,11 +129,9 @@ const wrappersWithoutFacetState: readonly (readonly [
 
 describe("a default view is named by its label alone", () => {
   it("lists every wrapper that passes no facetState, so a new one is audited", () => {
+    expect(read(urlResourceCollection)).not.toContain("facetState={");
     const withoutFacetState = wrapperFiles.filter(
-      (file) =>
-        !readFileSync(path.join(viewsDir, file), "utf8").includes(
-          "facetState={",
-        ),
+      (file) => !read(file).includes("facetState={"),
     );
     expect(withoutFacetState.sort()).toEqual(
       wrappersWithoutFacetState.map(([file]) => file).sort(),

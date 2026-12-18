@@ -351,7 +351,7 @@ describe("useVaxpipeResults", () => {
     });
     expect(branchOf(result, "esm")).toMatchObject({
       status: "fetch-error",
-      error: `${esmFrequency} is larger than 10 MB and was not loaded in full`,
+      error: `${esmFrequency} is larger than 10.0 MB and was not loaded in full`,
     });
   });
 

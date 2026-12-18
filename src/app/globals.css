@@ -137,10 +137,6 @@
   transition: transform 180ms ease-out;
 }
 
-@utility transition-chart-dim {
-  transition: opacity 160ms ease;
-}
-
 @utility transition-chart-bar {
   transition:
     x 280ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -245,14 +241,6 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
   /* Font-size only, no paired line-height. */
   --text-2xs: 0.6875rem;
@@ -319,14 +307,6 @@
   --chart-8: oklch(0.7 0.2 140);
   --chart-9: oklch(0.65 0.22 340);
   --chart-10: oklch(0.62 0.15 175);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
   --secondary-hover: oklch(0.758 0.155 37.18);
   --grid-stripe: oklch(0.952 0 0);
   --grid-selected: oklch(0.937 0.014 270.9);
@@ -408,14 +388,6 @@
   --chart-8: oklch(0.75 0.2 140);
   --chart-9: oklch(0.7 0.22 340);
   --chart-10: oklch(0.68 0.15 175);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
   --secondary-hover: oklch(0.758 0.155 37.18);
   --grid-stripe: oklch(0.244 0 0);
   --grid-selected: oklch(0.272 0.041 269.2);
@@ -757,18 +729,6 @@
   @apply text-muted-foreground group-hover:text-foreground mt-2 line-clamp-2 text-sm transition-all duration-300;
 }
 
-.card-sublabel {
-  @apply text-foreground mb-1 block p-1 text-left text-sm font-medium;
-}
-
-.card-input {
-  @apply text-foreground;
-}
-
-.radio-group {
-  @apply gap-2;
-}
-
 /* Three surfaces, darkest to lightest: page, section cards, fields
    (`--background`). Light themes' text colors are pulled toward the foreground
    on the tinted surfaces to clear 4.5:1; the values are derived on the theme
@@ -840,10 +800,6 @@
 
 .service-container {
   @apply mx-auto max-w-6xl px-gutter py-6;
-}
-
-.service-radio-group {
-  @apply flex flex-col gap-4 sm:flex-row;
 }
 
 .service-radio-group-horizontal {

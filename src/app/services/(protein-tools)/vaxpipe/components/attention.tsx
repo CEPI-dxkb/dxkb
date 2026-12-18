@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { reducedMotionQuery } from "@/lib/reduced-motion";
 import { cn } from "@/lib/utils";
 
 /** The fields a "what is left" line can point at. */
@@ -47,7 +48,7 @@ export function Attend({
   children: React.ReactNode;
 }) {
   const attention = useContext(AttentionContext);
-  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const reduceMotion = useMediaQuery(reducedMotionQuery);
   const ref = useRef<HTMLDivElement>(null);
   const active = attention?.field === field;
 

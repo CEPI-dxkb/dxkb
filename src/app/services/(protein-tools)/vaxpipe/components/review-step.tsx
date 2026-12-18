@@ -1,22 +1,21 @@
 import { Check, CircleDashed, Copy, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
 import {
   defaultVaxpipeFormValues,
   variantOptions,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import {
-  formatCount,
-  modelCountNote,
-} from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import { modelCountNote } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 
 import { BlockerList } from "./flow-controls";
 import type { StageFlow } from "./use-stage-flow";
 import { LicenceField, OutputFields } from "./vaxpipe-fields";
-import { fileName, methodMeta, num } from "./vaxpipe-run";
+import { methodMeta, num } from "./vaxpipe-run";
 import type { Stage } from "./vaxpipe-stages";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /**
  * The last step: output and licence on the left, and on the right a recap whose
@@ -42,7 +41,7 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
       stage: "input",
       label: "Structure",
       value: structure.path
-        ? `${fileName(structure.path)}${structure.facts ? ` · ${String(structure.facts.chains)} chains` : ""}`
+        ? `${lastSegment(structure.path)}${structure.facts ? ` · ${String(structure.facts.chains)} chains` : ""}`
         : "not chosen",
     },
     {
@@ -81,16 +80,13 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
   function copySummary() {
     const text = [
       "Vaxpipe run",
-      `Structure: ${structure.path ? fileName(structure.path) : "not chosen"}`,
+      `Structure: ${structure.path ? lastSegment(structure.path) : "not chosen"}`,
       `Methods: ${methods}`,
       `Iterations ${num(values.iterations)} · mutations ${num(values.mutations)} · structures ${num(values.nstruct)}`,
-      `Sampling jobs: ${counts ? formatCount(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatCount(counts.designModels) : "—"}${countNote ? ` (${countNote})` : ""}`,
+      `Sampling jobs: ${counts ? formatInteger(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatInteger(counts.designModels) : "—"}${countNote ? ` (${countNote})` : ""}`,
       `Output: ${values.output_path || "—"}/${values.output_file || "—"}`,
     ].join("\n");
-    void navigator.clipboard.writeText(text).then(
-      () => toast.success("Run summary copied"),
-      () => toast.error("Could not copy the summary"),
-    );
+    copyText("Run summary", text);
   }
 
   return (

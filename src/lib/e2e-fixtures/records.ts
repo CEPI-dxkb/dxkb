@@ -3,7 +3,7 @@
  * Dependency-free plain typed data, so the production Zod schemas can parse it (see `__tests__/records.test.ts`).
  */
 
-export interface TaxonomyFixtureRecord {
+interface TaxonomyFixtureRecord {
   taxon_id: string;
   taxon_name: string;
   taxon_rank: string;
@@ -31,7 +31,7 @@ export const taxonomyRecord: TaxonomyFixtureRecord = {
   genomes: 42,
 };
 
-export interface GenomeFixtureRecord {
+interface GenomeFixtureRecord {
   genome_id: string;
   genome_name: string;
   strain: string;
@@ -95,7 +95,7 @@ export const bacterialGenomeRecord: GenomeFixtureRecord = {
   ],
 };
 
-export interface GenomeFeatureFixtureRecord {
+interface GenomeFeatureFixtureRecord {
   feature_id: string;
   patric_id: string;
   genome_id: string;
@@ -131,7 +131,7 @@ export const genomeFeatureRecord: GenomeFeatureFixtureRecord = {
   aa_length: 33,
 };
 
-export interface GenomeSequenceFixtureRecord {
+interface GenomeSequenceFixtureRecord {
   sequence_id: string;
   genome_id: string;
   accession: string;
@@ -145,7 +145,7 @@ export const genomeSequenceRecord: GenomeSequenceFixtureRecord = {
   length: 30_119,
 };
 
-export interface ProteinFeatureFixtureRecord {
+interface ProteinFeatureFixtureRecord {
   id: string;
   genome_id: string;
   genome_name: string;
@@ -189,7 +189,7 @@ export const proteinFeatureRecord: ProteinFeatureFixtureRecord = {
   date_inserted: "2024-01-01",
 };
 
-export interface ProteinStructureFixtureRecord {
+interface ProteinStructureFixtureRecord {
   pdb_id: string;
   title: string;
   organism_name: string;
@@ -248,7 +248,7 @@ export const proteinStructureRecords: ProteinStructureFixtureRecord[] = [
   },
 ];
 
-export interface EpitopeFixtureRecord {
+interface EpitopeFixtureRecord {
   epitope_id: string;
   epitope_type: string;
   epitope_sequence: string;
@@ -287,7 +287,7 @@ export const epitopeRecord: EpitopeFixtureRecord = {
   date_inserted: "2024-01-01",
 };
 
-export interface EpitopeAssayFixtureRecord {
+interface EpitopeAssayFixtureRecord {
   assay_id: string;
   epitope_id: string;
   assay_type: string;
@@ -330,7 +330,7 @@ export const epitopeAssayRecords: EpitopeAssayFixtureRecord[] = [
   },
 ];
 
-export interface ExperimentFixtureRecord {
+interface ExperimentFixtureRecord {
   exp_id: string;
   study_name: string;
   study_title: string;
@@ -384,7 +384,7 @@ export const experimentRecord: ExperimentFixtureRecord = {
   date_inserted: "2024-01-01",
 };
 
-export interface BiosetFixtureRecord {
+interface BiosetFixtureRecord {
   bioset_id: string;
   exp_id: string;
   study_name: string;
@@ -418,7 +418,7 @@ export const biosetRecord: BiosetFixtureRecord = {
   date_inserted: "2024-01-01",
 };
 
-export interface StrainFixtureRecord {
+interface StrainFixtureRecord {
   id: string;
   taxon_id: number;
   taxon_lineage_ids: number[];
@@ -474,7 +474,7 @@ export const strainRecords: StrainFixtureRecord[] = [
   },
 ];
 
-export interface SurveillanceFixtureRecord {
+interface SurveillanceFixtureRecord {
   id: string;
   sample_identifier: string;
   contributing_institution?: string;
@@ -525,7 +525,7 @@ export const ambiguousSurveillanceRecords: SurveillanceFixtureRecord[] = [
   },
 ];
 
-export interface SerologyFixtureRecord {
+interface SerologyFixtureRecord {
   id: string;
   sample_identifier: string;
   contributing_institution?: string;
@@ -573,46 +573,6 @@ export const ambiguousSerologyRecords: SerologyFixtureRecord[] = [
     test_type: "ELISA/IgG test",
   },
 ];
-
-export interface GenomeAmrFixtureRecord {
-  id: string;
-  taxon_id: number;
-  genome_id: string;
-  genome_name: string;
-  antibiotic: string;
-  resistant_phenotype: string;
-  /** Array-valued on the wire (`multipleFields.genome_amr`). */
-  evidence: string[];
-  /** Array-valued on the wire, which is what makes the column unsortable. */
-  pmid: string[];
-  /** String-valued so `inferType`'s string default lets the gateway accept non-numeric facet values such as ">=". */
-  measurement_value: string;
-  measurement_sign: string;
-  measurement_unit: string;
-  laboratory_typing_method: string;
-  testing_standard: string;
-  testing_standard_year: string;
-  computational_method: string;
-}
-
-/** No transport serves this row yet; `records.test.ts` checks it against the registry's derived `cardinality` and `type`. */
-export const genomeAmrRecord: GenomeAmrFixtureRecord = {
-  id: "genome-amr-backend-901",
-  taxon_id: 234,
-  genome_id: "234.1",
-  genome_name: "Brucella suis 1330",
-  antibiotic: "ampicillin",
-  resistant_phenotype: "Resistant",
-  evidence: ["Laboratory Method"],
-  pmid: ["12345678", "23456789"],
-  measurement_value: "32",
-  measurement_sign: ">=",
-  measurement_unit: "mg/L",
-  laboratory_typing_method: "Broth dilution",
-  testing_standard: "CLSI",
-  testing_standard_year: "2019",
-  computational_method: "PATRIC AMR classifier",
-};
 
 export interface PpiFixtureRecord {
   id: string;
@@ -666,7 +626,7 @@ export function buildBrucellaPpiRecords(count: number): PpiFixtureRecord[] {
 }
 
 /** BV-BRC website API taxonomy shape (`/taxonomy/<id>`), deliberately unlike the Data API `taxonomy` record: one object, numeric ids, no `other_names`/`parent_id`/`description`. */
-export interface OrganismTaxonomyFixtureRecord {
+interface OrganismTaxonomyFixtureRecord {
   taxon_id: number;
   taxon_name: string;
   lineage_names: string[];
@@ -677,7 +637,7 @@ export interface OrganismTaxonomyFixtureRecord {
 }
 
 /** Website API summary shape; `CDS` and `PDB` are the real wire names. */
-export interface OrganismSummaryFixtureRecord {
+interface OrganismSummaryFixtureRecord {
   count: number;
   unique_family: number;
   unique_genus: number;
@@ -696,7 +656,7 @@ const influenzaAGenomeCount = 245_000;
 const caliciviridaeGenomeCount = 86_222;
 const alphainfluenzavirusInfluenzaeGenomeCount = 1_876_178;
 
-export const bacteriaOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
+const bacteriaOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   taxon_id: 2,
   taxon_name: "Bacteria",
   lineage_names: ["cellular organisms", "Bacteria"],
@@ -706,7 +666,7 @@ export const bacteriaOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   genomes: bacteriaGenomeCount,
 };
 
-export const virusesOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
+const virusesOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   taxon_id: 10239,
   taxon_name: "Viruses",
   lineage_names: ["Viruses"],
@@ -716,7 +676,7 @@ export const virusesOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   genomes: virusesGenomeCount,
 };
 
-export const cellularOrganismsTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
+const cellularOrganismsTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   taxon_id: 131567,
   taxon_name: "cellular organisms",
   lineage_names: ["cellular organisms"],
@@ -726,7 +686,7 @@ export const cellularOrganismsTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   genomes: allOrganismsGenomeCount,
 };
 
-export const brucellaOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
+const brucellaOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   taxon_id: 234,
   taxon_name: "Brucella",
   lineage_names: [
@@ -752,7 +712,7 @@ export const brucellaOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   genomes: brucellaGenomeCount,
 };
 
-export const mycobacteriumOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord =
+const mycobacteriumOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord =
   {
     taxon_id: 1763,
     taxon_name: "Mycobacterium",
@@ -782,7 +742,7 @@ export const mycobacteriumOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord 
   };
 
 /** Lineage includes "Orthomyxoviridae" so `hasStrains` is true. */
-export const influenzaAOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
+const influenzaAOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
   taxon_id: 11520,
   taxon_name: "Influenza A virus",
   lineage_names: [
@@ -813,7 +773,7 @@ export const influenzaAOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord = {
 };
 
 /** Lineage includes "Alphainfluenzavirus influenzae" so `hasSerology` is true. */
-export const alphainfluenzavirusInfluenzaeOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord =
+const alphainfluenzavirusInfluenzaeOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord =
   {
     taxon_id: 2955291,
     taxon_name: "Alphainfluenzavirus influenzae",
@@ -849,7 +809,7 @@ export const alphainfluenzavirusInfluenzaeOrganismTaxonomyRecord: OrganismTaxono
     genomes: alphainfluenzavirusInfluenzaeGenomeCount,
   };
 
-export const caliciviridaeOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord =
+const caliciviridaeOrganismTaxonomyRecord: OrganismTaxonomyFixtureRecord =
   {
     taxon_id: 11974,
     taxon_name: "Caliciviridae",
@@ -920,7 +880,7 @@ export const allOrganismsSummaryRecord: OrganismSummaryFixtureRecord = {
   PDB: 21_000,
 };
 
-export const brucellaSummaryRecord: OrganismSummaryFixtureRecord = {
+const brucellaSummaryRecord: OrganismSummaryFixtureRecord = {
   count: brucellaGenomeCount,
   unique_family: 1,
   unique_genus: 1,
@@ -930,7 +890,7 @@ export const brucellaSummaryRecord: OrganismSummaryFixtureRecord = {
   PDB: 214,
 };
 
-export const mycobacteriumSummaryRecord: OrganismSummaryFixtureRecord = {
+const mycobacteriumSummaryRecord: OrganismSummaryFixtureRecord = {
   count: mycobacteriumGenomeCount,
   unique_family: 1,
   unique_genus: 1,
@@ -940,7 +900,7 @@ export const mycobacteriumSummaryRecord: OrganismSummaryFixtureRecord = {
   PDB: 1873,
 };
 
-export const influenzaASummaryRecord: OrganismSummaryFixtureRecord = {
+const influenzaASummaryRecord: OrganismSummaryFixtureRecord = {
   count: influenzaAGenomeCount,
   unique_family: 1,
   unique_genus: 1,
@@ -950,7 +910,7 @@ export const influenzaASummaryRecord: OrganismSummaryFixtureRecord = {
   PDB: 612,
 };
 
-export const caliciviridaeSummaryRecord: OrganismSummaryFixtureRecord = {
+const caliciviridaeSummaryRecord: OrganismSummaryFixtureRecord = {
   count: caliciviridaeGenomeCount,
   unique_family: 1,
   unique_genus: 11,
@@ -960,7 +920,7 @@ export const caliciviridaeSummaryRecord: OrganismSummaryFixtureRecord = {
   PDB: 143,
 };
 
-export const alphainfluenzavirusInfluenzaeSummaryRecord: OrganismSummaryFixtureRecord =
+const alphainfluenzavirusInfluenzaeSummaryRecord: OrganismSummaryFixtureRecord =
   {
     count: alphainfluenzavirusInfluenzaeGenomeCount,
     unique_family: 1,

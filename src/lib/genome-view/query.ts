@@ -7,27 +7,21 @@ import {
   keywordClauses,
   parseRql,
   serializeRql,
-  validateRql,
   type RqlExpression,
 } from "@/lib/data-api/rql";
 import {
   nonDeprecatedGenomeClause,
   type GenomeQueryScope,
 } from "@/lib/services/organisms/genome-scope";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
-} from "@/lib/views/collection-state";
-import { rqlAnd, type SearchParamsRecord } from "@/lib/views/rql";
+import { collectionQuery } from "@/lib/views/collection-query";
+import type { CollectionState } from "@/lib/views/collection-state";
+import { rqlAnd } from "@/lib/views/rql";
 import {
   structuralFilterRql,
   taxonLineageFieldMap,
 } from "@/lib/views/structural-rql";
 
 import { genomeMetadata } from "./fields";
-
-export const genomeSorts = genomeMetadata.sorts;
 
 export const recentGenomeRql =
   "and(gt(completion_date,NOW-1YEARS),ne(genome_status,Deprecated))";
@@ -44,11 +38,9 @@ export function genomeBaseRql(state: CollectionState): string | undefined {
   return recentGenomeRql;
 }
 
-export const genomeCollectionOptions: CollectionStateOptions = {
-  defaultSort: "unsorted",
-  sortAllowlist: ["unsorted", ...genomeSorts],
-  friendlyFilters: [
-    ...new Set([
+export const { options: genomeCollectionOptions, parse: parseGenomeCollectionState } =
+  collectionQuery("genome", genomeMetadata, {
+    friendlyFilterPrefix: [
       "taxon_id",
       "genome_status",
       "genome_quality",
@@ -65,21 +57,10 @@ export const genomeCollectionOptions: CollectionStateOptions = {
       "reference_genome",
       // A friendly filter rather than `rql`, so selecting a facet adds to it instead of replacing it.
       "public",
-      // A facet missing here is dropped when its pick is written to the URL.
-      ...genomeMetadata.facetFields,
-    ]),
-  ],
-  // `public` is a boolean field; the gateway rejects any other value.
-  filterValues: booleanFilterValues(["public"]),
-};
-
-export function parseGenomeCollectionState(
-  params: SearchParamsRecord,
-): CollectionState {
-  const state = parseCollectionState(params, genomeCollectionOptions);
-  if (state.rql) state.rql = validateRql("genome", state.rql);
-  return state;
-}
+    ],
+    // `public` is a boolean field; the gateway rejects any other value.
+    filterValues: booleanFilterValues(["public"]),
+  });
 
 // Derived from `friendlyFilters` so the lists agree by construction.
 // `unknownFilters: "drop"` only guards a hand-built `CollectionState`; a new friendly filter reaches the backend under its raw name, so add an entry here when the Solr name differs.

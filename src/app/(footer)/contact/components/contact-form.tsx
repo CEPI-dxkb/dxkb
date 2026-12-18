@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { footerPageHoverLinkClass } from "@/components/footers/footer-page-link";
 import { showToast } from "@/lib/lazy-toast";
 import {
   FieldItem,
@@ -74,7 +75,7 @@ const ContactForm = () => {
                       <h3 className="mb-1 font-medium">Email</h3>
                       <a
                         href="mailto:help@dxkb.org"
-                        className="text-primary hover:underline dark:text-link"
+                        className={footerPageHoverLinkClass}
                       >
                         help@dxkb.org
                       </a>

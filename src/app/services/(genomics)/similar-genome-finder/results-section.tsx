@@ -1,8 +1,8 @@
 "use client";
 
-import { CircleAlert, Info } from "lucide-react";
+import { Info } from "lucide-react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ServiceCardContent,
@@ -33,16 +33,11 @@ export function ResultsSection({
         </ServiceCardHeader>
         <ServiceCardContent>
           {searchError ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden="true" />
-              <AlertTitle>Search failed</AlertTitle>
-              <AlertDescription>
-                <p>{searchError}</p>
-                <Button variant="outline" size="sm" onClick={retrySearch}>
-                  Retry
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <RetryAlert
+              title="Search failed"
+              message={searchError}
+              onRetry={retrySearch}
+            />
           ) : !hasSearched ? (
             <p className="text-sm text-muted-foreground">
               Run a search to see similar genomes.

@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import {
   ServiceCardContent,
@@ -22,11 +22,9 @@ import type { WastewaterForm } from "./page";
 
 export function WastewaterParameters({
   form,
-  outputPath,
   onValidationChange,
 }: {
   form: WastewaterForm;
-  outputPath: string;
   onValidationChange: (valid: boolean) => void;
 }) {
   return (
@@ -71,33 +69,12 @@ export function WastewaterParameters({
             )}
           </form.Field>
         </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
-          <form.Field name="output_path">
-            {(field) => (
-              <FieldItem className="flex-1">
-                <OutputFolder
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
-          <form.Field name="output_file">
-            {(field) => (
-              <FieldItem className="flex-1">
-                <OutputFolder
-                  variant="name"
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  outputFolderPath={outputPath}
-                  onValidationChange={onValidationChange}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
-        </div>
+        <ServiceFormOutputFields
+          form={form}
+          layout="row"
+          required={false}
+          onOutputNameValidationChange={onValidationChange}
+        />
       </ServiceCardContent>
     </Card>
   );

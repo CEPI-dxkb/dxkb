@@ -1,7 +1,8 @@
 import { useRef } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import type { WorkspaceDialogBusy } from "@/hooks/services/workspace/use-workspace-dialog-handlers";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { server } from "@/test-helpers/msw-server";
 import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
@@ -108,8 +109,16 @@ const folder: WorkspaceItem = {
   permissions: { user: "o" },
 };
 
+const idleBusy: WorkspaceDialogBusy = {
+  delete: false,
+  copy: false,
+  editType: false,
+  createFolder: false,
+  createWorkspace: false,
+};
+
 /** The rail's dialog tiles as plain buttons, and the dialogs they open. */
-function Harness() {
+function Harness({ dialogBusy }: { dialogBusy: WorkspaceDialogBusy }) {
   const { dispatch } = context.useWorkspaceDialog();
   const downloadRef = useRef<HTMLButtonElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
@@ -165,12 +174,12 @@ function Harness() {
       <dialogs.WorkspaceDialogs
         currentUserWorkspaceRoot="/alice@bvbrc"
         currentDirectoryPath="/alice@bvbrc/home"
-        isDialogLoading={false}
+        dialogBusy={dialogBusy}
         onConfirmDelete={vi.fn(() => Promise.resolve())}
         onCopyConfirm={vi.fn(() => Promise.resolve())}
         onCreateFolder={vi.fn(() => Promise.resolve())}
         onCreateWorkspace={vi.fn(() => Promise.resolve())}
-        onEditTypeConfirm={vi.fn(() => Promise.resolve())}
+        onEditTypeConfirm={vi.fn()}
         onRefetch={vi.fn()}
         tileRefs={{
           download: downloadRef,
@@ -184,14 +193,14 @@ function Harness() {
   );
 }
 
-function renderDialogs() {
+function renderDialogs(busy: Partial<WorkspaceDialogBusy> = {}) {
   const queryClient = new query.QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <query.QueryClientProvider client={queryClient}>
       <context.WorkspaceDialogProvider>
-        <Harness />
+        <Harness dialogBusy={{ ...idleBusy, ...busy }} />
       </context.WorkspaceDialogProvider>
     </query.QueryClientProvider>,
   );
@@ -262,6 +271,48 @@ describe("WorkspaceDialogs", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(editTypeTile).toHaveFocus();
+  });
+
+  it("keeps Edit type's Save disabled while a dialog update is in flight", async () => {
+    deleteGate.open();
+    const user = userEvent.setup();
+    renderDialogs({ editType: true });
+
+    await user.click(screen.getByRole("button", { name: "Edit type" }));
+    await screen.findByRole("dialog", { name: "Change Object Type" }, importWait);
+
+    const saving = screen.getByRole("button", { name: "Saving…" });
+    expect(saving).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  });
+
+  it("leaves Edit type idle while another dialog's mutation is pending", async () => {
+    deleteGate.open();
+    const user = userEvent.setup();
+    renderDialogs({ delete: true, copy: true, createFolder: true, createWorkspace: true });
+
+    await user.click(screen.getByRole("button", { name: "Edit type" }));
+    await screen.findByRole("dialog", { name: "Change Object Type" }, importWait);
+
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Saving/ })).toBeNull();
+  });
+
+  it("shows only the Delete dialog busy while its own mutation runs", async () => {
+    deleteGate.open();
+    const user = userEvent.setup();
+    renderDialogs({ delete: true });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole(
+      "alertdialog",
+      { name: "Delete from workspace" },
+      importWait,
+    );
+
+    expect(within(dialog).getByRole("button", { name: "Deleting…" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 
   it("hands the copy dialog the tile that opened it, and keeps its content while it closes", async () => {

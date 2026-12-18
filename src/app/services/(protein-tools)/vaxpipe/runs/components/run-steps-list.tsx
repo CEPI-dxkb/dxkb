@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { formatRunDuration } from "@/lib/vaxpipe/format";
+import { formatElapsedSeconds } from "@/lib/jobs/formatting";
 import type { VaxpipeStepNode } from "@/lib/vaxpipe/gowe-types";
 
 import { StepStateIcon, stepStateLabel } from "./step-state-icon";
@@ -106,7 +106,7 @@ function StepRowItem({
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
         <span className="min-w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-          {formatRunDuration(node.wallSeconds)}
+          {formatElapsedSeconds(node.wallSeconds)}
         </span>
         {/* Below `sm` the step name needs the room more than the count. */}
         <span className="hidden min-w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">

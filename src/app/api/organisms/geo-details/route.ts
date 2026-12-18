@@ -4,6 +4,7 @@ import { upstreamServices } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { validateRql } from "@/lib/data-api";
 import { DataApiValidationError } from "@/lib/data-api/resources";
+import { isE2eMockEnabled } from "@/lib/env";
 import {
   fetchOrganismGeoDetails,
   type GeoDetailsView,
@@ -82,7 +83,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       signal: request.signal,
     });
     const cacheControl =
-      details.countyError || process.env.E2E_MOCK_ENABLED === "1"
+      details.countyError || isE2eMockEnabled()
         ? noStoreCacheControlHeader
         : cacheControlHeader;
     return NextResponse.json(details, {

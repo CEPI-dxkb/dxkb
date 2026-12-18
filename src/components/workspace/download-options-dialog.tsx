@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import { toast } from "sonner";
 
 const archiveTypeOptions = [{ value: "zip", label: "zip" }];
@@ -94,8 +95,7 @@ function DownloadOptionsForm({
         toast.error("Download failed: no URL returned.");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Download failed.";
-      toast.error(message);
+      toast.error(workspaceErrorMessage(err, "Download failed."));
     }
     setIsSubmitting(false);
   };

@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 
 class ResizeObserverStub {
   observe = vi.fn();
@@ -43,6 +43,7 @@ vi.mock("@/app/(auth)/redirect-action", () => ({
 }));
 
 import * as accountCaches from "@/lib/account-caches";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { CommandPalette } from "../command-palette";
 import { openCommandPalette } from "../command-palette-events";
 
@@ -55,9 +56,7 @@ function setAuth(authed: boolean, user?: { username: string; realm?: string }) {
 }
 
 function renderPalette() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return render(
     <QueryClientProvider client={queryClient}>
       <CommandPalette />
@@ -473,9 +472,7 @@ describe("CommandPalette", () => {
 
     it("empties the query cache, so the next account never reads this one's data", async () => {
       setAuth(true, { username: "alice", realm: "bvbrc" });
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
+      const { queryClient } = createQueryClientHarness();
       render(
         <QueryClientProvider client={queryClient}>
           <CommandPalette />

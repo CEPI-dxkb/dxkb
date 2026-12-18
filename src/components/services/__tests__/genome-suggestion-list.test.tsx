@@ -134,4 +134,26 @@ describe("GenomeSuggestionList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it("shows Searching... over a stale error while a lookup runs", () => {
+    render(
+      <GenomeSuggestionList
+        suggestions={[]}
+        isLoading
+        error="Genome search unavailable"
+        onRetry={vi.fn()}
+        emptyMessage="No genomes found"
+        highlightedIndex={-1}
+        itemRefs={{ current: [] }}
+        onSelect={vi.fn()}
+        onHighlight={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Searching...")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Retry/ }),
+    ).not.toBeInTheDocument();
+  });
 });

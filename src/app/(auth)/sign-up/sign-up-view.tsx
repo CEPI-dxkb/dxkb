@@ -81,7 +81,7 @@ export function SignupView({ redirectTo, prompt, signInHref }: SignupViewProps) 
             {error && <AuthSubmitError key={attempt} message={error} />}
 
             <SignupProfileFields form={form} disabled={isSubmitting} />
-            <SignupPasswordFields form={form} />
+            <SignupPasswordFields form={form} disabled={isSubmitting} />
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? "Creating account..." : "Create account"}

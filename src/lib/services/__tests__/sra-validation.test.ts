@@ -45,6 +45,35 @@ describe("requestSraValidation fallbacks", () => {
     });
   });
 
+  it("condenses a long error answer after stripping its markup", async () => {
+    server.use(
+      http.get(route, () =>
+        HttpResponse.json(
+          { error: `<b>${"x".repeat(400)}</b>` },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: `${"x".repeat(300)}…`,
+    });
+  });
+
+  it("names the accession when the error answer is only whitespace", async () => {
+    server.use(
+      http.get(route, () =>
+        HttpResponse.json({ error: "   " }, { status: 400 }),
+      ),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: "Your input SRR000001 is not valid",
+    });
+  });
+
   it("reports unparseable XML in the status line", async () => {
     server.use(
       http.get(route, () => HttpResponse.json({ xml: "<EXPERIMENT_PACKAGE_SET><oops" })),
@@ -53,6 +82,26 @@ describe("requestSraValidation fallbacks", () => {
     await expect(requestSraValidation("SRR000001")).resolves.toEqual({
       status: "error",
       message: "Failed to parse XML response",
+    });
+  });
+
+  it("condenses a long thrown message after stripping its markup", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new Error(`<b>${"x".repeat(400)}</b>`),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: `${"x".repeat(300)}…`,
+    });
+  });
+
+  it("uses the generic message for a thrown error without text", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error(""));
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: "Something went wrong during validation.",
     });
   });
 

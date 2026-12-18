@@ -1,6 +1,5 @@
 import { LazyResourceChildCollection } from "./lazy-tab-roots";
-import { taxonomySequenceRql } from "@/lib/views/child-resources";
-import { taxonLineageClause, type TaxonViewScope } from "./scope";
+import { taxonGenomesChildRql, type TaxonViewScope } from "./scope";
 
 export function makeSequencesView({ scope }: { scope: TaxonViewScope }) {
   function SequencesView() {
@@ -10,7 +9,7 @@ export function makeSequencesView({ scope }: { scope: TaxonViewScope }) {
         resource="genome_sequence"
         label="Sequences"
         idField="sequence_id"
-        rql={taxonomySequenceRql(taxonLineageClause(scope))}
+        rql={taxonGenomesChildRql(scope)}
         defaultSort="sequence_id:asc"
       />
     );

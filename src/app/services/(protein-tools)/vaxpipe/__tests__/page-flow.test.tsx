@@ -7,18 +7,19 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import React from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
+import { toast } from "sonner";
 
 import VaxpipePage from "@/app/services/(protein-tools)/vaxpipe/page";
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { stubMatchMedia } from "@/test-helpers/match-media";
 import { server } from "@/test-helpers/msw-server";
-import { testAuthUser } from "@/test-helpers/react";
+import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
 // Mol* needs WebGL, which jsdom lacks: the preview's viewer is a marker that names the file it was given.
@@ -32,9 +33,7 @@ vi.mock(
 );
 
 function Providers({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>
       <AuthBoundary user={testAuthUser}>
@@ -145,6 +144,74 @@ describe("Vaxpipe pipeline", () => {
       expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
       // The licence is still open, so Submit is there but held back.
       expect(submit()).toBeDisabled();
+    });
+  });
+
+  describe("run summary", () => {
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "clipboard",
+    );
+
+    afterEach(() => {
+      if (clipboardDescriptor) {
+        Object.defineProperty(navigator, "clipboard", clipboardDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "clipboard");
+      }
+    });
+
+    async function openSummary() {
+      const user = userEvent.setup();
+      render(<VaxpipePage />, { wrapper: Providers });
+      await user.click(
+        screen.getByRole("button", { name: /Review & launch$/ }),
+      );
+      return user;
+    }
+
+    it("copies the summary and says so", async () => {
+      const toastSuccess = vi.spyOn(toast, "success");
+      onTestFinished(() => {
+        toastSuccess.mockRestore();
+      });
+      const user = await openSummary();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText },
+        configurable: true,
+      });
+
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+
+      await waitFor(() => {
+        expect(toastSuccess).toHaveBeenCalledWith(
+          "Run summary copied to clipboard",
+        );
+      });
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringMatching(/^Vaxpipe run\nStructure: not chosen\n/),
+      );
+    });
+
+    it("gives the browser's reason when the copy fails", async () => {
+      const toastError = vi.spyOn(toast, "error");
+      onTestFinished(() => {
+        toastError.mockRestore();
+      });
+      const user = await openSummary();
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+        configurable: true,
+      });
+
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+
+      await waitFor(() => {
+        expect(toastError).toHaveBeenCalledWith(
+          "Could not copy to the clipboard: denied",
+        );
+      });
     });
   });
 

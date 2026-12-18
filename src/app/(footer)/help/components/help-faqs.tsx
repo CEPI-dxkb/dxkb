@@ -7,9 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-
-const linkClassName =
-  "text-primary underline dark:text-link dark:hover:text-foreground";
+import { footerPageLinkClass } from "@/components/footers/footer-page-link";
 
 interface HelpFaq {
   question: string;
@@ -24,7 +22,7 @@ const helpFaqs: HelpFaq[] = [
         No account is needed to browse organisms, search the database or read
         about the analysis services. Signing in is required to submit jobs,
         use your workspace, view your jobs and use the Copilot.{" "}
-        <Link href="/sign-up" className={linkClassName}>
+        <Link href="/sign-up" className={footerPageLinkClass}>
           Create an account
         </Link>{" "}
         to get started.
@@ -41,7 +39,7 @@ const helpFaqs: HelpFaq[] = [
     answer: (
       <>
         Pick a service from the{" "}
-        <Link href="/services" className={linkClassName}>
+        <Link href="/services" className={footerPageLinkClass}>
           services catalog
         </Link>
         , fill in its form and submit it. Each service page links its own
@@ -55,15 +53,15 @@ const helpFaqs: HelpFaq[] = [
     answer: (
       <>
         Each job writes its results to the output folder you choose in your{" "}
-        <Link href="/workspace" className={linkClassName}>
+        <Link href="/workspace" className={footerPageLinkClass}>
           workspace
         </Link>
         . You can follow a job&apos;s progress on the{" "}
-        <Link href="/jobs" className={linkClassName}>
+        <Link href="/jobs" className={footerPageLinkClass}>
           Jobs
         </Link>{" "}
         page and set a default output folder in{" "}
-        <Link href="/settings" className={linkClassName}>
+        <Link href="/settings" className={footerPageLinkClass}>
           Settings
         </Link>
         .
@@ -80,7 +78,7 @@ const helpFaqs: HelpFaq[] = [
     answer: (
       <>
         See the{" "}
-        <Link href="/citations" className={linkClassName}>
+        <Link href="/citations" className={footerPageLinkClass}>
           Citations
         </Link>{" "}
         page for how to cite DXKB and BV-BRC in publications and proposals.
@@ -107,7 +105,7 @@ const HelpFAQs = () => {
           </Accordion>
           <p className="mt-6 text-center text-sm text-muted-foreground">
             More questions are answered on the{" "}
-            <Link href="/faq" className={linkClassName}>
+            <Link href="/faq" className={footerPageLinkClass}>
               FAQ page
             </Link>
             .

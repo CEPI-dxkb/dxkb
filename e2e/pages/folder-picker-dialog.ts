@@ -7,7 +7,7 @@ export interface StripTrace {
   ghostsDuring: number;
 }
 
-export interface FolderPickerDialogOptions {
+interface FolderPickerDialogOptions {
   browseButton?: Locator;
 }
 

@@ -9,7 +9,7 @@ import {
   toSearchParamsRecord,
 } from "@/lib/views/collection-state";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
-import { keywordDebounceMs } from "@/components/filterbar/keyword-search";
+import { keywordDebounceMs } from "@/hooks/use-debounced-draft";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { ResourceCollection } from "../resource-collection";

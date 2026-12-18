@@ -8,7 +8,7 @@ import {
   type MsaViewModel,
 } from "react-msaview";
 
-import { useAppliedTheme } from "@/components/genome-browser/use-applied-theme";
+import { useAppliedTheme } from "@/hooks/use-applied-theme";
 
 import type { MsaControls, MsaSelectionInfo } from "./msa-controls";
 import { defaultSchemeFor } from "./msa-schemes";

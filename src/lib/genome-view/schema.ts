@@ -37,5 +37,3 @@ export const genomeViewRecordSchema = z.looseObject({
 });
 
 export type GenomeViewRecord = z.infer<typeof genomeViewRecordSchema>;
-
-export { isGenomeId } from "./id";

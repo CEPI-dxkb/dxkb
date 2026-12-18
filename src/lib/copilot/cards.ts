@@ -1,4 +1,5 @@
-import { isRecord, text } from "./steps";
+import { isRecord } from "@/lib/utils";
+import { text } from "./steps";
 import type {
   CopilotBlockedAction,
   CopilotClarificationQuestion,

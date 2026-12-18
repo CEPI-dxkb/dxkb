@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/server/route";
-import {
-  fetchUpstream,
-  upstreamServices,
-  upstreamTimeoutMs,
-} from "@/lib/api/upstream-failure";
+import { dataApiRowsResponse } from "@/lib/api/data-api-rows";
 import { getRequiredEnv } from "@/lib/env";
 import { buildGenomeInClause } from "../utils";
 
@@ -53,32 +49,5 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
   const queryString = `?in(genome_id,(${inClause}))&select(${selectFields(body.fields).join(",")})&limit(${String(Math.min(genomeIds.length, 100))})`;
   const url = `${getRequiredEnv("NEXT_PUBLIC_DATA_API")}/genome/${queryString}`;
 
-  const response = await fetchUpstream(
-    url,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: token,
-      },
-    },
-    { service: upstreamServices.dataApi, timeoutMs: upstreamTimeoutMs.dataApi },
-  );
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Genome lookup error:", response.status, errorText);
-    return NextResponse.json(
-      {
-        error: `BV-BRC genome lookup failed: ${String(response.status)} ${response.statusText}`,
-      },
-      { status: response.status },
-    );
-  }
-
-  const data = (await response.json()) as unknown[] | { items?: unknown[] };
-  const results = Array.isArray(data) ? data : data.items ?? [];
-
-  return NextResponse.json({ results });
+  return dataApiRowsResponse(url, token, "genome lookup");
 });
-

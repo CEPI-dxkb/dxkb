@@ -1,13 +1,6 @@
 "use client";
 
-import { HelpCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import SelectedItemsTable from "@/components/services/selected-items-table";
 import {
   ServiceCardContent,
@@ -15,6 +8,7 @@ import {
   ServiceCardHeader,
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import type { VariationAnalysisController } from "./use-variation-analysis-form";
 
 export function SelectedLibrariesSection({
@@ -31,16 +25,9 @@ export function SelectedLibrariesSection({
         <ServiceCardHeader>
           <ServiceCardTitle>
             Selected Libraries
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger aria-label="Help: Files selected for analysis">
-                  <HelpCircle className="service-card-tooltip-icon" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Files selected for analysis</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <ServiceHelpTip label="Selected Libraries">
+              Files selected for analysis
+            </ServiceHelpTip>
           </ServiceCardTitle>
           <ServiceCardDescription>
             Place read files here using the arrow buttons.

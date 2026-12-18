@@ -13,6 +13,7 @@ import type {
   WorkspaceItem,
   WorkspaceReadOptions,
 } from "./domain";
+import type { IdGroupContent } from "./id-group";
 
 export interface ArchiveRequest {
   paths: string[];
@@ -83,6 +84,11 @@ export interface WorkspaceRepository {
 
   appendToIdGroup(input: AppendToIdGroupInput): Promise<void>;
 
+  readIdGroup(
+    path: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<IdGroupContent>;
+
   delete(paths: string[], options?: DeleteOptions): Promise<void>;
 
   /** Copy or move. When `move` is true, the source is deleted. */
@@ -111,9 +117,3 @@ export interface WorkspaceRepository {
     options?: { silent?: boolean },
   ): Promise<[string, number, number, number, string][]>;
 }
-
-/**
- * Opaque repository handle; exposed as an interface so tests can substitute
- * their own adapter.
- */
-export type { WorkspaceRepository as IWorkspaceRepository };

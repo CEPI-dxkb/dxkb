@@ -1,5 +1,6 @@
 import "server-only";
 import type { ProfilePatch, UpstreamProfilePatch } from "@/lib/auth/types";
+import { isRecord } from "@/lib/utils";
 
 /**
  * A JSON Patch on `/settings` replaces all of it and other clients share these accounts, so an
@@ -13,7 +14,7 @@ export function mergeSettingsPatches(
 ): UpstreamProfilePatch[] {
   return patches.flatMap((patch): UpstreamProfilePatch[] => {
     if (patch.path !== "/settings") return [patch];
-    if (!isPlainObject(storedSettings)) {
+    if (!isRecord(storedSettings)) {
       return [
         {
           op: storedSettings === undefined ? "add" : "replace",
@@ -28,8 +29,4 @@ export function mergeSettingsPatches(
       value,
     }));
   });
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

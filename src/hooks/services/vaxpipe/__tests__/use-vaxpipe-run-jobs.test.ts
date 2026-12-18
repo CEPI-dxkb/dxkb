@@ -1,12 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientHarness } from "@/test-helpers/react";
 
 import { useVaxpipeRunJobs } from "../use-vaxpipe-run-jobs";
-import { vaxpipeRunsKey } from "../use-vaxpipe-runs";
 
 function item(id: string, state: string): VaxpipeRunListItem {
   return {

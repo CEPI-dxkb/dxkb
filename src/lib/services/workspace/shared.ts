@@ -1,4 +1,4 @@
-import { workspaceApi } from "./client";
+import { httpWorkspaceRepository } from "./adapters/http-workspace-repository";
 
 export type WorkspaceGetResult = unknown[];
 
@@ -12,7 +12,9 @@ export async function getWorkspaceMetadata(
 ): Promise<WorkspaceGetResult> {
   if (objectPaths.length === 0) return [];
   const decodedPaths = objectPaths.map((p) => decodeURIComponent(p));
-  return workspaceApi.makeRequest<WorkspaceGetResult>("Workspace.get", [
-    { objects: decodedPaths, metadata_only: true },
-  ], options);
+  const result = await httpWorkspaceRepository.getRaw(decodedPaths, {
+    metadataOnly: true,
+    silent: options?.silent,
+  });
+  return (result ?? []) as WorkspaceGetResult;
 }

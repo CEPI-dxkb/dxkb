@@ -32,6 +32,7 @@ import {
   invalidateJobsQueries,
   refreshJobsAfterSubmit,
 } from "@/lib/jobs/recent-submit";
+import { formatPrefixedErrorMessage } from "@/lib/utils";
 
 export interface CopilotActiveTurn {
   sessionId: string;
@@ -108,9 +109,7 @@ interface CopilotRunDeps {
 
 function openFailureMessage(cause: unknown): string {
   if (cause instanceof CopilotClientError) return cause.message;
-  return cause instanceof Error
-    ? `Could not reach ${copilotName}: ${cause.message}`
-    : `Could not reach ${copilotName}.`;
+  return formatPrefixedErrorMessage(`Could not reach ${copilotName}`, cause);
 }
 
 /** Module scope: the React Compiler skips `try` and `for await`. */
@@ -392,10 +391,10 @@ export function useCopilotChat(account: string | null) {
         setError({
           sessionId: run.sessionId,
           kind: "turn",
-          message:
-            cause instanceof Error
-              ? `Stop did not reach ${copilotName}: ${cause.message}`
-              : `Stop did not reach ${copilotName}.`,
+          message: formatPrefixedErrorMessage(
+            `Stop did not reach ${copilotName}`,
+            cause,
+          ),
           query: null,
         });
       })

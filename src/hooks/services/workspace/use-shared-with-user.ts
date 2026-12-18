@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
+import { withWorkspaceRealm } from "@/lib/services/workspace/path-utils";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 
 interface UseSharedWithUserOptions {
@@ -53,10 +54,7 @@ export function useUserWorkspaces({
     queryKey: workspaceQueryKeys.userRoot(username),
     queryFn: async () => {
       const decoded = decodeURIComponent(username);
-      const userSegment = decoded.includes("@")
-        ? decoded
-        : `${decoded}@bvbrc`;
-      return repository.listDirectory({ path: `/${userSegment}` });
+      return repository.listDirectory({ path: `/${withWorkspaceRealm(decoded)}` });
     },
     enabled: enabled && !!username,
     initialData,

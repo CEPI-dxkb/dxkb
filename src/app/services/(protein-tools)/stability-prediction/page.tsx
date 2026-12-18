@@ -2,10 +2,7 @@
 
 import { useStabilityPredictionPage } from "./use-stability-prediction-page";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
-import { fieldErrorMessage } from "@/components/ui/field-error-message";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -18,11 +15,10 @@ import { Switch } from "@/components/ui/switch";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
-import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
+import { PdbStructureSourceFields } from "@/components/services/pdb-structure-source-field";
 import {
   ServiceCardContent,
   ServiceCardHeader,
@@ -30,7 +26,6 @@ import {
 } from "@/components/services/form-ui/service-card";
 import { ServiceFieldLabel } from "@/components/services/form-ui/service-field";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
-import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 
@@ -39,10 +34,7 @@ import {
   stabilityPredictionParameters,
   stabilityPredictionStructure,
 } from "@/lib/services/info/stability-prediction";
-import {
-  pdbSourceSchema,
-  stabilityPredictionModeSchema,
-} from "@/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema";
+import { stabilityPredictionModeSchema } from "@/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema";
 import {
   distanceOptions,
   modeDescriptions,
@@ -57,8 +49,6 @@ const quickReference =
 export default function StabilityPredictionPage() {
   const {
     form,
-    outputPath,
-    pdbSource,
     mode,
     isDistanceApplicable,
     isPdbIdUnknown,
@@ -96,102 +86,17 @@ export default function StabilityPredictionPage() {
               </RequiredFormCardTitle>
             </ServiceCardHeader>
 
-            <ServiceCardContent className="space-y-4">
-              <form.Field name="pdb_source">
-                {(field) => (
-                  <FieldItem>
-                    <ServiceRadioGroup
-                      aria-label="Structure source"
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        const parsed = pdbSourceSchema.safeParse(value);
-                        if (parsed.success) field.handleChange(parsed.data);
-                      }}
-                    >
-                      <div className="service-radio-group-item">
-                        <RadioGroupItem value="pdb_id" id="pdb_source_id" />
-                        <Label htmlFor="pdb_source_id">PDB ID</Label>
-                      </div>
-                      <div className="service-radio-group-item">
-                        <RadioGroupItem value="pdb_file" id="pdb_source_file" />
-                        <Label htmlFor="pdb_source_file">
-                          Upload a PDB file
-                        </Label>
-                      </div>
-                    </ServiceRadioGroup>
-                  </FieldItem>
-                )}
-              </form.Field>
-
-              {pdbSource === "pdb_id" && (
-                <form.Field name="pdb_id">
-                  {(field) => {
-                    const error =
-                      fieldErrorMessage(field) ??
-                      (isPdbIdUnknown
-                        ? "Invalid PDB ID: it is not in the RCSB entry list."
-                        : null);
-                    return (
-                      <FieldItem>
-                        <ServiceFieldLabel field={field}>PDB ID</ServiceFieldLabel>
-                        <div className="w-full md:w-1/2">
-                          <RcsbEntryIdInput
-                            id={field.name}
-                            label="PDB ID"
-                            value={field.state.value}
-                            onValueChange={field.handleChange}
-                            onBlur={() => {
-                              field.handleChange(
-                                field.state.value.trim().toUpperCase(),
-                              );
-                              field.handleBlur();
-                            }}
-                            invalid={error !== null}
-                            describedBy={`${field.name}-hint${error ? ` ${field.name}-error` : ""}`}
-                          />
-                        </div>
-                        <p
-                          id={`${field.name}-hint`}
-                          className="text-xs text-muted-foreground"
-                        >
-                          A 4-character RCSB Protein Data Bank ID. Pick one
-                          from the list, or type to narrow it; Page Up and Page
-                          Down change pages.
-                        </p>
-                        {error && (
-                          <p
-                            id={`${field.name}-error`}
-                            className="text-sm text-destructive"
-                          >
-                            {error}
-                          </p>
-                        )}
-                      </FieldItem>
-                    );
-                  }}
-                </form.Field>
-              )}
-
-              {pdbSource === "pdb_file" && (
-                <form.Field name="pdb_file">
-                  {(field) => (
-                    <FieldItem>
-                      <ServiceFieldLabel field={field}>PDB File</ServiceFieldLabel>
-                      <WorkspaceObjectSelector
-                        id={field.name}
-                        preset="pdb"
-                        placeholder="Select or upload a PDB file..."
-                        value={field.state.value}
-                        invalid={fieldErrorMessage(field) !== null}
-                        onSelectedObjectChange={(obj) => {
-                          field.handleChange(obj?.path ?? "");
-                        }}
-                      />
-                      <FieldErrors field={field} />
-                    </FieldItem>
-                  )}
-                </form.Field>
-              )}
+            <ServiceCardContent>
+              <PdbStructureSourceFields
+                form={form}
+                fileField="pdb_file"
+                idPrefix="stability-prediction"
+                sourceLabels={{
+                  pdbId: "PDB ID",
+                  pdbFile: "Upload a PDB file",
+                }}
+                isPdbIdUnknown={isPdbIdUnknown}
+              />
             </ServiceCardContent>
           </Card>
         </div>
@@ -409,40 +314,12 @@ export default function StabilityPredictionPage() {
                 />
               </RequiredFormCardTitle>
             </ServiceCardHeader>
-
-            <ServiceCardContent className="space-y-6">
-              <form.Field name="output_path">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      required
-                      value={field.state.value}
-                      onChange={(value) => {
-                        field.handleChange(value);
-                      }}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-
-              <form.Field name="output_file">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      variant="name"
-                      required
-                      value={field.state.value}
-                      onChange={(value) => {
-                        field.handleChange(value);
-                      }}
-                      outputFolderPath={outputPath}
-                      onValidationChange={setIsOutputNameValid}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
+            <ServiceCardContent>
+              <ServiceFormOutputFields
+                form={form}
+                className="space-y-6"
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </ServiceCardContent>
           </Card>
         </div>
@@ -453,7 +330,6 @@ export default function StabilityPredictionPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={isSubmitDisabled}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

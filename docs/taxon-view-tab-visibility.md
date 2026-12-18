@@ -275,8 +275,8 @@ tooltip (for example "No experiments for this taxon.").
   `diffTabAvailability` and passes that promise
   (`Promise<TabAvailabilityMap<OrganismViewKey>>`) to `OrganismLandingShell` as
   `streamedAvailability`. The rail shows the policy gates immediately and merges
-  the resolved delta (`applyTabAvailabilityDelta`) onto the initial items once
-  the promise settles, without re-serializing tab labels or icons. The active
+  the resolved delta (`applyTabAvailabilityDelta`, through `StreamedAvailability`)
+  onto the initial items once the promise settles, without re-serializing tab labels or icons. The active
   tab is still chosen from the unchecked views, so a link to a tab that turns
   out to be empty still opens it.
 

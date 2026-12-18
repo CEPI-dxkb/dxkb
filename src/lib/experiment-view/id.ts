@@ -1,8 +1,8 @@
-export const maxExperimentIdLength = 1_000;
-export const experimentIdPattern = /^(?=.*[1-9])\d+$/;
+import {
+  isDataApiIdentifier,
+  positiveIntegerIdPattern,
+} from "@/lib/data-api/limits";
 
 export function isExperimentId(value: string): boolean {
-  return (
-    value.length <= maxExperimentIdLength && experimentIdPattern.test(value)
-  );
+  return isDataApiIdentifier(value) && positiveIntegerIdPattern.test(value);
 }

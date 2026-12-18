@@ -11,6 +11,11 @@ interface RetryableQuery {
 interface PendingRetry {
   error: unknown;
   identity: string;
+  done: boolean;
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof value === "object" && value !== null && "then" in value;
 }
 
 /**
@@ -26,7 +31,9 @@ export function useRetryKeepingError(
   const settled =
     pending !== null &&
     (pending.identity !== identity ||
-      (!isFetching && (error == null || error !== pending.error)));
+      (pending.done &&
+        !isFetching &&
+        (error == null || error !== pending.error)));
   if (settled) setPending(null);
   const retrying = pending !== null && !settled;
   const shownError: unknown = error ?? (retrying ? pending.error : null);
@@ -35,8 +42,18 @@ export function useRetryKeepingError(
     error: shownError,
     retrying,
     retry: () => {
-      setPending({ error, identity });
-      void refetch();
+      const result = refetch();
+      if (!isThenable(result)) {
+        setPending({ error, identity, done: true });
+        return;
+      }
+      const mine: PendingRetry = { error, identity, done: false };
+      setPending(mine);
+      void Promise.resolve(result).finally(() => {
+        setPending((current) =>
+          current === mine ? { ...mine, done: true } : current,
+        );
+      });
     },
   };
 }

@@ -18,7 +18,16 @@ import { isFolder } from "@/lib/services/workspace/utils";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { sanitizePathSegment } from "@/lib/services/workspace/path-utils";
 import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
+import { useUpdateObjectType } from "@/hooks/services/workspace/use-update-object-type";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
+
+export interface WorkspaceDialogBusy {
+  delete: boolean;
+  copy: boolean;
+  editType: boolean;
+  createFolder: boolean;
+  createWorkspace: boolean;
+}
 
 export interface UseWorkspaceDialogHandlersOptions {
   currentDirectoryPath: string;
@@ -55,13 +64,11 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     },
     onSuccess: () => {
       clearSelection();
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "delete" });
       invalidateWorkspaceQueries(queryClient);
     },
     onError: (err) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to delete.";
-      toast.error(message);
+      toast.error(workspaceErrorMessage(err, "Failed to delete."));
     },
   });
 
@@ -79,7 +86,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       return { objects, isMove };
     },
     onSuccess: ({ objects, isMove }, { firstDestName, destinationPath }) => {
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "copy" });
       clearSelection();
       invalidateWorkspaceQueries(queryClient);
 
@@ -110,8 +117,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
         message = `Can not overwrite '${fullPath}'`;
         description = undefined;
       } else {
-        message =
-          err instanceof Error ? err.message : isMove ? "Move failed." : "Copy failed.";
+        message = workspaceErrorMessage(err, isMove ? "Move failed." : "Copy failed.");
         const apiResponse = apiError?.apiResponse;
         description =
           apiResponse !== undefined && apiResponse !== null
@@ -133,7 +139,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       return safeName;
     },
     onSuccess: (safeName) => {
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "createFolder" });
       clearSelection();
       invalidateWorkspaceQueries(queryClient);
       toast.success(namedObjectConfirmation("Created", "Folder", safeName));
@@ -153,7 +159,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
       return safeName;
     },
     onSuccess: (safeName) => {
-      dispatch({ type: "CLOSE" });
+      dispatch({ type: "CLOSE", only: "createWorkspace" });
       clearSelection();
       invalidateWorkspaceQueries(queryClient);
       toast.success(
@@ -167,30 +173,9 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     },
   });
 
-  const editTypeMutation = useMutation({
-    mutationFn: async ({
-      path,
-      newType,
-    }: {
-      path: string;
-      newType: string;
-      itemName?: string;
-    }) => {
-      await repository.updateObjectType(path, newType);
-    },
-    onSuccess: (_, { newType, itemName }) => {
-      clearSelection();
-      dispatch({ type: "CLOSE" });
-      invalidateWorkspaceQueries(queryClient);
-      toast.success("Object type updated", {
-        description: `${itemName ?? ""} is now type "${newType}".`,
-      });
-    },
-    onError: (err) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to update object type.";
-      toast.error(message);
-    },
+  const updateObjectType = useUpdateObjectType(() => {
+    clearSelection();
+    dispatch({ type: "CLOSE", only: "editType" });
   });
 
   const handleConfirmDelete = (): Promise<void> => {
@@ -283,25 +268,25 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     await createWorkspaceMutation.mutateAsync(safeName);
   };
 
-  const handleEditTypeConfirm = (newType: string): Promise<void> => {
-    if (activeDialog?.type !== "editType") return Promise.resolve();
+  const handleEditTypeConfirm = (newType: string) => {
+    if (activeDialog?.type !== "editType") return;
     const item = activeDialog.item;
-    if (!item.path) return Promise.resolve();
-    editTypeMutation.mutate({ path: item.path, newType, itemName: item.name });
-    return Promise.resolve();
+    if (!item.path) return;
+    updateObjectType.mutate({ item, newType });
   };
 
-  const isDialogLoading =
-    deleteMutation.isPending ||
-    copyMutation.isPending ||
-    createFolderMutation.isPending ||
-    createWorkspaceMutation.isPending ||
-    editTypeMutation.isPending;
+  const dialogBusy: WorkspaceDialogBusy = {
+    delete: deleteMutation.isPending,
+    copy: copyMutation.isPending,
+    editType: updateObjectType.isPending,
+    createFolder: createFolderMutation.isPending,
+    createWorkspace: createWorkspaceMutation.isPending,
+  };
 
   return {
     dialogState: state,
     dialogDispatch: dispatch,
-    isDialogLoading,
+    dialogBusy,
     handleConfirmDelete,
     handleCopyConfirm,
     handleCreateFolder,

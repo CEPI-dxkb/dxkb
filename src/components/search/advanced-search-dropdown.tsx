@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import {
   createContext,
   useContext,
-  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -12,10 +11,9 @@ import {
   type RefObject,
 } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { usePendingOpenDismissal } from "@/components/search/lazy-popup-trigger";
 
 interface AdvancedSearchDropdownProps {
-  className?: string;
   /**
    * Shows an icon in place of the label while the nearest `@container` ancestor is
    * narrower than `@md`. Only meaningful under such a container: with none, the
@@ -45,13 +43,11 @@ const AdvancedSearchMenu = dynamic(
 
 function AdvancedSearchTriggerButton({
   buttonRef,
-  className,
   collapsible,
   onActivate,
   onCancel,
 }: {
   buttonRef?: RefObject<HTMLButtonElement | null>;
-  className?: string;
   collapsible: boolean;
   onActivate?: (fromKeyboard: boolean) => void;
   onCancel?: () => void;
@@ -75,10 +71,7 @@ function AdvancedSearchTriggerButton({
       aria-haspopup="menu"
       aria-expanded={false}
       title={collapsible ? "Advanced Search" : undefined}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-r-md border border-l-0 border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        className,
-      )}
+      className="inline-flex shrink-0 items-center gap-1 rounded-r-md border border-l-0 border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       onClick={
         onActivate
           ? () => {
@@ -103,13 +96,11 @@ function AdvancedSearchTriggerButton({
 }
 
 function AdvancedSearchLoadingButton({
-  className,
   collapsible,
   pendingOpen,
   onActivate,
   onCancel,
 }: {
-  className?: string;
   collapsible: boolean;
   pendingOpen: boolean;
   onActivate: (fromKeyboard: boolean) => void;
@@ -117,56 +108,11 @@ function AdvancedSearchLoadingButton({
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!pendingOpen) return;
-
-    if (
-      document.activeElement === null ||
-      document.activeElement === document.body
-    ) {
-      buttonRef.current?.focus({ preventScroll: true });
-    }
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onCancel();
-      }
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        buttonRef.current &&
-        event.target instanceof Node &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        onCancel();
-      }
-    };
-
-    const handleFocusIn = (event: FocusEvent) => {
-      if (
-        buttonRef.current &&
-        event.target instanceof Node &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        onCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("focusin", handleFocusIn);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("focusin", handleFocusIn);
-    };
-  }, [pendingOpen, onCancel]);
+  usePendingOpenDismissal(buttonRef, pendingOpen, onCancel);
 
   return (
     <AdvancedSearchTriggerButton
       buttonRef={buttonRef}
-      className={className}
       collapsible={collapsible}
       onActivate={onActivate}
       onCancel={pendingOpen ? onCancel : undefined}
@@ -175,7 +121,6 @@ function AdvancedSearchLoadingButton({
 }
 
 export function AdvancedSearchDropdown({
-  className,
   collapsible = false,
 }: AdvancedSearchDropdownProps) {
   const [activated, setActivated] = useState(false);
@@ -195,7 +140,6 @@ export function AdvancedSearchDropdown({
 
   const fallback = (
     <AdvancedSearchLoadingButton
-      className={className}
       collapsible={collapsible}
       pendingOpen={pendingOpen}
       onActivate={activate}
@@ -206,7 +150,6 @@ export function AdvancedSearchDropdown({
   if (!activated) {
     return (
       <AdvancedSearchTriggerButton
-        className={className}
         collapsible={collapsible}
         onActivate={activate}
       />
@@ -216,7 +159,6 @@ export function AdvancedSearchDropdown({
   return (
     <TriggerFallbackContext.Provider value={fallback}>
       <AdvancedSearchMenu
-        className={className}
         collapsible={collapsible}
         defaultOpen={pendingOpen}
         keyboardOpen={keyboardOpen}

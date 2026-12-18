@@ -18,7 +18,6 @@ export interface WorkspaceItemPermissions {
 }
 
 export type WorkspaceItemRaw = ResolvedPathObject | Record<string, unknown>;
-export type WorkspaceMetadataRaw = unknown[] | null;
 
 /**
  * Canonical item shared by the workspace browser, selector, and service pages.
@@ -67,12 +66,6 @@ export interface SearchWorkspaceObjectsInput {
 export interface WorkspaceReadOptions {
   metadataOnly?: boolean;
   silent?: boolean;
-}
-
-export interface WorkspaceMetadata {
-  path: string;
-  object: WorkspaceItem | null;
-  raw: WorkspaceMetadataRaw;
 }
 
 export interface DeleteOptions {

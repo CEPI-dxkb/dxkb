@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { GraphDetailPanel } from "../graph-detail-panel";
 import type { GEdge, GNode, GraphSelection } from "@/lib/interactions/types";
 
@@ -105,6 +106,20 @@ describe("GraphDetailPanel", () => {
       expect(within(items[2]).getByText("Detection method")).toBeInTheDocument();
       // Bulk cards draw no per-edge buttons, even when incident edges exist.
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("writes the selection counts with a comma under another locale", () => {
+      stubNumberLocale("de-DE");
+      const nodes = Array.from({ length: 12_345 }, (_, index) => ({
+        id: `fig|${String(index)}`,
+        kind: "host" as const,
+      }));
+
+      renderPanel({ selection: { nodes, edges: [edge] } });
+
+      expect(
+        screen.getByText("12,345 proteins and 1 interaction selected."),
+      ).toBeInTheDocument();
     });
 
     it("leaves the Gene row out of a card whose heading already shows the gene", () => {

@@ -7,7 +7,7 @@ import type { JsonOverride } from "../../mocks/backends";
 export const e2eUsername = "e2e-test-user@patricbrc.org";
 export const e2eHomePath = `/${e2eUsername}/home`;
 
-export const mockWorkspaceItems = [
+const mockWorkspaceItems = [
   {
     name: "home",
     path: e2eHomePath,
@@ -53,7 +53,7 @@ export interface TupleItem {
   linkReference?: string;
 }
 
-export function workspaceTuple(item: TupleItem): unknown[] {
+function workspaceTuple(item: TupleItem): unknown[] {
   const parentWithSlash = item.parentPath.endsWith("/") ? item.parentPath : `${item.parentPath}/`;
   return [
     item.name,
@@ -75,7 +75,7 @@ interface MockLsOptions {
   pathItems: Record<string, TupleItem[]>;
 }
 
-export function mockWorkspaceLsResult(options: MockLsOptions): unknown {
+function mockWorkspaceLsResult(options: MockLsOptions): unknown {
   const map: Record<string, unknown[][]> = {};
   for (const [path, items] of Object.entries(options.pathItems)) {
     map[path] = items.map(workspaceTuple);
@@ -83,7 +83,7 @@ export function mockWorkspaceLsResult(options: MockLsOptions): unknown {
   return [map];
 }
 
-export function mockListPermissionsResult(paths: string[]): unknown {
+function mockListPermissionsResult(paths: string[]): unknown {
   const map: Record<string, [string, string][]> = {};
   for (const path of paths) {
     map[path] = [[e2eUsername, "o"]];
@@ -91,7 +91,7 @@ export function mockListPermissionsResult(paths: string[]): unknown {
   return [map];
 }
 
-export function mockWorkspaceGetContent(content: string): unknown {
+function mockWorkspaceGetContent(content: string): unknown {
   return [[[{ name: "favorites.json", type: "json" }, content]]];
 }
 
@@ -335,10 +335,15 @@ export function buildWorkspaceOverrides(
     buildBrowserRpcSuccess([[]]),
   );
 
-  const duOverride = workspaceRpcOverride(
-    "Workspace.du",
-    buildBrowserRpcSuccess([[]]),
-  );
+  const duOverride: JsonOverride = {
+    ...workspaceRpcOverride("Workspace.du", ""),
+    body: ({ parsedBody }) => {
+      const params = (parsedBody as { params?: { paths?: string[] }[] } | null)
+        ?.params?.[0];
+      const paths = params?.paths ?? [];
+      return buildBrowserRpcSuccess([paths.map((path) => [path, 0, 0, 0, ""])]);
+    },
+  };
 
   // Known paths resolve against `pathItems` (path resolution needs them);
   // unknown ones get a 500 so the output-name availability check treats them

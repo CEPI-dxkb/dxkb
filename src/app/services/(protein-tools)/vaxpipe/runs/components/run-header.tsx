@@ -4,11 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, FolderOpen } from "lucide-react";
 
+import { CopyTextButton } from "@/components/shared/copy-text-button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
 import { useNow } from "@/hooks/use-now";
+import { formatElapsedSeconds } from "@/lib/jobs/formatting";
 import { formatDate } from "@/lib/services/workspace/helpers";
-import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
+import { runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
   isTerminalRunState,
   type VaxpipeRunSummary,
@@ -16,7 +18,6 @@ import {
 import type { ResultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { CancelRunDialog } from "./cancel-run-dialog";
-import { CopyTextButton } from "./copy-text-button";
 import { outputFolderHref, vaxpipeRunsPath } from "./run-page-utils";
 import { RunStateBadge } from "./run-state-badge";
 
@@ -86,7 +87,7 @@ interface RunHeaderProps {
 /** The run's title, state, facts, live elapsed time and actions. */
 export function RunHeader({ run, stage }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
-  const elapsed = formatRunDuration(runElapsedSeconds(run, now));
+  const elapsed = formatElapsedSeconds(runElapsedSeconds(run, now));
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Set when the cancel confirmation opens, not when the cancel succeeds: a
   // read can show the run stopped while the dialog is open or its request is in

@@ -1,18 +1,22 @@
 import {
   CheckCircle2,
+  CircleHelp,
   XCircle,
   Clock,
   AlertCircle,
   Ban,
   Trash2,
 } from "lucide-react";
+import type { JobStatus } from "@/types/workspace";
 import { CirclePlaySpinner } from "./icons";
-import { queuedJobStatuses, runningJobStatuses } from "./status-groups";
 
-export const statusConfig: Record<
-  string,
-  { icon: React.ElementType; className: string; label: string }
-> = {
+interface StatusDisplay {
+  icon: React.ElementType;
+  className: string;
+  label: string;
+}
+
+const statusConfig: Record<JobStatus, StatusDisplay> = {
   completed: {
     icon: CheckCircle2,
     className: "text-success",
@@ -49,17 +53,23 @@ export const statusConfig: Record<
   },
 };
 
+/** A status's icon, color class and label; a status the app does not know gets the help icon and its raw value. */
+export function jobStatusDisplay(status: string): StatusDisplay {
+  return Object.hasOwn(statusConfig, status)
+    ? statusConfig[status as JobStatus]
+    : { icon: CircleHelp, className: "", label: status };
+}
+
 // The status groups live in the import-free `status-groups.ts`, which the list route shares.
 export {
+  activeJobStatuses,
   failedJobStatuses,
   queuedJobStatuses,
   runningJobStatuses,
 } from "./status-groups";
 
-export const activeJobStatuses: readonly string[] = [
-  ...queuedJobStatuses,
-  ...runningJobStatuses,
-];
+export const outputErrorFallback =
+  "The job service did not return this output.";
 
 /** Sum a status-count summary over a group of statuses; a missing key counts 0. */
 export function sumStatusCounts(

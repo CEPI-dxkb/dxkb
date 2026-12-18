@@ -1,14 +1,14 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { WorkspaceObjectSelector } from "../workspace-object-selector";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { AuthBoundary } from "@/lib/auth/provider";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
-import { testAuthUser } from "@/test-helpers/react";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
+import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 function Providers({ children }: { children: ReactNode }) {
@@ -20,9 +20,7 @@ function Providers({ children }: { children: ReactNode }) {
       ],
     },
   });
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>
       <AuthBoundary user={testAuthUser}>
@@ -172,9 +170,7 @@ describe("WorkspaceObjectSelector searchOnInteraction", () => {
         ],
       },
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     render(
       <QueryClientProvider client={queryClient}>
         <AuthBoundary user={testAuthUser}>
@@ -253,9 +249,7 @@ describe("WorkspaceObjectSelector fields on one form", () => {
         ],
       },
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     render(
       <QueryClientProvider client={queryClient}>
         <AuthBoundary user={testAuthUser}>

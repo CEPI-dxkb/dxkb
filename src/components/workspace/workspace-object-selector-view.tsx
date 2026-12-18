@@ -3,21 +3,15 @@
 import {
   useId,
   type ChangeEvent,
-  type CSSProperties,
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
-import {
-  AlertCircle,
-  ChevronDown,
-  FolderOpen,
-  Loader2,
-  Search,
-} from "lucide-react";
+import { AlertCircle, ChevronDown, FolderOpen, Search } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
+import { AnchoredSuggestionPortal } from "@/components/shared/anchored-suggestion-portal";
+import { SuggestionListStatus } from "@/components/shared/suggestion-list-status";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +26,9 @@ export function WorkspaceObjectSelectorView({
   objects,
   loading,
   error,
+  onRetry,
   showDropdown,
   highlightedIndex,
-  dropdownLayout,
   listboxId,
   inputRef,
   inputElementRef,
@@ -53,7 +47,6 @@ export function WorkspaceObjectSelectorView({
   const resolvedListboxId = listboxId ?? generatedListboxId;
   const hasActiveOption =
     showDropdown &&
-    dropdownLayout.rect !== null &&
     !loading &&
     !error &&
     highlightedIndex >= 0 &&
@@ -108,21 +101,30 @@ export function WorkspaceObjectSelectorView({
               className={`size-4 transition-transform ${showDropdown ? "rotate-180" : ""}`}
             />
           </Button>
-          {showDropdown && (
+          <AnchoredSuggestionPortal
+            anchorRef={inputRef}
+            dropdownRef={dropdownRef}
+            open={showDropdown}
+            preferredHeight={640}
+            minHeight={288}
+            maxUpwardHeight={360}
+            layer="dialog"
+            id={resolvedListboxId}
+            role="listbox"
+          >
             <WorkspaceObjectDropdown
               objects={objects}
               loading={loading}
               error={error}
+              onRetry={onRetry}
               searchQuery={searchQuery}
               highlightedIndex={highlightedIndex}
-              dropdownLayout={dropdownLayout}
-              dropdownRef={dropdownRef}
               itemRefs={itemRefs}
               onObjectClick={onObjectClick}
               onObjectHighlight={onObjectHighlight}
               listboxId={resolvedListboxId}
             />
-          )}
+          </AnchoredSuggestionPortal>
         </div>
         {browse ? (
           <Button
@@ -144,12 +146,6 @@ export function WorkspaceObjectSelectorView({
   );
 }
 
-interface DropdownLayout {
-  openUpward: boolean;
-  maxHeight: number;
-  rect: { top: number; left: number; width: number; bottom?: number } | null;
-}
-
 interface WorkspaceObjectSelectorViewProps {
   id?: string;
   className?: string;
@@ -161,9 +157,9 @@ interface WorkspaceObjectSelectorViewProps {
   objects: WorkspaceObject[];
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
   showDropdown: boolean;
   highlightedIndex: number;
-  dropdownLayout: DropdownLayout;
   listboxId?: string;
   inputRef: RefObject<HTMLDivElement | null>;
   inputElementRef: RefObject<HTMLInputElement | null>;
@@ -189,10 +185,9 @@ function WorkspaceObjectDropdown({
   objects,
   loading,
   error,
+  onRetry,
   searchQuery,
   highlightedIndex,
-  dropdownLayout,
-  dropdownRef,
   itemRefs,
   onObjectClick,
   onObjectHighlight,
@@ -202,106 +197,70 @@ function WorkspaceObjectDropdown({
   | "objects"
   | "loading"
   | "error"
+  | "onRetry"
   | "searchQuery"
   | "highlightedIndex"
-  | "dropdownLayout"
-  | "dropdownRef"
   | "itemRefs"
   | "onObjectClick"
   | "onObjectHighlight"
 > & { listboxId: string }) {
-  const { rect, openUpward, maxHeight } = dropdownLayout;
-  if (!rect || typeof document === "undefined") return null;
-
-  // z-50 is the dialog tier: the list mounts after any open dialog, so it stacks above the
-  // dialog's backdrop and popup.
-  return createPortal(
-    <div
-      id={listboxId}
-      ref={dropdownRef}
-      role="listbox"
-      className={cn(
-        "fixed left-(--dropdown-left) z-50 max-h-(--dropdown-max-height) w-(--dropdown-width) scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent overflow-y-auto rounded-md border bg-popover shadow-md hover:scrollbar-thumb-muted-foreground/40 dark:scrollbar-thumb-muted-foreground/30 dark:hover:scrollbar-thumb-muted-foreground/50",
-        openUpward ? "top-auto bottom-(--dropdown-bottom)" : "top-(--dropdown-top)",
-      )}
-      style={
-        {
-          "--dropdown-top": `${String(rect.top)}px`,
-          "--dropdown-bottom":
-            rect.bottom === undefined ? undefined : `${String(rect.bottom)}px`,
-          "--dropdown-left": `${String(rect.left)}px`,
-          "--dropdown-width": `${String(rect.width)}px`,
-          "--dropdown-max-height": `${String(maxHeight)}px`,
-        } as CSSProperties
+  return (
+    <SuggestionListStatus
+      loading={loading}
+      error={error === null ? null : `Failed to load workspace objects: ${error}`}
+      onRetry={onRetry}
+      empty={objects.length === 0}
+      emptyMessage={
+        searchQuery
+          ? "No objects found matching your search"
+          : "No objects found"
       }
+      loadingLabel="Loading..."
     >
-      {error ? (
-        <div className="p-4">
-          <Alert variant="destructive">
-            <AlertCircle className="size-4" />
-            <AlertDescription>
-              Failed to load workspace objects: {error}
-            </AlertDescription>
-          </Alert>
-        </div>
-      ) : loading ? (
-        <div className="flex items-center justify-center p-4">
-          <Loader2 className="mr-2 size-4 animate-spin" />
-          <span className="text-sm text-muted-foreground">Loading...</span>
-        </div>
-      ) : objects.length > 0 ? (
-        objects.map((object, index) => {
-          const cleanPath =
-            object.path.replace(/^\/[^/]+@[^/]+/, "") ||
-            object.path ||
-            object.name ||
-            "Unnamed Object";
-          return (
-            <button
-              id={`${listboxId}-option-${String(index)}`}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={highlightedIndex === index}
-              key={object.path}
-              ref={(element) => {
-                itemRefs.current[index] = element;
-              }}
-              className={cn(
-                "group/option flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent",
-                highlightedIndex === index && "bg-accent",
-              )}
-              onClick={() => {
-                onObjectClick(object);
-              }}
-              onMouseEnter={() => {
-                onObjectHighlight(index);
-              }}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {object.name}
-                </span>
-                <span
-                  className={cn(
-                    "block truncate text-xs text-muted-foreground group-hover/option:text-accent-foreground",
-                    highlightedIndex === index && "text-accent-foreground",
-                  )}
-                >
-                  {cleanPath}
-                </span>
+      {objects.map((object, index) => {
+        const cleanPath =
+          object.path.replace(/^\/[^/]+@[^/]+/, "") ||
+          object.path ||
+          object.name ||
+          "Unnamed Object";
+        return (
+          <button
+            id={`${listboxId}-option-${String(index)}`}
+            type="button"
+            role="option"
+            tabIndex={-1}
+            aria-selected={highlightedIndex === index}
+            key={object.path}
+            ref={(element) => {
+              itemRefs.current[index] = element;
+            }}
+            className={cn(
+              "group/option flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent",
+              highlightedIndex === index && "bg-accent",
+            )}
+            onClick={() => {
+              onObjectClick(object);
+            }}
+            onMouseEnter={() => {
+              onObjectHighlight(index);
+            }}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                {object.name}
               </span>
-            </button>
-          );
-        })
-      ) : (
-        <p className="py-4 text-center text-sm text-muted-foreground">
-          {searchQuery
-            ? "No objects found matching your search"
-            : "No objects found"}
-        </p>
-      )}
-    </div>,
-    document.body,
+              <span
+                className={cn(
+                  "block truncate text-xs text-muted-foreground group-hover/option:text-accent-foreground",
+                  highlightedIndex === index && "text-accent-foreground",
+                )}
+              >
+                {cleanPath}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </SuggestionListStatus>
   );
 }

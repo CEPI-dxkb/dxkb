@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { OrganismGeoDistribution } from "@/lib/services/organisms/types";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,6 @@ import {
   animateTransform,
   countryBounds,
   fitTransform,
-  prefersReducedMotion,
   worldMapScale,
   worldProjection,
   type Bounds,

@@ -1,5 +1,6 @@
 import type { PickRejection } from "@/hooks/services/use-pick-check";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 export const vaxpipePdbCheckBytes = 10 * 1024 * 1024;
 
@@ -147,8 +148,10 @@ export async function checkVaxpipePdbFile(
       : { rejection: null, summary };
   } catch (error) {
     console.error("Failed to read PDB file:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to read the PDB file";
+    const message = formatUserFacingErrorMessage(
+      error,
+      "Failed to read the PDB file",
+    );
     return {
       rejection: { title: "Could not read the PDB file", message },
       summary: null,

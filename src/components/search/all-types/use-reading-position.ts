@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "re
 
 import {
   jumpTo,
-  prefersReducedMotion,
   sectionHeadingId,
   trackReading,
   type Jump,
   type SectionStop,
 } from "@/components/search/all-types/reading-position";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { TypeResults } from "@/lib/search/all-types-search";
 
 /** The effect's dependency: the cards on the page as `id:position` pairs. */

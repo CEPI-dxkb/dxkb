@@ -2,8 +2,8 @@
 
 import { AlertCircle } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 import type { ViewerStatus } from "./use-molstar-plugin";
 
 interface MolstarStatusOverlayProps {
@@ -42,9 +42,7 @@ export function MolstarStatusOverlay({
             {errorMessage}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Retry
-        </Button>
+        <QueryRetryButton retrying={false} onRetry={onRetry} />
       </div>
     );
   }

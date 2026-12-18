@@ -355,79 +355,47 @@ describe("genome service", () => {
       expect(capturedBody.params?.[0].objects).toEqual(["/user/mygroup"]);
     });
 
-    it("returns genome ids from base64 encoded data", async () => {
-      const groupJson = JSON.stringify({
-        id_list: { genome_id: ["b64-g1", "b64-g2"] },
-      });
-      const base64Data = Buffer.from(groupJson).toString("base64");
+    it("returns empty array when id_list has no genome_id", async () => {
       server.use(
         http.post("/api/services/workspace", () =>
           HttpResponse.json({
-            result: [[["metadata-placeholder", base64Data]]],
+            result: [[["metadata", JSON.stringify({ id_list: { feature_id: ["f1"] } })]]],
           }),
         ),
       );
 
-      const result = await getGenomeIdsFromGroup("/user/encoded-group");
-
-      expect(result).toEqual(["b64-g1", "b64-g2"]);
-    });
-
-    it("passes object data through as-is", async () => {
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [[["metadata", { id_list: { genome_id: ["obj-g1"] } }]]],
-          }),
-        ),
-      );
-
-      const result = await getGenomeIdsFromGroup("/user/obj-group");
-
-      expect(result).toEqual(["obj-g1"]);
-    });
-
-    it.each([
-      [
-        "decoded data has no id_list",
-        { some_other_field: "value" },
-        "/user/empty-group",
-      ],
-      [
-        "id_list has no genome_id",
-        { id_list: { feature_id: ["f1"] } },
-        "/user/no-genomes",
-      ],
-    ])("returns empty array when %s", async (_label, decoded, path) => {
-      const groupData = JSON.stringify(decoded);
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [[["metadata", groupData]]],
-          }),
-        ),
-      );
-
-      const result = await getGenomeIdsFromGroup(path);
+      const result = await getGenomeIdsFromGroup("/user/no-genomes");
 
       expect(result).toEqual([]);
     });
 
-    it("filters non-string entries from genome_id array", async () => {
-      const groupData = JSON.stringify({
-        id_list: { genome_id: ["g1", 123, null, "g2", undefined] },
-      });
+    it.each([
+      [
+        "has no id_list",
+        { some_other_field: "value" },
+        "Workspace ID group content must contain an id_list object",
+      ],
+      [
+        "lists non-string genome ids",
+        { id_list: { genome_id: ["g1", 123, null, "g2"] } },
+        "Workspace ID group id_list.genome_id must be a string array",
+      ],
+      [
+        "stores genome_id as neither a list nor a string",
+        { id_list: { genome_id: { a: 1 } } },
+        "Workspace ID group id_list.genome_id must be a string array",
+      ],
+      ["holds undecodable text", "not json, not base64!", "Workspace ID group contains invalid JSON content"],
+    ])("says why a group that %s cannot be read", async (_label, decoded, message) => {
       server.use(
         http.post("/api/services/workspace", () =>
           HttpResponse.json({
-            result: [[["metadata", groupData]]],
+            result: [[["metadata", typeof decoded === "string" ? decoded : JSON.stringify(decoded)]]],
           }),
         ),
       );
 
-      const result = await getGenomeIdsFromGroup("/user/mixed-group");
-
-      expect(result).toEqual(["g1", "g2"]);
+      await expect(getGenomeIdsFromGroup("/user/bad-group")).rejects.toThrow(message);
     });
 
     it("splits a genome_id stored as one comma-separated string", async () => {
@@ -446,21 +414,6 @@ describe("genome service", () => {
       const result = await getGenomeIdsFromGroup("/user/string-group");
 
       expect(result).toEqual(["727.1572", "727.1525", "727.1554"]);
-    });
-
-    it("returns empty array when genome_id is neither a list nor a string", async () => {
-      const groupData = JSON.stringify({ id_list: { genome_id: { a: 1 } } });
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [[["metadata", groupData]]],
-          }),
-        ),
-      );
-
-      const result = await getGenomeIdsFromGroup("/user/odd-group");
-
-      expect(result).toEqual([]);
     });
 
     it("throws on HTTP error", async () => {
@@ -483,7 +436,7 @@ describe("genome service", () => {
       );
 
       await expect(getGenomeIdsFromGroup("/user/bad-response")).rejects.toThrow(
-        "Invalid workspace response for genome group",
+        "Workspace.get returned an invalid ID group response",
       );
     });
 
@@ -543,50 +496,6 @@ describe("genome service", () => {
 
       await expect(pending).resolves.toEqual([]);
       expect(requestSignal?.aborted).toBe(true);
-    });
-
-    it("handles container-as-object with metadata/data format", async () => {
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [
-              [
-                {
-                  metadata: "meta-info",
-                  data: JSON.stringify({ id_list: { genome_id: ["md-g1"] } }),
-                },
-              ],
-            ],
-          }),
-        ),
-      );
-
-      const result = await getGenomeIdsFromGroup("/user/md-format");
-
-      expect(result).toEqual(["md-g1"]);
-    });
-
-    it("handles first-value-in-object format", async () => {
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [
-              {
-                "/user/group": [
-                  [
-                    "metadata",
-                    JSON.stringify({ id_list: { genome_id: ["fv-g1"] } }),
-                  ],
-                ],
-              },
-            ],
-          }),
-        ),
-      );
-
-      const result = await getGenomeIdsFromGroup("/user/fv-format");
-
-      expect(result).toEqual(["fv-g1"]);
     });
   });
 
@@ -656,14 +565,16 @@ describe("genome service", () => {
       );
     });
 
-    it("returns empty array on AbortError", async () => {
-      vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
-        new DOMException("The operation was aborted.", "AbortError"),
+    it("falls back to the generic message when the only error text is a marker", async () => {
+      server.use(
+        http.post("/api/services/workspace", () =>
+          HttpResponse.json({ error: "_ERROR_" }, { status: 500 }),
+        ),
       );
 
-      const result = await fetchGenomeGroupMembers("/user/aborted");
-
-      expect(result).toEqual([]);
+      await expect(fetchGenomeGroupMembers("/user/group")).rejects.toThrow(
+        /^Failed to load genome group$/,
+      );
     });
   });
 

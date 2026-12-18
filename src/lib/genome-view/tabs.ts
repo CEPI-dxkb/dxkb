@@ -1,8 +1,9 @@
 import type { EntityViewTab } from "@/components/views/entity-view-shell";
 import { guideUrls } from "@/lib/guides/guide-urls";
+import { parseTabParam } from "@/lib/views/search-params";
 import type { GenomeViewRecord } from "./schema";
 
-export const genomeTabKeys = [
+const genomeTabKeys = [
   "overview",
   "amr",
   "sequences",
@@ -21,16 +22,6 @@ const legacyGenomeTabs: Partial<Record<string, GenomeTab>> = {
   browser: "genome-browser",
   circular: "circular-viewer",
 };
-
-export function parseGenomeTab(
-  value: string | string[] | undefined,
-): GenomeTab {
-  const raw = Array.isArray(value) ? value[0] : value;
-  const tab = raw === undefined ? undefined : (legacyGenomeTabs[raw] ?? raw);
-  return genomeTabKeys.includes(tab as GenomeTab)
-    ? (tab as GenomeTab)
-    : "overview";
-}
 
 function lineageList(
   value: string | number | readonly (string | number)[] | undefined,
@@ -129,7 +120,12 @@ export function canonicalGenomeTab(
   requested: string | string[] | undefined,
   genome: GenomeViewRecord,
 ): GenomeTab {
-  const tab = parseGenomeTab(requested);
+  const tab = parseTabParam(
+    requested,
+    genomeTabKeys,
+    "overview",
+    legacyGenomeTabs,
+  );
   return buildGenomeTabs(genome).find((item) => item.key === tab)?.enabled ===
     false
     ? "overview"

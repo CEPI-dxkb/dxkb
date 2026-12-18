@@ -1,17 +1,18 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { createQueryClientHarness } from "@/test-helpers/react";
 
 import {
   useCancelVaxpipeRun,
   useCancelVaxpipeRunById,
 } from "../use-cancel-vaxpipe-run";
-import { vaxpipeRunsKey } from "../use-vaxpipe-runs";
 import { vaxpipeRunKey } from "../use-vaxpipe-run";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -19,12 +20,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const cancelUrl = "/api/vaxpipe/submissions/sub_root/cancel";
 
 function setup() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
+  const { queryClient } = createQueryClientHarness();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   function Wrapper({ children }: { children: ReactNode }) {
     return (
@@ -162,12 +158,7 @@ describe("useCancelVaxpipeRun", () => {
 
 describe("useCancelVaxpipeRunById", () => {
   function setupById() {
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
+    const { queryClient } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     function Wrapper({ children }: { children: ReactNode }) {
       return (

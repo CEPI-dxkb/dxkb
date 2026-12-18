@@ -1,19 +1,5 @@
 import { isTerminalRunState, type VaxpipeRunSummary } from "./gowe-types";
 
-/** "0s", "1m 5s", "1h 1m", "1d 1h"; "—" when unknown. */
-export function formatRunDuration(seconds: number | null | undefined): string {
-  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "—";
-  const total = Math.floor(seconds);
-  const days = Math.floor(total / 86_400);
-  const hours = Math.floor((total % 86_400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-  if (days > 0) return `${String(days)}d ${String(hours)}h`;
-  if (hours > 0) return `${String(hours)}h ${String(minutes)}m`;
-  if (minutes > 0) return `${String(minutes)}m ${String(secs)}s`;
-  return `${String(secs)}s`;
-}
-
 function parseMs(timestamp: string | null): number | null {
   if (timestamp === null) return null;
   const ms = Date.parse(timestamp);

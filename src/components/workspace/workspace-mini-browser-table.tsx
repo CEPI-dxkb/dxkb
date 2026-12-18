@@ -11,8 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   formatDate,
@@ -60,16 +59,12 @@ function MiniBrowserErrorRow({
     <TableRow variant="grid">
       <TableCell variant="grid" className="px-4 py-6" colSpan={4}>
         <div className="whitespace-normal">
-          <Alert variant="destructive">
-            <AlertTitle>{loadError.title}</AlertTitle>
-            <AlertDescription>
-              <p>{loadError.message}</p>
-              <QueryRetryButton
-                retrying={loadError.retrying}
-                onRetry={loadError.onRetry}
-              />
-            </AlertDescription>
-          </Alert>
+          <RetryAlert
+            title={loadError.title}
+            message={loadError.message}
+            retrying={loadError.retrying}
+            onRetry={loadError.onRetry}
+          />
         </div>
       </TableCell>
     </TableRow>

@@ -166,7 +166,7 @@ export function CopyToDialog({
           <Button onClick={handleConfirm} disabled={!canConfirm}>
             {isCopying ? (
               <>
-                <Spinner className="mr-2 size-3.5 shrink-0" />
+                <Spinner aria-hidden className="mr-2 size-3.5 shrink-0" />
                 {mode === "move" ? "Moving…" : "Copying…"}
               </>
             ) : mode === "move" ? (

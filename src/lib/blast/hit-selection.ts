@@ -1,3 +1,5 @@
+import { formatInteger } from "@/lib/number-format";
+
 /**
  * A selected hit as the rail's actions see it: the hit plus what the Data API
  * lookup knows. `featureId` is a real BV-BRC `feature_id` or null, never a
@@ -51,7 +53,7 @@ function limitError(
   unit: "features" | "rows",
 ): Error {
   return new Error(
-    `${actionLabel} supports at most ${maxRows.toLocaleString()} ${unit}. Narrow the selection and try again.`,
+    `${actionLabel} supports at most ${formatInteger(maxRows)} ${unit}. Narrow the selection and try again.`,
   );
 }
 

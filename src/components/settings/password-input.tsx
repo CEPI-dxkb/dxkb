@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
 import {
@@ -12,6 +12,7 @@ import {
 
 interface PasswordInputProps {
   id?: string;
+  name?: string;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur?: () => void;
@@ -20,10 +21,14 @@ interface PasswordInputProps {
   placeholder?: string;
   autoComplete?: string;
   disabled?: boolean;
+  required?: boolean;
+  variant?: ComponentProps<typeof InputGroup>["variant"];
+  leadingIcon?: ReactNode;
 }
 
 export function PasswordInput({
   id,
+  name,
   value,
   onChange,
   onBlur,
@@ -31,13 +36,17 @@ export function PasswordInput({
   placeholder,
   autoComplete,
   disabled,
+  required,
+  variant,
+  leadingIcon,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
   return (
-    <InputGroup>
+    <InputGroup variant={variant}>
       <InputGroupInput
         id={id}
+        name={name}
         type={visible ? "text" : "password"}
         value={value}
         onChange={onChange}
@@ -45,7 +54,11 @@ export function PasswordInput({
         placeholder={placeholder}
         autoComplete={autoComplete}
         disabled={disabled}
+        required={required}
       />
+      {leadingIcon && (
+        <InputGroupAddon align="inline-start">{leadingIcon}</InputGroupAddon>
+      )}
       <InputGroupAddon align="inline-end">
         <InputGroupButton
           type="button"

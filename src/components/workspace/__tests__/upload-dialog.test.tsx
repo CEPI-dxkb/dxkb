@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
 import { UploadDialog } from "@/components/workspace/upload-dialog";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 

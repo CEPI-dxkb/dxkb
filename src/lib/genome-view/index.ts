@@ -5,7 +5,6 @@ export {
   genomeCollectionOptions,
   genomeOverviewScope,
   genomeRelatedScope,
-  genomeSorts,
   genomeStructuralRql,
   genomeTaxonScope,
   parseGenomeCollectionState,
@@ -16,8 +15,6 @@ export type { GenomeViewRecord } from "./schema";
 export {
   buildGenomeTabs,
   canonicalGenomeTab,
-  genomeTabKeys,
-  parseGenomeTab,
   supportsAmrPhenotypes,
   supportsCircularViewer,
   type GenomeTab,

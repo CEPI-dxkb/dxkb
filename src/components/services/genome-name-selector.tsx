@@ -8,13 +8,17 @@ import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { Button } from "@/components/ui/button";
 import { GenomeSuggestionList } from "@/components/services/genome-suggestion-list";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
-import { cn } from "@/lib/utils";
-import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
+import type { GenomeSummary } from "@/lib/services/genome";
 import { toast } from "sonner";
 import {
+  genomeEmptyMessage,
+  highlightedSuggestion,
+  lookupTypedGenome,
   useGenomeTypeahead,
   shouldSearch,
 } from "@/hooks/services/use-genome-typeahead";
+
+const minQueryLength = 3;
 
 interface GenomeNameSelectorProps {
   title?: string;
@@ -23,9 +27,6 @@ interface GenomeNameSelectorProps {
   onSelect: (genome: GenomeSummary) => void;
   selectedGenomeIds?: string[];
   maxSelections?: number;
-  disabled?: boolean;
-  className?: string;
-  minQueryLength?: number;
 }
 
 export function GenomeNameSelector({
@@ -35,12 +36,8 @@ export function GenomeNameSelector({
   onSelect,
   selectedGenomeIds = [],
   maxSelections = 20,
-  disabled = false,
-  className,
-  minQueryLength = 3,
 }: GenomeNameSelectorProps) {
-  const selectionDisabled =
-    disabled || selectedGenomeIds.length >= maxSelections;
+  const selectionDisabled = selectedGenomeIds.length >= maxSelections;
 
   const existingGenomeIds = new Set(selectedGenomeIds.map((id) => id.trim()));
   const toggleRef = useRef<HTMLButtonElement | null>(null);
@@ -105,54 +102,28 @@ export function GenomeNameSelector({
     }
 
     const trimmed = query.trim();
-    if (!trimmed) {
-      toast.error("Enter a genome name or ID first");
-      return;
-    }
-
-    if (existingGenomeIds.has(trimmed)) {
+    if (trimmed && existingGenomeIds.has(trimmed)) {
       toast.error("Genome already added", {
         description: `${trimmed} is already in the list`,
       });
       return;
     }
 
-    setIsLoading(true);
-    const result = await fetchGenomesByIds([trimmed]).then(
-      (results) => ({ results }),
-      (error: unknown) => ({ error }),
-    );
-    if ("error" in result) {
-      const message =
-        result.error instanceof Error
-          ? result.error.message
-          : "Failed to add genome";
-      toast.error(message);
-    } else if (result.results.length === 0) {
-      toast.error("Genome not found", {
-        description: `${trimmed} was not found in BV-BRC`,
-      });
-    } else {
-      handleSelect(result.results[0]);
-    }
-    setIsLoading(false);
+    await lookupTypedGenome(query, { setIsLoading, onFound: handleSelect });
   };
 
   useHotkey(
     "Enter",
     () => {
-      if (!showDropdown || suggestions.length === 0) {
+      const genome = highlightedSuggestion(
+        showDropdown,
+        suggestions,
+        highlightedIndex,
+      );
+      if (genome === null) {
         void handleManualAdd();
-      } else if (
-        highlightedIndex >= 0 &&
-        highlightedIndex < suggestions.length
-      ) {
-        const genome = suggestions[highlightedIndex];
-        if (!existingGenomeIds.has(genome.genome_id)) {
-          handleDropdownClick(genome);
-        }
-      } else {
-        void handleManualAdd();
+      } else if (!existingGenomeIds.has(genome.genome_id)) {
+        handleDropdownClick(genome);
       }
     },
     {
@@ -187,7 +158,7 @@ export function GenomeNameSelector({
   };
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className="space-y-2">
       {title && <ServiceLabel>{title}</ServiceLabel>}
       <div className="flex items-start gap-2">
         <div className="relative flex-1">
@@ -236,13 +207,7 @@ export function GenomeNameSelector({
                   isLoading={isLoading}
                   error={error}
                   onRetry={retry}
-                  emptyMessage={
-                    showEmptyState
-                      ? query.trim()
-                        ? `No genomes found for "${query.trim()}"`
-                        : "No genomes found"
-                      : null
-                  }
+                  emptyMessage={genomeEmptyMessage(query, showEmptyState)}
                   highlightedIndex={highlightedIndex}
                   itemRefs={itemRefs}
                   onSelect={handleDropdownClick}

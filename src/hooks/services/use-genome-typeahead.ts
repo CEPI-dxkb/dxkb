@@ -10,13 +10,18 @@ import {
   type SetStateAction,
 } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
+import { toast } from "sonner";
 import {
   fetchGenomeSuggestions,
+  fetchGenomesByIds,
   type GenomeSummary,
 } from "@/lib/services/genome";
-import { formatPrefixedErrorMessage } from "@/lib/utils";
+import {
+  formatPrefixedErrorMessage,
+  formatUserFacingErrorMessage,
+} from "@/lib/utils";
 
-export function genomeSearchErrorMessage(error: unknown): string {
+function genomeSearchErrorMessage(error: unknown): string {
   return formatPrefixedErrorMessage("Genome search unavailable", error);
 }
 
@@ -27,6 +32,59 @@ export function shouldSearch(query: string, minLength: number): boolean {
   return trimmed.length >= minLength;
 }
 
+export function genomeEmptyMessage(
+  query: string,
+  show: boolean,
+): string | null {
+  if (!show) return null;
+  const trimmed = query.trim();
+  return trimmed ? `No genomes found for "${trimmed}"` : "No genomes found";
+}
+
+export function highlightedSuggestion(
+  showDropdown: boolean,
+  suggestions: GenomeSummary[],
+  highlightedIndex: number,
+): GenomeSummary | null {
+  if (!showDropdown || highlightedIndex < 0) return null;
+  return suggestions.at(highlightedIndex) ?? null;
+}
+
+export async function lookupTypedGenome(
+  query: string,
+  {
+    setIsLoading,
+    onFound,
+  }: {
+    setIsLoading: (loading: boolean) => void;
+    onFound: (genome: GenomeSummary) => void;
+  },
+): Promise<void> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    toast.error("Enter a genome name or ID first");
+    return;
+  }
+
+  setIsLoading(true);
+  const result = await fetchGenomesByIds([trimmed]).then(
+    (results) => ({ results }),
+    (error: unknown) => ({ error }),
+  );
+  if ("error" in result) {
+    toast.error(
+      formatUserFacingErrorMessage(result.error, "Failed to add genome"),
+    );
+  } else if (result.results.length === 0) {
+    toast.error("Genome not found", {
+      description: `${trimmed} was not found in BV-BRC`,
+    });
+  } else {
+    onFound(result.results[0]);
+  }
+  setIsLoading(false);
+}
+
 interface UseGenomeTypeaheadOptions {
   minQueryLength?: number;
   disabled?: boolean;
@@ -35,7 +93,7 @@ interface UseGenomeTypeaheadOptions {
   onClickOutside?: () => void;
 }
 
-export interface UseGenomeTypeaheadReturn {
+interface UseGenomeTypeaheadReturn {
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   suggestions: GenomeSummary[];
@@ -51,7 +109,6 @@ export interface UseGenomeTypeaheadReturn {
   inputRef: RefObject<HTMLInputElement | null>;
   dropdownRef: RefObject<HTMLDivElement | null>;
   itemRefs: RefObject<(HTMLButtonElement | null)[]>;
-  latestAbortController: RefObject<AbortController | null>;
   updateSuggestions: (next: GenomeSummary[]) => void;
   triggerSearch: (overrideQuery: string) => void;
   retry: () => void;
@@ -92,6 +149,25 @@ export function useGenomeTypeahead({
     setHighlightedIndex(-1);
   };
 
+  const runSearch = (searchQuery: string, controller: AbortController) => {
+    setIsLoading(true);
+    setError(null);
+    latestSearchQuery.current = searchQuery;
+
+    fetchGenomeSuggestions(searchQuery, { signal: controller.signal })
+      .then((results) => {
+        if (!controller.signal.aborted) updateSuggestions(results);
+      })
+      .catch((fetchError: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(genomeSearchErrorMessage(fetchError));
+        updateSuggestions([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+  };
+
   // The request that started last owns results and loading state; starting one aborts the previous.
   useEffect(() => {
     latestAbortController.current?.abort();
@@ -110,36 +186,13 @@ export function useGenomeTypeahead({
           return;
         }
         if (shouldReset) {
-          itemRefs.current = [];
-          setSuggestions([]);
-          setHighlightedIndex(-1);
+          updateSuggestions([]);
           setError(null);
           setIsLoading(false);
           return;
         }
 
-        setIsLoading(true);
-        setError(null);
-        latestSearchQuery.current = query;
-
-        fetchGenomeSuggestions(query, { signal: controller.signal })
-          .then((results) => {
-            if (!controller.signal.aborted) {
-              itemRefs.current = [];
-              setSuggestions(results);
-              setHighlightedIndex(-1);
-            }
-          })
-          .catch((fetchError: unknown) => {
-            if (controller.signal.aborted) return;
-            setError(genomeSearchErrorMessage(fetchError));
-            itemRefs.current = [];
-            setSuggestions([]);
-            setHighlightedIndex(-1);
-          })
-          .finally(() => {
-            if (!controller.signal.aborted) setIsLoading(false);
-          });
+        runSearch(query, controller);
       },
       skipCurrentFetch || shouldReset ? 0 : 250,
     );
@@ -217,28 +270,7 @@ export function useGenomeTypeahead({
     latestAbortController.current?.abort();
     const controller = new AbortController();
     latestAbortController.current = controller;
-    setIsLoading(true);
-    setError(null);
-    latestSearchQuery.current = overrideQuery;
-
-    fetchGenomeSuggestions(overrideQuery, { signal: controller.signal })
-      .then((results) => {
-        if (!controller.signal.aborted) {
-          itemRefs.current = [];
-          setSuggestions(results);
-          setHighlightedIndex(-1);
-        }
-      })
-      .catch((fetchError: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(genomeSearchErrorMessage(fetchError));
-        itemRefs.current = [];
-        setSuggestions([]);
-        setHighlightedIndex(-1);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
-      });
+    runSearch(overrideQuery, controller);
   };
 
   const retry = () => {
@@ -261,7 +293,6 @@ export function useGenomeTypeahead({
     inputRef,
     dropdownRef,
     itemRefs,
-    latestAbortController,
     updateSuggestions,
     triggerSearch,
     retry,

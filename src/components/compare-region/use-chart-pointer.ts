@@ -11,6 +11,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { usePressedLast } from "@/hooks/use-pressed-last";
 import {
   isSameFeature,
   resolveFeature,
@@ -60,7 +61,7 @@ export function useChartPointer(
   const [pressed, setPressed] = useState<FeatureRef | null>(null);
   const [cursor, setCursor] = useState<FeatureRef | null>(null);
   const [focused, setFocused] = useState<FeatureRef | undefined>(undefined);
-  const pressedLast = useRef(false);
+  const pressedLast = usePressedLast();
   const pendingFocus = useRef<Element | null>(null);
   const tabStop = useMemo(
     () =>
@@ -95,22 +96,6 @@ export function useChartPointer(
     },
     [],
   );
-
-  // On the document, so a focus can tell a press from a key wherever either happened.
-  useEffect(() => {
-    const press = () => {
-      pressedLast.current = true;
-    };
-    const key = () => {
-      pressedLast.current = false;
-    };
-    document.addEventListener("pointerdown", press, true);
-    document.addEventListener("keydown", key, true);
-    return () => {
-      document.removeEventListener("pointerdown", press, true);
-      document.removeEventListener("keydown", key, true);
-    };
-  }, []);
 
   // A click focuses its gene, but a press on the card's text, or a pan that
   // culls the gene, leaves focus on the body, which no gene handler hears.

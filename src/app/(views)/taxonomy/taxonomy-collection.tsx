@@ -1,27 +1,20 @@
 "use client";
 
+import { SingleCollectionView } from "@/components/views/single-collection-view";
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell } from "@/components/views/entity-view-shell";
 import { TaxonomyResourceCollection } from "@/components/views/taxonomy-resource-collection";
 import type { CollectionState } from "@/lib/views/collection-state";
 import { guideUrls } from "@/lib/guides/guide-urls";
 
-interface TaxonomyCollectionProps {
-  initialState: CollectionState;
-}
-
-export function TaxonomyCollection({ initialState }: TaxonomyCollectionProps) {
+export function TaxonomyCollection({ initialState }: { initialState: CollectionState }) {
   return (
-    <EntityViewShell
+    <SingleCollectionView
       viewLabel="Taxonomy View"
       title="Taxa"
-      tabs={[{ key: "taxons", label: "Taxa", icon: viewIcons.taxonomy }]}
-      activeTab="taxons"
-      defaultTab="taxons"
+      tab={{ key: "taxons", label: "Taxa", icon: viewIcons.taxonomy }}
       guideUrl={guideUrls.taxonomy}
-      layout="fill"
     >
       <TaxonomyResourceCollection initialState={initialState} />
-    </EntityViewShell>
+    </SingleCollectionView>
   );
 }

@@ -279,4 +279,15 @@ describe("checkVaxpipePdbFile", () => {
       summary: null,
     });
   });
+
+  it("condenses a very long read error and names the read for one with no message", async () => {
+    const longRead = vi.fn().mockRejectedValue(new Error("x".repeat(500)));
+    const emptyRead = vi.fn().mockRejectedValue(new Error(""));
+
+    const long = await checkVaxpipePdbFile({ readTextStart: longRead }, "/x.pdb");
+    const empty = await checkVaxpipePdbFile({ readTextStart: emptyRead }, "/x.pdb");
+
+    expect(long.rejection?.message).toBe(`${"x".repeat(300)}…`);
+    expect(empty.rejection?.message).toBe("Failed to read the PDB file");
+  });
 });

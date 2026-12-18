@@ -2,11 +2,11 @@ import {
   createServiceDefinition,
   type ServiceFormApi,
 } from "@/lib/services/service-definition";
+import type { PdbSource } from "@/lib/forms/pdb-structure-source";
 
 import {
   defaultFrustrampnnFormValues,
   type FrustraMpnnFormData,
-  type PdbSource,
 } from "./frustrampnn-form-schema";
 import { transformFrustrampnnParams } from "./frustrampnn-form-utils";
 

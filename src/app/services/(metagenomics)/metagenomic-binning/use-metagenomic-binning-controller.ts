@@ -9,13 +9,13 @@ import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import {
   defaultMetagenomicBinningFormValues,
   metagenomicBinningFormSchema,
-  type LibraryItem,
 } from "@/lib/forms/(metagenomics)/metagenomic-binning/metagenomic-binning-form-schema";
 import { metagenomicBinningService } from "@/lib/forms/(metagenomics)/metagenomic-binning/metagenomic-binning-service";
+import type { BaseLibraryItem } from "@/lib/forms/shared-schemas";
 import {
   buildBaseLibraryItem,
-  getPairedLibraryName,
-  getSingleLibraryName,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 
@@ -33,10 +33,6 @@ export function useMetagenomicBinningController() {
     validators: { onChange: metagenomicBinningFormSchema },
     onSubmit: async ({ value }) => runtime.submitFormData(value),
   });
-  const outputPath = useSelector(
-    form.store,
-    (value) => value.values.output_path,
-  );
   const startWith = useSelector(form.store, (value) => value.values.start_with);
   const assembler = useSelector(form.store, (value) => value.values.assembler);
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
@@ -46,7 +42,7 @@ export function useMetagenomicBinningController() {
     addSingleLibrary,
     removeLibrary,
     setLibraries,
-  } = useTanstackLibrarySelection<LibraryItem>({
+  } = useTanstackLibrarySelection<BaseLibraryItem>({
     form,
     mapLibraryToItem: buildBaseLibraryItem,
     fields: {
@@ -92,14 +88,7 @@ export function useMetagenomicBinningController() {
     addPairedLibrary({
       read1: state.pairedRead1,
       read2: state.pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-        },
-      }),
+      buildLibrary: pairedLibraryBuilder(),
       onError: toast.error,
       onAfterAdd: () => {
         setState("pairedRead1")(null);
@@ -111,14 +100,7 @@ export function useMetagenomicBinningController() {
   function handleSingleLibraryAdd() {
     addSingleLibrary({
       read: state.singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-        },
-      }),
+      buildLibrary: singleLibraryBuilder(),
       onError: toast.error,
       onAfterAdd: () => { setState("singleRead")(null); },
     });
@@ -128,7 +110,6 @@ export function useMetagenomicBinningController() {
     form,
     state,
     setState,
-    outputPath,
     startWith,
     canSubmit,
     selectedLibraries,

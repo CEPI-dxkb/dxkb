@@ -22,7 +22,7 @@ import {
   ServiceLibraryHeader,
 } from "@/components/services/form-ui/service-library-header";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
-import { readInputFileInfo } from "@/lib/services/info/sars-cov2-genome-analysis";
+import { readInputFileInfo } from "@/lib/services/info/common";
 import {
   sarsCov2PairedPlatformOptions,
   sarsCov2SinglePlatformOptions,
@@ -126,11 +126,8 @@ export function SarsGenomeReadInputs({ page }: { page: SarsGenomePage }) {
             </div>
             <SraRunAccessionWithValidation
               key={page.sraResetKey}
-              title="SRA Run Accession"
-              placeholder="SRR..."
               selectedLibraries={page.selectedLibraries}
               setSelectedLibraries={page.setLibraries}
-              allowDuplicates={false}
             />
             <page.form.Field name="paired_end_libs">
               {(field) => (

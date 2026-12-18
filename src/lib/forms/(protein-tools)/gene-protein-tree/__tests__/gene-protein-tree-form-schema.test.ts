@@ -1,3 +1,4 @@
+import { dnaModels, proteinModels } from "@/lib/forms/gene-tree/gene-tree-shared";
 import {
   geneProteinTreeFormSchema,
   defaultGeneProteinTreeFormValues,
@@ -100,6 +101,15 @@ describe("geneProteinTreeFormSchema", () => {
       expect(
         issues({ alphabet: "Protein", substitution_model: "LG" }),
       ).toEqual([]);
+    });
+
+    it.each([
+      ["DNA", dnaModels],
+      ["Protein", proteinModels],
+    ] as const)("accepts every listed %s model", (alphabet, models) => {
+      for (const { value } of models) {
+        expect(issues({ alphabet, substitution_model: value })).toEqual([]);
+      }
     });
 
     it("rejects a protein model on a DNA tree", () => {

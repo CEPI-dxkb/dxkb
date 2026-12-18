@@ -1,5 +1,6 @@
 import { readSession } from "@/lib/auth/server/session";
 import { dataOperationRoute } from "@/lib/data-api/route-guards";
+import { isE2eMockEnabled } from "@/lib/env";
 import {
   genomeBrowserSequenceCache,
   parseFeaturesQuery,
@@ -34,10 +35,7 @@ export const GET = dataOperationRoute({
         const repository = await dataRepository();
         const session = await readSession();
         return readSequence(repository, query, {
-          cache:
-            process.env.E2E_MOCK_ENABLED === "1"
-              ? null
-              : genomeBrowserSequenceCache,
+          cache: isE2eMockEnabled() ? null : genomeBrowserSequenceCache,
           scope: sequenceCacheScope(session?.token),
         });
       }

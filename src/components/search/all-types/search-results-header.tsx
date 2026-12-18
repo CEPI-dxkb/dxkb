@@ -15,7 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCount, type TaxonMatch } from "@/lib/search/all-types-search";
+import { formatInteger } from "@/lib/number-format";
+import type { TaxonMatch } from "@/lib/search/all-types-search";
 
 /**
  * Only tabs every taxon has: Strains, Surveillance, Serology and Phylogeny
@@ -37,7 +38,7 @@ const taxonViews = defaultViewDescriptors.filter((view) =>
 function matchFacts(match: TaxonMatch): string {
   return [
     match.rank || null,
-    match.genomes === null ? null : `${formatCount(match.genomes)} genomes`,
+    match.genomes === null ? null : `${formatInteger(match.genomes)} genomes`,
     `Taxon ID ${match.taxonId}`,
   ]
     .filter((part): part is string => part !== null)

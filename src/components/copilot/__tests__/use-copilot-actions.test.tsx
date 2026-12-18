@@ -275,6 +275,25 @@ describe("runPlan", () => {
     });
   });
 
+  it("condenses a very long failure of saving the plan in the toast", async () => {
+    server.use(
+      http.put("*/api/copilot/sessions/:id/plans/:planId", () =>
+        HttpResponse.json({ error: "x".repeat(500) }, { status: 500 }),
+      ),
+    );
+    const { result } = renderActions((options, queryClient) =>
+      completingTurn(options, queryClient, ["sub-1"]),
+    );
+
+    await act(async () => {
+      await result.current.actions.cardActions.answerQuestions("q1", planStepCard, []);
+    });
+
+    expect(toastError).toHaveBeenCalledWith("Could not save the plan", {
+      description: `${"x".repeat(300)}…`,
+    });
+  });
+
   it("stops after a step that submitted jobs when the saved plan cannot be reloaded", async () => {
     let saved = false;
     server.use(

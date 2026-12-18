@@ -7,10 +7,10 @@ import {
   fetchTypeMatches,
   formatCompact,
   toAllTypesResults,
-  typeSearchQuery,
 } from "../all-types-search";
 import {
   taxonGenomeCountQueries,
+  typeSearchQuery,
   typeSearchSelectFields,
 } from "../all-types-query";
 import { allTermSearchTypes } from "@/constants/search-info";

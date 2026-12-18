@@ -19,17 +19,15 @@ import {
   type GeneProteinTreeFormData,
   defaultGeneProteinTreeFormValues,
   geneProteinTreeFormSchema,
-  dnaModels,
-  proteinModels,
   type SequenceItem,
 } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-schema";
+import { getSequenceTypeLabel } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-utils";
 import {
-  getSequenceTypeLabel,
   checkDuplicateSequence,
   checkSequenceLimit,
-  createSequenceItem,
-  removeSequenceAtIndex,
-} from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-utils";
+  dnaModels,
+  proteinModels,
+} from "@/lib/forms/gene-tree/gene-tree-shared";
 import { geneProteinTreeService } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-service";
 
 export function useGeneProteinTree() {
@@ -178,7 +176,7 @@ export function useGeneProteinTree() {
     }
     form.setFieldValue("sequences", [
       ...currentSequences,
-      createSequenceItem(selectedObject.path, type),
+      { filename: selectedObject.path, type },
     ]);
     if (source === "feature") setSelectedFeatureGroupObject(null);
     else if (source === "aligned") setSelectedAlignedFastaObject(null);
@@ -188,7 +186,7 @@ export function useGeneProteinTree() {
   function removeSequence(index: number) {
     form.setFieldValue(
       "sequences",
-      removeSequenceAtIndex(form.state.values.sequences, index),
+      form.state.values.sequences.filter((_, i) => i !== index),
     );
   }
 

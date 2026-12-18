@@ -12,6 +12,7 @@ import { rowDecimal, rowInteger, rowText } from "@/lib/data-api/row-values";
 import { keywordClauses } from "@/lib/data-api/rql";
 import { maxSelectedRows } from "@/lib/data-api/validation";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
+import { formatInteger } from "@/lib/number-format";
 import {
   customFeatureTypes,
   customStrands,
@@ -441,7 +442,7 @@ export async function readSpecialtyTrack(
 
 function genomeTooLong(genomeId: string, genomeLength: number, limit: number): DataApiError {
   return new DataApiError(
-    `Genome ${genomeId} is ${genomeLength.toLocaleString("en-US")} bp long, more than the ${limit.toLocaleString("en-US")} bp the Circular Viewer's GC tracks read.`,
+    `Genome ${genomeId} is ${formatInteger(genomeLength)} bp long, more than the ${formatInteger(limit)} bp the Circular Viewer's GC tracks read.`,
     422,
     "genome_too_long",
   );

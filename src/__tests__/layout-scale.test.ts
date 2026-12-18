@@ -127,7 +127,7 @@ describe("layout spacing scale", () => {
   });
 
   // The body of the first rule whose selector is exactly `selector`, so
-  // `.service-radio-group` does not match `.service-radio-group-item label`.
+  // `.service-radio-group-item` does not match `.service-radio-group-item label`.
   const ruleBody = (css: string, selector: string) =>
     new RegExp(`(?:^|\\s)${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`).exec(
       css,
@@ -237,19 +237,8 @@ describe("layout spacing scale", () => {
     expect(source).not.toContain('<ul className="grid gap-4 sm:grid-cols-2">');
   });
 
-  it.each([
-    "domains",
-    "epitope",
-    "experiment",
-    "feature",
-    "genome",
-    "protein-structure",
-    "serology",
-    "strain",
-    "surveillance",
-    "taxa",
-  ])("advanced-search/[type]/%s-search.tsx stacks its cards on the flow gap", (name) => {
-    const source = read(`src/app/advanced-search/[type]/${name}-search.tsx`);
+  it("advanced-search/[type]/advanced-search-form.tsx stacks its cards on the flow gap", () => {
+    const source = read("src/app/advanced-search/[type]/advanced-search-form.tsx");
     expect(source).toContain(
       '<form onSubmit={handleSubmit} onReset={handleReset} className="space-y-flow">',
     );

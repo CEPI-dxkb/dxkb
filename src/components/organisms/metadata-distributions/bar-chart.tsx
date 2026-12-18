@@ -8,7 +8,7 @@ import { useTooltip } from "@visx/tooltip";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import {
   chartMarginLeft,
@@ -86,7 +86,7 @@ export function BarChart({
                   const barWidth = xScale.bandwidth();
                   const barY = yScale(d.count);
                   const barHeight = yearInnerHeight - barY;
-                  const label = `${String(d.year)}: ${numberFormatter.format(d.count)}`;
+                  const label = `${String(d.year)}: ${formatInteger(d.count)}`;
 
                   return (
                     <rect
@@ -196,7 +196,7 @@ export function BarChart({
           width={150}
           height={28}
         >
-          {tooltipData.year}: {numberFormatter.format(tooltipData.count)}
+          {tooltipData.year}: {formatInteger(tooltipData.count)}
         </ChartTooltip>
       )}
     </Card>

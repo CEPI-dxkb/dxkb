@@ -2,60 +2,20 @@ import type {
   SarsCov2GenomeAnalysisFormData,
   SarsCov2Platform,
 } from "./sars-cov2-genome-analysis-form-schema";
-import type { BuildLibraryResult } from "@/lib/forms/tanstack-library-selection";
-import { getPairedLibraryName, getSingleLibraryName } from "@/lib/forms/tanstack-library-selection";
-import type { Library } from "@/types/services";
+import {
+  singleLibraryBuilder,
+  type AddSingleLibraryOptions,
+} from "@/lib/forms/tanstack-library-selection";
 
-export interface ToastLike {
-  error: (message: string, opts?: { description?: string }) => void;
-}
-
-export function handleLibraryError(message: string, toast: ToastLike): void {
-  if (
-    message === "This paired library has already been added" ||
-    message === "This single library has already been added"
-  ) {
-    toast.error("Duplicate library", { description: message });
-    return;
-  }
-  toast.error(message);
-}
-
-export function getPairedLibraryBuildFn(
-  platform: SarsCov2Platform
-): (read1: string, read2: string, id: string) => BuildLibraryResult {
-  return (read1, read2, id) => ({
-    library: {
-      id,
-      name: getPairedLibraryName(read1, read2),
-      type: "paired",
-      files: [read1, read2],
-      platform,
-    },
-  });
-}
-
-export function getSingleLibraryBuildFn(
+export function singleLibraryBuilderForPlatform(
   platform: SarsCov2Platform | null
-): (read: string) => BuildLibraryResult {
-  return (read) => {
-    if (!platform) {
-      return { error: "Platform must be selected for single read library" };
-    }
-    return {
-      library: {
-        id: read,
-        name: getSingleLibraryName(read),
-        type: "single",
-        files: [read],
-        platform,
-      },
-    };
-  };
-}
-
-export function singleLibraryDuplicateMatcher(library: Library, read: string): boolean {
-  return library.id === read && library.type === "single";
+): AddSingleLibraryOptions["buildLibrary"] {
+  if (!platform) {
+    return () => ({
+      error: "Platform must be selected for single read library",
+    });
+  }
+  return singleLibraryBuilder({ platform });
 }
 
 export function sanitizeTaxonomyForOutputName(name: string): string {

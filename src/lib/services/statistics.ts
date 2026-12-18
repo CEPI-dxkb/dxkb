@@ -10,7 +10,7 @@ import {
   nonDeprecatedGenomeClause,
 } from "@/lib/services/organisms/genome-scope";
 import { createSharedCache } from "@/lib/shared-cache";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { errorMessageOf, formatUserFacingErrorMessage } from "@/lib/utils";
 
 export type StatisticKey =
   | "viralGenomes"
@@ -121,7 +121,7 @@ export async function fetchStatisticCounts<K extends string>(
       counts[definition.key] = result.value;
       return;
     }
-    const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+    const reason = errorMessageOf(result.reason);
     console.error(`BV-BRC count failed for ${definition.core}: ${reason}`);
     failures.push(result.reason);
     counts[definition.key] = null;

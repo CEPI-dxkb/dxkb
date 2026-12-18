@@ -1,5 +1,6 @@
 import { eq } from "@/lib/data-api";
 import type { FeatureViewRecord } from "@/lib/feature-view";
+import { rqlAnyOf } from "@/lib/views/rql";
 
 function values(value: string | undefined): string[] {
   return (
@@ -28,7 +29,5 @@ export function featureProteinStructureRql(
     ),
   ];
   if (predicates.length === 0) return undefined;
-  return predicates.length === 1
-    ? predicates[0]
-    : `or(${predicates.join(",")})`;
+  return rqlAnyOf(predicates);
 }

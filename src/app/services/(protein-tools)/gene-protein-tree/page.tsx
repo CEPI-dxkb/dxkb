@@ -4,10 +4,12 @@ import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
+import {
+  GeneTreeMetadata,
+  GeneTreeParameters,
+} from "@/components/services/gene-tree/gene-tree-parameters";
 import { phylogeneticTreeInfo } from "@/lib/services/info/phylogenetic-tree";
 import { GeneProteinTreeInput } from "./gene-protein-tree-input";
-import { GeneProteinTreeMetadata } from "./gene-protein-tree-metadata";
-import { GeneProteinTreeParameters } from "./gene-protein-tree-parameters";
 import { useGeneProteinTree } from "./use-gene-protein-tree";
 
 export default function GeneProteinTreePage() {
@@ -17,6 +19,8 @@ export default function GeneProteinTreePage() {
     isSubmitting,
     canSubmit,
     isOutputNameValid,
+    setIsOutputNameValid,
+    substitutionModelOptions,
     handleReset,
     jobParamsDialogProps,
   } = controller;
@@ -35,8 +39,12 @@ export default function GeneProteinTreePage() {
         className="grid grid-cols-1 items-start gap-flow md:grid-cols-2"
       >
         <GeneProteinTreeInput controller={controller} />
-        <GeneProteinTreeParameters controller={controller} />
-        <GeneProteinTreeMetadata controller={controller} />
+        <GeneTreeParameters
+          form={form}
+          modelOptions={substitutionModelOptions}
+          setIsOutputNameValid={setIsOutputNameValid}
+        />
+        <GeneTreeMetadata controller={controller} />
         <ServiceFormFooter
           form={form}
           onReset={handleReset}

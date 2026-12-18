@@ -53,7 +53,7 @@ describe("ProteinMPNN PDB source swap", () => {
     render(<ProteinMpnnPage />, { wrapper: Providers });
 
     expect(
-      await screen.findByRole("radiogroup", { name: "Protein Selection" }),
+      await screen.findByRole("radiogroup", { name: "Structure source" }),
     ).toBeInTheDocument();
     await user.click(
       await screen.findByRole("radio", { name: "Upload a PDB File" }),

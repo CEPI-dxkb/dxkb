@@ -5,6 +5,7 @@ import {
   readTaxonChildCounts,
   readTaxonChildren,
 } from "@/lib/data-api/taxonomy-tree";
+import { formatInteger } from "@/lib/number-format";
 
 /** Positive integers of at most 15 digits (a safe JS integer), which lets the RQL clauses interpolate the id without `validateRql`. */
 function parseParentId(value: string | null): number {
@@ -34,7 +35,7 @@ export const GET = dataOperationRoute({
     }
     if (parentIds.length > maxRqlInValues) {
       throw new DataApiValidationError(
-        `Child counts are limited to ${maxRqlInValues.toLocaleString()} parents per request.`,
+        `Child counts are limited to ${formatInteger(maxRqlInValues)} parents per request.`,
       );
     }
     return readTaxonChildCounts(await dataRepository(), parentIds, request.signal);

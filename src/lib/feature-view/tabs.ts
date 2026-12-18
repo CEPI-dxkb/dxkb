@@ -1,5 +1,6 @@
 import type { EntityViewTab } from "@/components/views/entity-view-shell";
 import { guideUrls } from "@/lib/guides/guide-urls";
+import { parseTabParam } from "@/lib/views/search-params";
 import {
   featureBrowserFocus,
   type GenomeBrowserFocus,
@@ -11,7 +12,7 @@ import {
 } from "./compare-region-peg";
 import type { FeatureViewRecord } from "./schema";
 
-export const featureTabKeys = [
+const featureTabKeys = [
   "overview",
   "genome-browser",
   "compare-region",
@@ -29,11 +30,7 @@ const legacyFeatureTabs: Partial<Record<string, FeatureTab>> = {
 export function parseFeatureTab(
   value: string | string[] | undefined,
 ): FeatureTab {
-  const raw = Array.isArray(value) ? value[0] : value;
-  const tab = raw === undefined ? undefined : (legacyFeatureTabs[raw] ?? raw);
-  return featureTabKeys.includes(tab as FeatureTab)
-    ? (tab as FeatureTab)
-    : "overview";
+  return parseTabParam(value, featureTabKeys, "overview", legacyFeatureTabs);
 }
 
 /** The Genome Browser tab's focus, or null without a genome or sequence location; shared by `enabled` and the panel. */

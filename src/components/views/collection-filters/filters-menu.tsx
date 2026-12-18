@@ -16,6 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 import type { FacetView } from "./active-filter-pill";
 import {
@@ -424,7 +425,7 @@ export function FiltersMenuContent({
           </span>
         </span>
         <span className="w-14 shrink-0 text-right text-2xs text-muted-foreground tabular-nums">
-          {row.count?.toLocaleString()}
+          {row.count === undefined ? undefined : formatInteger(row.count)}
         </span>
       </div>
     );

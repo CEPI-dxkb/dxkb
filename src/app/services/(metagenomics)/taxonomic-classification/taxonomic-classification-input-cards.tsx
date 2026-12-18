@@ -129,11 +129,8 @@ export function ClassificationInputCard({
           <div className="space-y-4">
             <SraRunAccessionWithValidation
               key={state.sraResetKey}
-              title="SRA Run Accession"
-              placeholder="SRR..."
               selectedLibraries={selectedLibraries}
               setSelectedLibraries={controller.handleSetSelectedLibraries}
-              allowDuplicates={false}
             />
             <FieldItem>
               <ServiceSubLabel htmlFor="srr-sample-id">

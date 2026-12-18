@@ -8,8 +8,8 @@ import { encodePathSegment } from "@/lib/url";
 import type { ResultsManifest } from "./results/types";
 import type {
   VaxpipeCancelResult,
-  VaxpipeRunListItem,
   VaxpipeRunSnapshot,
+  VaxpipeRunsList,
   VaxpipeTaskLog,
 } from "./gowe-types";
 
@@ -51,12 +51,8 @@ export function fetchVaxpipeRun(
 /** The signed-in user's runs, newest first; `hasMore` says the list is cut short. */
 export function fetchVaxpipeRuns(
   signal?: AbortSignal,
-): Promise<{ runs: VaxpipeRunListItem[]; hasMore: boolean }> {
-  return apiGet<{ runs: VaxpipeRunListItem[]; hasMore: boolean }>(
-    submissionsPath,
-    undefined,
-    { signal },
-  );
+): Promise<VaxpipeRunsList> {
+  return apiGet<VaxpipeRunsList>(submissionsPath, undefined, { signal });
 }
 
 /** Where the run's result files are in the workspace, or why they cannot be read (`problems`); never the raw GoWe outputs. */

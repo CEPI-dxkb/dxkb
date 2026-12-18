@@ -20,13 +20,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatInteger } from "@/lib/number-format";
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
 import { rowMedianDelta } from "@/lib/vaxpipe/results/box-plot";
-import {
-  formatCount,
-  formatDeltaReu,
-  minusSign,
-} from "@/lib/vaxpipe/results/format";
+import { formatDeltaReu, minusSign } from "@/lib/vaxpipe/results/format";
 import {
   branchLabels,
   type BranchMutationRow,
@@ -97,7 +94,7 @@ function EnergyCells({ row }: { row: BranchMutationRow }) {
         <span className="tabular-nums">{formatDeltaReu(energy.deltaSd)}</span>
       </TableCell>
       <TableCell>
-        <span className="tabular-nums">{formatCount(energy.n)}</span>
+        <span className="tabular-nums">{formatInteger(energy.n)}</span>
       </TableCell>
     </>
   );
@@ -133,7 +130,7 @@ function MutationRow({
         <span className="tabular-nums">{row.position}</span>
       </TableCell>
       <TableCell>
-        <span className="tabular-nums">{formatCount(row.count)}</span>
+        <span className="tabular-nums">{formatInteger(row.count)}</span>
       </TableCell>
       <EnergyCells row={row} />
     </TableRow>
@@ -146,7 +143,7 @@ function BranchTable({ result, selectedRank, onToggle }: BranchPanelProps) {
     <Table aria-label={`Top mutations, ${branchLabels[result.branch]}`}>
       {result.rows.length > shown.length && (
         <TableCaption variant="sticky-start">
-          {`Showing the top ${String(shown.length)} of ${formatCount(result.rows.length)}`}
+          {`Showing the top ${String(shown.length)} of ${formatInteger(result.rows.length)}`}
         </TableCaption>
       )}
       <TableHeader>
@@ -206,7 +203,7 @@ function BranchPanel(props: BranchPanelProps) {
       />
       {result.rows.length > chartRowCount && (
         <p className="text-xs text-muted-foreground">
-          {`The chart shows the top ${String(chartRowCount)} of ${formatCount(result.rows.length)} substitutions.`}
+          {`The chart shows the top ${String(chartRowCount)} of ${formatInteger(result.rows.length)} substitutions.`}
         </p>
       )}
       <DeltaBoxPlotSection

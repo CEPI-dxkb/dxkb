@@ -15,7 +15,7 @@ import type {
   AmrPhenotype,
 } from "@/lib/services/organisms/types";
 import { chartColors } from "@/lib/services/organisms/chart-utils";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import { ChartLegendPill } from "./_shared/chart-legend-pill";
 import { ChartStatusMessage, EmptyChart } from "./_shared/chart-status-message";
@@ -308,7 +308,7 @@ function useAmrBarStackChart({
                         const label =
                           scale === "percent"
                             ? `${barStack.key}: ${String(count)}%`
-                            : `${barStack.key}: ${numberFormatter.format(count)}`;
+                            : `${barStack.key}: ${formatInteger(count)}`;
                         return (
                           <rect
                             key={`bar-${String(barStack.index)}-${String(bar.index)}`}
@@ -438,7 +438,7 @@ function useAmrBarStackChart({
                 <span className="font-semibold tabular-nums">
                   {scale === "percent"
                     ? `${String(count)}%`
-                    : numberFormatter.format(count)}
+                    : formatInteger(count)}
                 </span>
               </div>
             ))}

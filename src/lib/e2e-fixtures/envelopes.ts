@@ -108,10 +108,3 @@ export function buildLoopbackRpcError(
 export function buildBrowserRpcSuccess<T>(result: T): { result: T } {
   return { result };
 }
-
-export function buildBrowserRpcError(
-  code: number,
-  message: string,
-): { error: JsonRpcErrorBody } {
-  return { error: { code, message } };
-}

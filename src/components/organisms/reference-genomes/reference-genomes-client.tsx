@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatInteger } from "@/lib/number-format";
 import type { ReferenceGenome } from "@/lib/services/organisms/reference-genomes";
 import { genomeHref } from "@/lib/views/hrefs";
 
@@ -279,14 +280,14 @@ function ShowingNote({
   if (shown >= count) return null;
   return (
     <p className="px-3 py-2 text-xs text-muted-foreground">
-      Showing {shown.toLocaleString("en-US")} of {count.toLocaleString("en-US")}.{" "}
+      Showing {formatInteger(shown)} of {formatInteger(count)}.{" "}
       {href && (
         <Link
           href={href}
           prefetch={false}
           className="text-primary hover:underline dark:text-link"
         >
-          View all {count.toLocaleString("en-US")} in the Genomes tab
+          View all {formatInteger(count)} in the Genomes tab
         </Link>
       )}
     </p>
@@ -322,11 +323,11 @@ export function ReferenceGenomesClient({
           </h2>
           <TabsList className="mt-2 w-full">
             <TabsTrigger value="all" size="xs" className="flex-1">
-              All ({total.toLocaleString("en-US")})
+              All ({formatInteger(total)})
             </TabsTrigger>
             {types.map((type) => (
               <TabsTrigger key={type} value={type} size="xs" className="flex-1">
-                {type} ({counts[type].toLocaleString("en-US")})
+                {type} ({formatInteger(counts[type])})
               </TabsTrigger>
             ))}
           </TabsList>

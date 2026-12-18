@@ -1,8 +1,10 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 
+import type { ScaleBand } from "@visx/vendor/d3-scale";
+
 /**
  * The pieces the two results charts share: value ticks with gridlines, the
- * hover and focus tooltip, and the key a mark is picked with. Not
+ * band x-axis, the hover and focus tooltip, and the key a mark is picked with. Not
  * `metadata-distributions/_shared/y-axis-ticks`: that one imports
  * `@/lib/services/organisms/utils`, which reads env and would put upstream
  * code in the browser chunk.
@@ -84,6 +86,58 @@ const rotatedLabelSpacing = 14;
 export function labelStride(step: number): number {
   if (!(step > 0)) return 1;
   return Math.max(1, Math.ceil(rotatedLabelSpacing / (step * Math.SQRT1_2)));
+}
+
+interface BandAxisProps {
+  rows: readonly { rank: number; label: string }[];
+  xScale: ScaleBand<number>;
+  plotWidth: number;
+  plotHeight: number;
+  stride: number;
+  /** Ranks whose label is drawn whatever the stride (the picked and the focused mark). */
+  keepRanks: readonly (number | null)[];
+}
+
+export function BandAxis({
+  rows,
+  xScale,
+  plotWidth,
+  plotHeight,
+  stride,
+  keepRanks,
+}: BandAxisProps) {
+  return (
+    <>
+      <line
+        data-part="x-axis"
+        x1={0}
+        x2={plotWidth}
+        y1={plotHeight}
+        y2={plotHeight}
+        stroke="var(--border)"
+        strokeWidth={1}
+      />
+      {rows.map((row, index) => {
+        if (index % stride !== 0 && !keepRanks.includes(row.rank)) return null;
+        const labelX = (xScale(row.rank) ?? 0) + xScale.bandwidth() / 2;
+        const labelY = plotHeight + 8;
+        return (
+          <text
+            key={row.rank}
+            x={labelX}
+            y={labelY}
+            transform={`rotate(-45 ${String(labelX)} ${String(labelY)})`}
+            textAnchor="end"
+            dominantBaseline="hanging"
+            fontSize={11}
+            className="fill-muted-foreground tabular-nums"
+          >
+            {row.label}
+          </text>
+        );
+      })}
+    </>
+  );
 }
 
 /** Enter or Space, the keys that pick a focused mark. */

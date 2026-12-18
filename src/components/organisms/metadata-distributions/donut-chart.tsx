@@ -15,7 +15,7 @@ import {
   chartColors as sharedChartColors,
   donutFallbackColor,
 } from "@/lib/services/organisms/chart-utils";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import { ChartLegendPill } from "./_shared/chart-legend-pill";
 import { ChartStatusMessage } from "./_shared/chart-status-message";
@@ -610,7 +610,7 @@ function DonutChartLegend({
             ariaPressed={!isHidden}
             ariaLabel={
               !isSide && hasData
-                ? `${slice.label}: ${numberFormatter.format(slice.value)}`
+                ? `${slice.label}: ${formatInteger(slice.value)}`
                 : undefined
             }
             onActivate={activate}
@@ -624,7 +624,7 @@ function DonutChartLegend({
                 </span>
                 {hasData && (
                   <span className="tabular-nums">
-                    {numberFormatter.format(slice.value)}
+                    {formatInteger(slice.value)}
                   </span>
                 )}
               </>
@@ -935,7 +935,7 @@ function useDonutChart({
                 {displayedArcs.map((arc) => {
                   const isActive = activeId === arc.slice.id;
                   const accessibleLabel = hasData
-                    ? `${arc.slice.label}: ${numberFormatter.format(arc.slice.value)}`
+                    ? `${arc.slice.label}: ${formatInteger(arc.slice.value)}`
                     : arc.slice.label;
                   const { href } = arc.slice;
                   return (
@@ -1027,7 +1027,7 @@ function useDonutChart({
               }}
             />
           )}
-          {tooltipData.label}: {numberFormatter.format(tooltipData.value)}
+          {tooltipData.label}: {formatInteger(tooltipData.value)}
           <span className="ml-1 text-muted-foreground">
             ({tooltipData.pct}%)
           </span>

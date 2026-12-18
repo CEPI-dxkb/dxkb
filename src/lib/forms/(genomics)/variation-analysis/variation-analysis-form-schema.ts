@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { hasReadLibrary, missingLibraryMessage } from "@/lib/forms/shared-schemas";
+
 const outputNameInvalidChars = /[\\/]/;
 
 export const variationLibrarySchema = z.object({
@@ -33,18 +35,10 @@ export const variationAnalysisFormSchema = z
           error: "Output name cannot contain slashes"
     }),
   })
-  .refine(
-    (data) => {
-      const hasPaired = data.paired_end_libs && data.paired_end_libs.length > 0;
-      const hasSingle = data.single_end_libs && data.single_end_libs.length > 0;
-      const hasSrr = data.srr_ids && data.srr_ids.length > 0;
-      return hasPaired || hasSingle || hasSrr;
-    },
-    {
-      path: ["paired_end_libs"],
-        error: "At least one library (paired, single, or SRA) must be provided"
-    },
-  );
+  .refine((data) => hasReadLibrary(data), {
+    path: ["paired_end_libs"],
+    error: missingLibraryMessage,
+  });
 
 export type VariationAnalysisFormData = z.infer<typeof variationAnalysisFormSchema>;
 

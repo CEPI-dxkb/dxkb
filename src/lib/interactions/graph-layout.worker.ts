@@ -1,3 +1,4 @@
+import { errorMessageOf } from "@/lib/utils";
 import {
   computeLayoutPositions,
   type GraphLayoutRequest,
@@ -22,7 +23,7 @@ scope.addEventListener("message", (event) => {
     positions = computeLayoutPositions(event.data);
   } catch (error) {
     scope.postMessage({
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessageOf(error),
     });
     return;
   }

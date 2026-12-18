@@ -8,6 +8,7 @@ import { DataApiValidationError } from "@/lib/data-api/resources";
 import { parseGenomeIdParam, requiredParam } from "@/lib/data-api/operation-params";
 import { rowInteger, rowText } from "@/lib/data-api/row-values";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
+import { formatInteger } from "@/lib/number-format";
 import { escapeRqlValue } from "@/lib/views/rql";
 import { BoundedCache } from "./bounded-cache";
 import {
@@ -69,7 +70,7 @@ function parseSpan(
   }
   if (end - start > maxSpan) {
     throw new DataApiValidationError(
-      `A request may span at most ${maxSpan.toLocaleString("en-US")} bp.`,
+      `A request may span at most ${formatInteger(maxSpan)} bp.`,
     );
   }
   return { genomeId, refName, start, end };
@@ -225,7 +226,7 @@ export async function readRegions(
   );
   if (rows.length > maxRegions) {
     throw new DataApiError(
-      `Genome ${genomeId} has more than ${maxRegions.toLocaleString("en-US")} sequences, more than the Genome Browser can open.`,
+      `Genome ${genomeId} has more than ${formatInteger(maxRegions)} sequences, more than the Genome Browser can open.`,
       422,
       "too_many_sequences",
     );
@@ -377,7 +378,7 @@ function sequenceTooLong(
   limit: number,
 ): DataApiError {
   return new DataApiError(
-    `Sequence ${query.refName} of genome ${query.genomeId} is ${length.toLocaleString("en-US")} bp long, more than the ${limit.toLocaleString("en-US")} bp the Genome Browser can open.`,
+    `Sequence ${query.refName} of genome ${query.genomeId} is ${formatInteger(length)} bp long, more than the ${formatInteger(limit)} bp the Genome Browser can open.`,
     422,
     "sequence_too_long",
   );

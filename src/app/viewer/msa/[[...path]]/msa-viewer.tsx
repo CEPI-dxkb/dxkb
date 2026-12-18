@@ -28,7 +28,7 @@ import { entireExportDisabledReason } from "@/lib/msa/export-limit";
 import { parseAlignmentResult } from "@/lib/msa/parse-alignment";
 import { reconcileRows, type RowReconciliation } from "@/lib/msa/reconcile-rows";
 import { msaLocationFromRoute, type MsaLocation } from "@/lib/msa/viewer-url";
-import { formatInteger } from "@/lib/number-format";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { readRouteParamSegments } from "@/lib/views/route-params";
 
@@ -45,10 +45,6 @@ interface ViewerSelection {
   info: MsaSelectionInfo;
   /** The rows drawn when the selection was made: what "every row" meant then. Empty when `info.rows` names them. */
   drawnRows: string[];
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${formatInteger(count)} ${count === 1 ? one : many}`;
 }
 
 /** A message shown inside parentheses and followed by a period of its own must not end in one. */
@@ -337,7 +333,7 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
     </Button>
   );
 
-  const summary = `${nucleotide ? "Nucleotide" : "Protein"} alignment · ${plural(alignment.records.length, "sequence", "sequences")} × ${plural(alignment.length, "column", "columns")}`;
+  const summary = `${nucleotide ? "Nucleotide" : "Protein"} alignment · ${formatCountOf(alignment.records.length, "sequence", "sequences")} × ${formatCountOf(alignment.length, "column", "columns")}`;
 
   return (
     <MsaFrame alignmentPath={alignmentPath} summary={summary}>
@@ -400,7 +396,7 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
 
       {emptyLeaves.length > 0 ? (
         <p className="shrink-0 px-4 pt-2 text-xs wrap-break-word text-muted-foreground">
-          {`${plural(emptyLeaves.length, "tree leaf has", "tree leaves have")} no sequence and ${emptyLeaves.length === 1 ? "is" : "are"} drawn empty (for example "${emptyLeaves[0]}").`}
+          {`${formatCountOf(emptyLeaves.length, "tree leaf has", "tree leaves have")} no sequence and ${emptyLeaves.length === 1 ? "is" : "are"} drawn empty (for example "${emptyLeaves[0]}").`}
         </p>
       ) : null}
 

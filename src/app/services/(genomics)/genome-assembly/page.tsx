@@ -3,13 +3,10 @@
 import { useEffect, useReducer, useRef } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
+import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { genomeAssemblyInfo } from "@/lib/services/info/genome-assembly";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import {
@@ -18,8 +15,10 @@ import {
   type GenomeAssemblyFormData,
 } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema";
 import { genomeAssemblyService } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-service";
-import { rerunGenomeAssemblyAdvancedOptions } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
-import { assemblyLibraryExtra } from "@/lib/forms/assembly-params";
+import {
+  assemblyLibraryExtra,
+  rerunAssemblyAdvancedOptions,
+} from "@/lib/forms/assembly-params";
 import {
   assemblyUiReducer,
   initialAssemblyUiState,
@@ -69,7 +68,7 @@ export default function GenomeAssemblyPage() {
       getLibraryExtra: assemblyLibraryExtra,
       syncLibraries: setLibraries,
       onApply: (data, targetForm) => {
-        const { values, genomeSize } = rerunGenomeAssemblyAdvancedOptions(data);
+        const { values, genomeSize } = rerunAssemblyAdvancedOptions(data);
         for (const [name, value] of Object.entries(values)) {
           targetForm.setFieldValue(name as keyof typeof values, value);
         }
@@ -77,23 +76,9 @@ export default function GenomeAssemblyPage() {
       },
     },
   });
-  const outputPath = useSelector(
-    form.store,
-    (value) => value.values.output_path,
-  );
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
   useEffect(() => {
-    submitRef.current = async (value) => {
-      if (
-        !value.paired_end_libs?.length &&
-        !value.single_end_libs?.length &&
-        !value.srr_ids?.length
-      ) {
-        toast.error("At least one library must be selected");
-        return;
-      }
-      await runtime.submitFormData(value);
-    };
+    submitRef.current = (value) => runtime.submitFormData(value);
   }, [runtime]);
 
   return (
@@ -128,33 +113,20 @@ export default function GenomeAssemblyPage() {
             form={form}
             state={state}
             dispatch={dispatch}
-            outputPath={outputPath}
           />
         </div>
         <SelectedLibraries
           libraries={selectedLibraries}
           onRemove={removeLibrary}
         />
-        <ServiceSubmitError form={form} />
-        <div className="service-form-controls md:col-span-12">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={reset}
-            >
-              Reset
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                runtime.isSubmitting || !canSubmit || !state.isOutputNameValid
-              }
-            >
-              {runtime.isSubmitting ? <Spinner /> : null}Assemble
-            </Button>
-          </div>
-        </div>
+        <ServiceFormFooter
+          form={form}
+          onReset={reset}
+          isSubmitting={runtime.isSubmitting}
+          submitDisabled={!canSubmit || !state.isOutputNameValid}
+          submitLabel="Assemble"
+          className="md:col-span-12"
+        />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />
     </section>

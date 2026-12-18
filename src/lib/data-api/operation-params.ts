@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isGenomeId } from "@/lib/genome-view/schema";
+import { isGenomeId } from "@/lib/genome-view/id";
 import { DataApiValidationError } from "./resources";
 
 export function requiredParam(params: URLSearchParams, name: string): string {

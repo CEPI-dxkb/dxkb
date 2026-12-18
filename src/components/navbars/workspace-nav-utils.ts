@@ -1,4 +1,5 @@
 import type { WorkspaceNavItem } from "@/components/navbars/navbar-links";
+import { signInHref } from "@/lib/auth/routes";
 import {
   buildEncodedSegmentPath,
   encodeWorkspaceSegment,
@@ -11,7 +12,7 @@ export function resolveWorkspaceHref(
   isAuthenticated: boolean,
 ): string {
   if (item.requiresAuth && !isAuthenticated) {
-    return item.signInRedirect ?? "/sign-in?redirect=/workspace";
+    return item.signInRedirect ?? signInHref("/workspace");
   }
   return typeof item.href === "function"
     ? item.href(encodeWorkspaceSegment(wsUsername))

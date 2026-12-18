@@ -37,7 +37,6 @@ export default function PrimerDesignServicePage() {
           onReset={handleReset}
           isSubmitting={runtime.isSubmitting}
           submitDisabled={!canSubmit || !isOutputNameValid}
-          spinnerClassName="mr-2 size-4"
         />
       </form>
       <JobParamsDialog

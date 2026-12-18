@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatInteger } from "@/lib/number-format";
 import {
   fastaSequenceTypes,
   fastaTypeLabels,
@@ -31,13 +32,8 @@ import { validateRql } from "./rql";
 import { maxExportRows, maxFacetLimit, sortKeys } from "./types";
 import type { DataApiRequest, DataResource, DataSort } from "./types";
 
-export {
-  maxFields,
-  maxIdentifierLength,
-  maxSelectedRows,
-  pageSize,
-} from "./limits";
-export { maxExportRows, maxRequestBytes } from "./types";
+export { maxSelectedRows } from "./limits";
+export { maxRequestBytes } from "./types";
 
 const fieldListSchema = z.array(z.string().min(1).max(128)).max(maxFields);
 const sortKeySchema = z.object({
@@ -141,7 +137,7 @@ export function validateDataApiRequest(
     (request.offset ?? 0) + request.limit > maxExportRows
   ) {
     throw new DataApiValidationError(
-      `Exports are limited to ${maxExportRows.toLocaleString()} rows.`,
+      `Exports are limited to ${formatInteger(maxExportRows)} rows.`,
     );
   }
   if ("rql" in request && request.rql)
@@ -156,7 +152,7 @@ const fastaRequestSchema = z.object({
     .min(1, "Choose at least one record to download.")
     .max(
       maxFastaIds,
-      `FASTA downloads are limited to ${maxFastaIds.toLocaleString()} records per request.`,
+      `FASTA downloads are limited to ${formatInteger(maxFastaIds)} records per request.`,
     ),
 });
 
@@ -189,7 +185,7 @@ const downloadRequestSchema = z.object({
         .min(1, "Choose at least one row to download.")
         .max(
           maxSelectionDownloadRows,
-          `Selection downloads are limited to ${maxSelectionDownloadRows.toLocaleString("en-US")} rows.`,
+          `Selection downloads are limited to ${formatInteger(maxSelectionDownloadRows)} rows.`,
         ),
     }),
     z.object({

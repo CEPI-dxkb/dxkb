@@ -1,19 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CircleHelp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { statusConfig } from "@/lib/jobs/constants";
+import { jobStatusDisplay } from "@/lib/jobs/constants";
 import { cn } from "@/lib/utils";
-
-function configOf(status: string) {
-  return statusConfig[status] as (typeof statusConfig)[string] | undefined;
-}
-
-/** A status's label; a status the app does not know is shown as its raw value. */
-export function jobStatusLabel(status: string): string {
-  return configOf(status)?.label ?? status;
-}
 
 /**
  * A job's status as an outline badge, plain text, not a live region: the page announces changes through its one
@@ -27,18 +17,17 @@ export function JobStatusBadge({
   status: string;
   className?: string;
 }) {
-  const config = configOf(status);
-  const Icon = config?.icon ?? CircleHelp;
+  const { icon: Icon, className: iconClassName, label } = jobStatusDisplay(status);
   return (
     <span className={cn("flex shrink-0 self-center", className)}>
       <Badge variant="outline">
         <Icon
           data-icon="inline-start"
           aria-hidden="true"
-          className={config?.className}
+          className={iconClassName}
         />
         <span className="sr-only">Job status: </span>
-        {jobStatusLabel(status)}
+        {label}
       </Badge>
     </span>
   );
@@ -65,7 +54,7 @@ export function JobStatusAnnouncement({
   return (
     <div role="status" data-slot="job-status-live-region" className="sr-only">
       {changed && status !== undefined
-        ? `Job status: ${jobStatusLabel(status)}`
+        ? `Job status: ${jobStatusDisplay(status).label}`
         : null}
     </div>
   );

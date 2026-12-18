@@ -1,17 +1,11 @@
 "use client";
 
-import { HelpCircle } from "lucide-react";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   ServiceFieldLabel,
   ServiceFieldSubLabel,
 } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import type { PrimerDesignController } from "./use-primer-design-form";
@@ -56,19 +50,6 @@ const regionFields = [
   },
 ] as const;
 
-function Help({ children }: { children: React.ReactNode }) {
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger aria-label="More information">
-          <HelpCircle className="service-card-tooltip-icon" />
-        </TooltipTrigger>
-        <TooltipContent className="max-w-sm">{children}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
-
 export function PrimerOptionsSection({
   controller,
 }: {
@@ -85,11 +66,11 @@ export function PrimerOptionsSection({
               <ServiceFieldLabel field={field} className="mb-0!">
                 Product Size Range (bp)
               </ServiceFieldLabel>
-              <Help>
+              <ServiceHelpTip label="Product Size Range (bp)">
                 Minimum, optimum, and maximum lengths (in bases) of the PCR
                 product. Primer3 attempts to pick primers close to the optimum
                 length.
-              </Help>
+              </ServiceHelpTip>
             </div>
             <ServiceInput
               id={field.name}
@@ -107,11 +88,11 @@ export function PrimerOptionsSection({
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <ServiceLabel className="mb-0!">Primer Size (bp)</ServiceLabel>
-          <Help>
+          <ServiceHelpTip label="Primer Size (bp)">
             Specify minimum, optimum, and maximum primer lengths. Primer3 will
             not pick primers shorter than the minimum or longer than the
             maximum.
-          </Help>
+          </ServiceHelpTip>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {sizeFields.map(({ label, name }) => (
@@ -143,7 +124,7 @@ export function PrimerOptionsSection({
                 <ServiceFieldLabel field={field} className="mb-0!">
                   {label}
                 </ServiceFieldLabel>
-                <Help>{tooltip}</Help>
+                <ServiceHelpTip label={label}>{tooltip}</ServiceHelpTip>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3 text-center">{prefix}</span>

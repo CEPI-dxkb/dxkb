@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import Link from "next/link";
 import { useId, type ReactNode, type Ref } from "react";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -14,7 +14,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { FastaDownloadButtons } from "@/components/views/fasta-download-buttons";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { isCompareRegionLinkable } from "@/lib/compare-region/contract";
 import {
@@ -31,7 +30,7 @@ import {
   featureFastaTypes,
 } from "@/lib/feature-view/display";
 import { featureViewRecordSchema } from "@/lib/feature-view/schema";
-import { cn, formatUserFacingErrorMessage } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { featureHref } from "@/lib/views/hrefs";
 import { FeatureLines, featureTooltipSurface } from "./compare-region-tooltip";
 
@@ -66,19 +65,15 @@ function FeatureDetails({ chosen, id }: FeatureDetailsProps) {
   let notice: ReactNode = null;
   if (retry.error) {
     notice = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load the feature record</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              retry.error,
-              "The Data API did not answer.",
-            )}
-          </p>
-          <p>These details come from the comparison.</p>
-          <QueryRetryButton retrying={retry.retrying} onRetry={retry.retry} />
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        title="Could not load the feature record"
+        error={retry.error}
+        fallback="The Data API did not answer."
+        retrying={retry.retrying}
+        onRetry={retry.retry}
+      >
+        <p>These details come from the comparison.</p>
+      </RetryAlert>
     );
   } else if (!linkable) {
     notice = (

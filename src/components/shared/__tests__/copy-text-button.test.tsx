@@ -88,7 +88,7 @@ describe("CopyTextButton", () => {
     await clickCopy();
 
     expect(toast.error).toHaveBeenCalledWith(
-      "Could not copy to the clipboard: The clipboard is not available on this page",
+      "Could not copy to the clipboard: the page has no clipboard access (it needs a secure connection)",
     );
     expect(
       screen.getByRole("button", { name: "Copy submission id" }),

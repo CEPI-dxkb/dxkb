@@ -3,10 +3,9 @@
 import type { MetagenomicReadMappingController } from "./use-metagenomic-read-mapping-controller";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { ReadLibraryInputSection } from "@/components/services/read-library-input-section";
 import { SelectedLibrariesCard as SharedSelectedLibrariesCard } from "@/components/services/selected-libraries-card";
-import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -30,10 +29,8 @@ import {
   predefinedGeneSetOptions,
   type MetagenomicReadMappingFormData,
 } from "@/lib/forms/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-form-schema";
-import {
-  metagenomicReadMappingParameters,
-  readInputFileInfo,
-} from "@/lib/services/info/metagenomic-read-mapping";
+import { readInputFileInfo } from "@/lib/services/info/common";
+import { metagenomicReadMappingParameters } from "@/lib/services/info/metagenomic-read-mapping";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 
 type Controller = MetagenomicReadMappingController;
@@ -77,14 +74,9 @@ export function ReadInputCard({ controller }: { controller: Controller }) {
             onSingleReadChange={setSingleRead}
             onAddPairedLibrary={handlePairedLibraryAdd}
             onAddSingleLibrary={handleSingleLibraryAdd}
-          />
-          <SraRunAccessionWithValidation
-            key={sraResetKey}
-            title="SRA Run Accession"
-            placeholder="SRR..."
+            sraResetKey={sraResetKey}
             selectedLibraries={selectedLibraries}
             setSelectedLibraries={setLibraries}
-            allowDuplicates={false}
           />
           <form.Field name="paired_end_libs">
             {(field) => <FieldErrors field={field} />}
@@ -115,7 +107,7 @@ export function ReadMappingParametersCard({
 }: {
   controller: Controller;
 }) {
-  const { form, geneSetType, outputPath, setIsOutputNameValid } = controller;
+  const { form, geneSetType, setIsOutputNameValid } = controller;
 
   return (
     <div className="md:col-span-12">
@@ -262,35 +254,10 @@ export function ReadMappingParametersCard({
                 )}
               </form.Field>
             )}
-            <div className="flex flex-col space-y-4">
-              <form.Field name="output_path">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      required
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-              <form.Field name="output_file">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      variant="name"
-                      required
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      outputFolderPath={outputPath}
-                      onValidationChange={setIsOutputNameValid}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-            </div>
+            <ServiceFormOutputFields
+              form={form}
+              onOutputNameValidationChange={setIsOutputNameValid}
+            />
           </div>
         </CardContent>
       </Card>

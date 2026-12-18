@@ -8,7 +8,8 @@ import { useTooltip } from "@visx/tooltip";
 
 import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
 import { boxedRows, boxPlotYDomain } from "@/lib/vaxpipe/results/box-plot";
-import { formatCount, formatDeltaReu } from "@/lib/vaxpipe/results/format";
+import { formatInteger } from "@/lib/number-format";
+import { formatDeltaReu } from "@/lib/vaxpipe/results/format";
 import {
   branchLabels,
   type BoxStats,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/vaxpipe/results/types";
 
 import {
+  BandAxis,
   ChartTooltip,
   isActivationKey,
   isKeyboardFocus,
@@ -78,7 +80,7 @@ function boxName(row: BoxedPlotRow, selected: boolean): string {
   const parts = [
     `Rank ${String(row.rank)}`,
     row.label,
-    `n = ${formatCount(box.n)}`,
+    `n = ${formatInteger(box.n)}`,
     `median ${formatDeltaReu(box.med)}`,
     `Q1 ${formatDeltaReu(box.q1)}`,
     `Q3 ${formatDeltaReu(box.q3)}`,
@@ -373,42 +375,14 @@ export function DeltaBoxPlot({
             );
           })}
 
-          <line
-            data-part="x-axis"
-            x1={0}
-            x2={plotWidth}
-            y1={plotHeight}
-            y2={plotHeight}
-            stroke="var(--border)"
-            strokeWidth={1}
+          <BandAxis
+            rows={boxed}
+            xScale={xScale}
+            plotWidth={plotWidth}
+            plotHeight={plotHeight}
+            stride={stride}
+            keepRanks={[selectedRank, focusedRank]}
           />
-          {boxed.map((row, index) => {
-            // Many rows leave too little room for every rotated label; the
-            // picked and the focused mark keep theirs.
-            if (
-              index % stride !== 0 &&
-              row.rank !== selectedRank &&
-              row.rank !== focusedRank
-            ) {
-              return null;
-            }
-            const labelX = (xScale(row.rank) ?? 0) + xScale.bandwidth() / 2;
-            const labelY = plotHeight + 8;
-            return (
-              <text
-                key={row.rank}
-                x={labelX}
-                y={labelY}
-                transform={`rotate(-45 ${String(labelX)} ${String(labelY)})`}
-                textAnchor="end"
-                dominantBaseline="hanging"
-                fontSize={11}
-                className="fill-muted-foreground tabular-nums"
-              >
-                {row.label}
-              </text>
-            );
-          })}
           <text
             x={plotWidth / 2}
             y={plotHeight + axisTitleOffset}
@@ -423,7 +397,7 @@ export function DeltaBoxPlot({
       {tooltipData && (
         <ChartTooltip position={tooltipPosition}>
           <span className="font-medium">{tooltipData.label}</span>
-          <span className="tabular-nums">{`Rank ${String(tooltipData.rank)}, n = ${formatCount(tooltipData.box.n)}`}</span>
+          <span className="tabular-nums">{`Rank ${String(tooltipData.rank)}, n = ${formatInteger(tooltipData.box.n)}`}</span>
           <dl className="mt-1 grid grid-cols-2 gap-x-3 tabular-nums">
             {figuresOf(tooltipData.box).map(([name, value]) => (
               <div key={name} className="contents">

@@ -1,5 +1,6 @@
 import { createServerDataRepository } from "@/lib/data-api/server-repository";
 import { DataApiError, type ServerDataRepository } from "@/lib/data-api/repository";
+import { errorMessageOf } from "@/lib/utils";
 import {
   proteinStructureViewRecordSchema,
   type ProteinStructureViewRecord,
@@ -51,7 +52,7 @@ export async function getProteinStructures(
         return {
           accession,
           metadata: null,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessageOf(error),
         };
       }
     }),

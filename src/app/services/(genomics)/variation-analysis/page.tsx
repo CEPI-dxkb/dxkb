@@ -1,11 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
-import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
+import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { variationAnalysisInfo } from "@/lib/services/info/variation-analysis";
 import { LibraryInputSection } from "./library-input-section";
 import { ParametersSection } from "./parameters-section";
@@ -41,27 +39,13 @@ export default function VariationAnalysisPage() {
           controller={controller}
           className="hidden md:col-span-5 md:block"
         />
-        <ServiceSubmitError form={form} />
-        <div className="service-form-controls md:col-span-12">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleReset}
-            >
-              Reset
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                runtime.isSubmitting || !canSubmit || !isOutputNameValid
-              }
-            >
-              {runtime.isSubmitting ? <Spinner /> : null}
-              Submit
-            </Button>
-          </div>
-        </div>
+        <ServiceFormFooter
+          form={form}
+          onReset={handleReset}
+          isSubmitting={runtime.isSubmitting}
+          submitDisabled={!canSubmit || !isOutputNameValid}
+          className="md:col-span-12"
+        />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />
     </section>

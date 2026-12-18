@@ -62,10 +62,6 @@ export default function BlastServicePage() {
   );
   const dbType = useSelector(form.store, (state) => state.values.db_type);
   const source = useSelector(form.store, (state) => state.values.input_source);
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const { fastaValidationResult, isFastaValid, handleFastaValidationChange } =
     useFastaValidation(form, program);
@@ -216,7 +212,6 @@ export default function BlastServicePage() {
           database={database}
           dbPreset={dbPreset}
           databaseTypes={databaseTypes}
-          outputPath={outputPath}
           showAdvanced={showAdvanced}
           setShowAdvanced={setShowAdvanced}
           onDatabaseChange={changeDatabase}

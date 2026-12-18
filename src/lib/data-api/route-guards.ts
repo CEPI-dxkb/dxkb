@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readSession } from "@/lib/auth/server/session";
+import { isE2eMockEnabled } from "@/lib/env";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import type { ServerDataRepository } from "./repository";
 import {
@@ -54,7 +55,7 @@ export async function anonymousCacheHeaders(
 ): Promise<Record<string, string>> {
   const publicCache =
     allowPublic &&
-    process.env.E2E_MOCK_ENABLED !== "1" &&
+    !isE2eMockEnabled() &&
     !(await readSession());
   return {
     "Cache-Control": publicCache ? publicValue : "private, no-store",

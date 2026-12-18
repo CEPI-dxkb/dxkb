@@ -73,8 +73,8 @@ describe("InfluenzaSearch refine sections", () => {
       const user = renderForm();
       const hint = "Genomes must contain all selected segments.";
 
-      // No visible copy on the page: only the screen-reader one.
-      expect(screen.getByText(hint)).toHaveClass("sr-only");
+      // No visible copy; the group's sr-only copy is the only one (the help button's is hidden).
+      expect(screen.getByText(hint, { selector: ".sr-only" })).toBeInTheDocument();
       // A screen reader hears it with the group, since the tooltip is not read with it.
       expect(screen.getByRole("group", { name: "Required Segments" })).toHaveAccessibleDescription(hint);
       const help = within(section("Required Segments") as HTMLElement).getByRole("button", {

@@ -9,12 +9,13 @@ import {
   PopoverDescription,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { formatInteger } from "@/lib/number-format";
 
 /** `total` is passed only when it is known to be past `limit` (the Graph's `totalShown`). */
 export function graphTruncationTitle(limit: number, total?: number): string {
   return total === undefined
-    ? `Showing the first ${limit.toLocaleString()} interactions`
-    : `Showing the first ${limit.toLocaleString()} of ${total.toLocaleString()} interactions`;
+    ? `Showing the first ${formatInteger(limit)} interactions`
+    : `Showing the first ${formatInteger(limit)} of ${formatInteger(total)} interactions`;
 }
 
 export const graphTruncationReason =

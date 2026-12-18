@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
-import { QueryRetryButton } from "./query-retry-button";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
 import {
   ResourceFilterBar,
@@ -41,7 +41,7 @@ import {
   collectionFieldLabeler,
   describeRql,
 } from "@/lib/views/describe-rql";
-import { rqlKeyword } from "@/lib/views/rql";
+import { rqlAll, rqlKeyword } from "@/lib/views/rql";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
@@ -175,15 +175,6 @@ export function projectedCollectionFields<Row extends DataTableRow>(
     }
   }
   return [...fields];
-}
-
-function combinePredicates(...predicates: (string | undefined)[]) {
-  const active = predicates.filter((predicate): predicate is string =>
-    Boolean(predicate),
-  );
-  if (active.length === 0) return undefined;
-  if (active.length === 1) return active[0];
-  return `and(${active.join(",")})`;
 }
 
 function matchesLoadedKeyword(row: DataTableRow, keyword: string) {
@@ -323,12 +314,12 @@ export function ResourceCollection<Row extends DataTableRow>({
         ),
       }
     : undefined;
-  const structuralRql = combinePredicates(
+  const structuralRql = rqlAll(
     baseRql,
     profile.buildStructuralRql?.(state) ?? profile.basePredicate,
     refinementRql,
   );
-  const effectiveRql = combinePredicates(structuralRql, state.rql);
+  const effectiveRql = rqlAll(structuralRql, state.rql);
   // A field's counts leave its own filter out so a facet lists every value a
   // pick could add; legacy includes it, which makes a second value unpickable.
   const countState = facetState ?? state;
@@ -336,7 +327,7 @@ export function ResourceCollection<Row extends DataTableRow>({
     const filters = Object.fromEntries(
       Object.entries(countState.filters).filter(([name]) => name !== field),
     );
-    return combinePredicates(
+    return rqlAll(
       baseRql,
       profile.buildStructuralRql?.({ ...countState, filters }) ??
         profile.basePredicate,
@@ -613,9 +604,10 @@ export function ResourceCollection<Row extends DataTableRow>({
           <Alert variant="destructive" className="m-4">
             <AlertTitle>Could not load record details</AlertTitle>
             <AlertDescription>
-              {collection.detailError instanceof Error
-                ? collection.detailError.message
-                : String(collection.detailError)}
+              {formatUserFacingErrorMessage(
+                collection.detailError,
+                String(collection.detailError),
+              )}
             </AlertDescription>
           </Alert>
         ) : (
@@ -843,18 +835,13 @@ export function ResourceCollection<Row extends DataTableRow>({
   );
 
   const collectionAlert = collectionError ? (
-    <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-      <AlertTitle>Could not load {profile.label.toLowerCase()}</AlertTitle>
-      <AlertDescription>
-        <p>
-          {formatUserFacingErrorMessage(
-            collectionError,
-            genericCollectionErrorMessage,
-          )}
-        </p>
-        <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title={`Could not load ${profile.label.toLowerCase()}`}
+      error={collectionError}
+      fallback={genericCollectionErrorMessage}
+      retrying={rowsRetrying}
+      onRetry={rowsRetry.retry}
+    />
   ) : null;
   const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
     ? actionAlert
@@ -972,7 +959,6 @@ export function ResourceCollection<Row extends DataTableRow>({
             onVirtualizerReady={setVirtualizer}
             stickyFirstColumn
             hideFooter
-            hideSelectionBanner
             bare
           />
         </GridCard>

@@ -14,7 +14,8 @@ import {
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
-import { isRecord, readCopilotCard, readCopilotSteps, text } from "./steps";
+import { isRecord } from "@/lib/utils";
+import { readCopilotCard, readCopilotSteps, text } from "./steps";
 import type {
   CopilotAttachmentInfo,
   CopilotBlockedAction,

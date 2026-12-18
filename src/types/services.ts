@@ -11,11 +11,6 @@ export interface Library {
   read_orientation_outward?: boolean;
 }
 
-export interface Genome {
-  id: string;
-  name: string;
-}
-
 export interface ServiceInfoPopup {
   title: string;
   description?: string;
@@ -32,15 +27,6 @@ interface ServiceInfoSubsection {
   subheader: string;
   subdescription?: string;
 }
-
-export const primerOptions = [
-  { id: "artic", label: "ARTIC", versions: ["v5.3.2", "v4.1", "v4", "v3", "v2", "v1"] },
-  { id: "midnight", label: "Midnight", versions: ["v1"] },
-  { id: "qiagen", label: "Qiagen", versions: ["v1"] },
-  { id: "swift", label: "Swift", versions: ["v1"] },
-  { id: "varskip", label: "VarSkip", versions: ["v2", "v1a"] },
-  { id: "varskip-long", label: "VarSkip-Long", versions: ["v1a"] }
-];
 
 export const HaReferenceTypes = [
   { id: "H1_PR34", label: "H1PR34" },
@@ -70,34 +56,6 @@ export const HaReferenceTypes = [
   { id: "B/HONG KONG/8/73", label: "BHongKong" },
   { id: "B/FLORIDA/4/2006", label: "BFlorida" },
   { id: "B/HUMAN/BRISBANE/60/2008", label: "BBrisbane" },
-];
-
-export const subspeciesClassificationSpeciesList = [
-  { id: "adenoviridae_mastadenovirus_A", label: "Adenoviridae - Human mastadenovirus A [complete genome, genomic RNA]" },
-  { id: "adenoviridae_mastadenovirus_B", label: "Adenoviridae - Human mastadenovirus B [complete genome, genomic RNA]" },
-  { id: "adenoviridae_mastadenovirus_C", label: "Adenoviridae - Human mastadenovirus C [complete genome, genomic RNA]" },
-  { id: "adenoviridae_mastadenovirus_E", label: "Adenoviridae - Human mastadenovirus E [complete genome, genomic RNA]" },
-  { id: "adenoviridae_mastadenovirus_F", label: "Adenoviridae - Human mastadenovirus F [complete genome, genomic RNA]" },
-  { id: "caliciviridae_vp2", label: "Caliciviridae - Norovirus [(VP2 gene, genomic RNA)|" },
-  { id: "caliciviridae_vp1", label: "Caliciviridae - Norovirus [VP1 gene, genomic RNA]" },
-  { id: "flaviviridae_bovine", label: "Flaviviridae - Bovine viral diarrhea virus [5'UTR region, genomic RNA]" },
-  { id: "flaviviridae_dengue", label: "Flaviviridae - Dengue virus (complete genome, genomic RNA)" },
-  { id: "flaviviridae_hepatitis_c", label: "Flaviviridae - Hepatitis C virus [polyprotein gene, genomic RNA]" },
-  { id: "flaviviridae_japanese_encephalitis", label: "Flaviviridae - Japanese encephalitis virus [complete genome, genomic RNA]" },
-  { id: "flaviviridae_murray_valley_encephalitis", label: "Flaviviridae - Murray Valley encephalitis virus [envelope protein (E), genomic RNA]" },
-  { id: "flaviviridae_st_louis_encephalitis", label: "Flaviviridae - St. Louis encephalitis virus (polyprotein gene, genomic RNA]" },
-  { id: "flaviviridae_tick_borne_encephalitis", label: "Flaviviridae - Tick-borne encephalitis virus (polyprotein gene, genomic RNA]" },
-  { id: "flaviviridae_west_nile", label: "Flaviviridae - West Nile virus [complete genome, genomic RNA]" },
-  { id: "flaviviridae_yellow_fever", label: "Flaviviridae - Yellow fever virus [polyprotein mRNA, mRNA]" },
-  { id: "flaviviridae_zika", label: "Flaviviridae - Zika virus [complete genome, genomic RNA]" },
-  { id: "orthomyxoviridae_influenza_h5", label: "Orthomyxoviridae - Influenza A H5 [Hemagglutinin gene, genomic RNA]" },
-  { id: "orthomyxoviridae_swine_influenza_h1", label: "Orthomyxoviridae - Swine influenza H1 (global classification) (Hemagglutinin gene, genomic RNA]" },
-  { id: "orthomyxoviridae_swine_influenza_h1_us", label: "Orthomyxoviridae - Swine influenza H1 (US classification) [Hemagglutinin gene, genomic RNA]" },
-  { id: "orthomyxoviridae_swine_influenza_h3", label: "Orthomyxoviridae - Swine influenza H3 (global classification, beta version) [Hemagglutinin gene, genomic RNA]" },
-  { id: "paramyxoviridae_measles_morbillivirus", label: "Paramyxoviridae - Measles morbillivirus (complete genome, genomic RNA]" },
-  { id: "paramyxoviridae_mumps_orthorubulavirus", label: "Paramyxoviridae - Mumps orthorubulavirus (complete genome, genomic RNA]" },
-  { id: "poxviridae_monkeypox", label: "Poxviridae - Monkeypox virus [complete genome, genomic DNA]" },
-  { id: "reoviridae_rotavirus_a", label: "Reoviridae - Rotavirus A [complete genome, genomic RNA]" },
 ];
 
 export const blastPrecomputedDatabases = [

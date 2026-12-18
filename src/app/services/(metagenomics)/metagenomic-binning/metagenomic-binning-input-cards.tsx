@@ -5,7 +5,6 @@ import { RequiredFormCardTitle } from "@/components/forms/required-form-componen
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import { ReadLibraryInputSection } from "@/components/services/read-library-input-section";
 import { SelectedLibrariesCard } from "@/components/services/selected-libraries-card";
-import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -107,14 +106,9 @@ export function BinningReadInputCards({
               onSingleReadChange={setState("singleRead")}
               onAddPairedLibrary={controller.handlePairedLibraryAdd}
               onAddSingleLibrary={controller.handleSingleLibraryAdd}
-            />
-            <SraRunAccessionWithValidation
-              key={state.sraResetKey}
-              title="SRA Run Accession"
-              placeholder="SRR..."
+              sraResetKey={state.sraResetKey}
               selectedLibraries={selectedLibraries}
               setSelectedLibraries={controller.setLibraries}
-              allowDuplicates={false}
             />
             <controller.form.Field name="paired_end_libs">
               {(field) => <FieldErrors field={field} />}

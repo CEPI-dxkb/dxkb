@@ -7,12 +7,11 @@ import {
 export type GenomeGroupValidationResult =
   | { status: "valid"; genomeCount: number }
   | { status: "empty" }
-  | { status: "too-large"; genomeCount: number }
+  | { status: "too-large"; genomeCount: number; maxGenomes: number }
   | { status: "invalid"; message: string };
 
 export function genomeGroupRejection(
   result: Exclude<GenomeGroupValidationResult, { status: "valid" }>,
-  maxGenomes: number,
 ): { title: string; message: string } {
   switch (result.status) {
     case "empty":
@@ -23,7 +22,7 @@ export function genomeGroupRejection(
     case "too-large":
       return {
         title: "Genome group too large",
-        message: `The genome group has ${String(result.genomeCount)} genomes, but the maximum is ${String(maxGenomes)}.`,
+        message: `The genome group has ${String(result.genomeCount)} genomes, but the maximum is ${String(result.maxGenomes)}.`,
       };
     case "invalid":
       return { title: "Genome group validation failed", message: result.message };
@@ -31,7 +30,7 @@ export function genomeGroupRejection(
 }
 
 interface ValidateGenomeGroupOptions {
-  maxGenomes: number;
+  maxGenomes?: number;
   maxGenomeLength: number;
 }
 
@@ -42,8 +41,8 @@ export async function validateGenomeGroup(
   // Validation needs only the ids: reading the group's members would fetch every genome row first.
   const genomeIds = await getGenomeIdsFromGroup(path);
   if (genomeIds.length === 0) return { status: "empty" };
-  if (genomeIds.length > maxGenomes) {
-    return { status: "too-large", genomeCount: genomeIds.length };
+  if (maxGenomes !== undefined && genomeIds.length > maxGenomes) {
+    return { status: "too-large", genomeCount: genomeIds.length, maxGenomes };
   }
 
   const validation = await validateViralGenomes(genomeIds, { maxGenomeLength });

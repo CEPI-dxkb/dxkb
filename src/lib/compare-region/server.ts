@@ -7,7 +7,7 @@ import {
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
-import { isPatricFeatureId } from "@/lib/feature-view/schema";
+import { isPatricFeatureId } from "@/lib/feature-view/id";
 import { JsonRpcClient, JsonRpcError } from "@/lib/jsonrpc-client";
 import { noop } from "@/lib/utils";
 import {

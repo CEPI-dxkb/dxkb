@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { registerAccountCacheClear } from "@/lib/account-caches";
-import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
+import type { VaxpipeRunsList } from "@/lib/vaxpipe/gowe-types";
 
 /**
  * Short per-user in-memory TTL cache for GoWe's multi-page submissions listing,
@@ -13,12 +13,7 @@ const runsListCacheTtlMs = 10_000;
 const runsListCacheMaxEntries = 200;
 const runsListGenerationMaxEntries = 500;
 
-export interface RunsListPayload {
-  runs: VaxpipeRunListItem[];
-  hasMore: boolean;
-}
-
-interface CachedRunsList extends RunsListPayload {
+interface CachedRunsList extends VaxpipeRunsList {
   expiresAt: number;
 }
 
@@ -55,7 +50,7 @@ export function getCachedRunsList(
   userId: string,
   token: string,
   now = Date.now(),
-): RunsListPayload | null {
+): VaxpipeRunsList | null {
   const key = runsListCacheKey(userId, token);
   const entry = runsListCache.get(key);
   if (!entry) return null;
@@ -69,7 +64,7 @@ export function getCachedRunsList(
 export function setCachedRunsList(
   userId: string,
   token: string,
-  value: RunsListPayload,
+  value: VaxpipeRunsList,
   generation: number,
   now = Date.now(),
 ): void {

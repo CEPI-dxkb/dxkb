@@ -215,9 +215,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
     const libraryId = getPairedLibraryId(options.read1, options.read2);
     const isDuplicate = selectedLibraries.some((lib) => lib.id === libraryId);
     if (isDuplicate) {
-      options.onError?.(
-        options.duplicateMessage ?? duplicatePairedLibraryMessage,
-      );
+      options.onError?.(duplicatePairedLibraryMessage);
       return;
     }
 
@@ -247,9 +245,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
         : lib.id === options.read,
     );
     if (isDuplicate) {
-      options.onError?.(
-        options.duplicateMessage ?? duplicateSingleLibraryMessage,
-      );
+      options.onError?.(duplicateSingleLibraryMessage);
       return;
     }
 

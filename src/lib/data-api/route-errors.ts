@@ -23,7 +23,7 @@ export function dataApiErrorResponse(error: unknown): NextResponse {
   }
   if (error instanceof DataApiError) {
     return NextResponse.json(
-      { error: error.message, code: error.code },
+      { error: error.message, code: error.code, ...error.details },
       { status: error.status },
     );
   }

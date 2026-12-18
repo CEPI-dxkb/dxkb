@@ -27,6 +27,12 @@ import {
   type FastaRequest,
   type FastaResource,
 } from "./fasta";
+import {
+  isJoinTooBroadPayload,
+  joinTooBroadCode,
+  readJoinTooBroadDetails,
+  type JoinTooBroadDetails,
+} from "./join-too-broad";
 import { DataApiValidationError, getResourceDefinition } from "./resources";
 import {
   eq,
@@ -60,14 +66,17 @@ interface RepositoryOptions {
 }
 
 export class DataApiError extends Error {
+  readonly details: JoinTooBroadDetails | undefined;
+
   constructor(
     message: string,
     readonly status = 502,
     readonly code = "upstream_error",
-    options?: ErrorOptions,
+    options?: ErrorOptions & { details?: JoinTooBroadDetails },
   ) {
     super(message, options);
     this.name = "DataApiError";
+    this.details = options?.details;
   }
 }
 
@@ -1003,6 +1012,18 @@ export class ServerDataRepository {
         payload = text ? JSON.parse(text) : null;
       } catch {
         // non-JSON body
+      }
+      const joinTooBroad =
+        response.status === 400 && isJoinTooBroadPayload(payload)
+          ? readJoinTooBroadDetails(payload)
+          : undefined;
+      if (joinTooBroad) {
+        throw new DataApiError(
+          upstreamMessage(payload, response.status),
+          422,
+          joinTooBroadCode,
+          { details: joinTooBroad },
+        );
       }
       // A plain-text body stays unread because it can carry upstream internals.
       const contentType = response.headers.get("content-type");

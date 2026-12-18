@@ -131,7 +131,7 @@ describe("ServerDataRepository upstream failures", () => {
   it("keeps the newer Data API's own message when it refuses a scope as too broad", async () => {
     // Past 150,000 genomes the newer Data API answers a cross-collection join
     // with a 400 and an actionable message; the tab's error Alert must show it
-    // as written, not a generic failure. The status mapping is not pinned here.
+    // as written, not a generic failure.
     const joinTooBroad = {
       status: 400,
       message:
@@ -160,10 +160,45 @@ describe("ServerDataRepository upstream failures", () => {
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(DataApiError);
-    expect((error as Error).message).toBe(joinTooBroad.message);
-    // The route hands the browser the same text, which the client shows as is.
-    await expect(dataApiErrorResponse(error).json()).resolves.toMatchObject({
+    expect(error).toMatchObject({
+      status: 422,
+      code: "join_too_broad",
+      message: joinTooBroad.message,
+      details: { genomeCount: 1319386, limit: 150000, taxonId: "2" },
+    });
+    const response = dataApiErrorResponse(error);
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({
       error: joinTooBroad.message,
+      code: "join_too_broad",
+      genomeCount: 1319386,
+      limit: 150000,
+      taxonId: "2",
+    });
+  });
+
+  it("keeps a refusal whose counts are unreadable as a message-only 502", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(
+          { status: 400, message: "Too broad.", error: "join_too_broad" },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_error",
+      message: "Too broad.",
     });
   });
 

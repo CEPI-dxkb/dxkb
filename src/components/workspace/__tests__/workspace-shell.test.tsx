@@ -9,7 +9,7 @@ import {
 } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { useWorkspaceSelection } from "@/hooks/services/workspace/use-workspace-selection";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   createQueryClientHarness,

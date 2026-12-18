@@ -5,7 +5,6 @@ export {
   genomeCollectionOptions,
   genomeOverviewScope,
   genomeRelatedScope,
-  genomeSorts,
   genomeStructuralRql,
   genomeTaxonScope,
   parseGenomeCollectionState,

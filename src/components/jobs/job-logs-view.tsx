@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
+import { formatFileSize } from "@/lib/services/workspace/helpers";
 import {
   JobOutputError,
   outputLabels,
@@ -17,12 +18,6 @@ import {
 import { TextPaneActions } from "./text-pane-actions";
 
 const outputTypes: readonly OutputType[] = ["stdout", "stderr"];
-
-function formatSize(length: number): string {
-  if (length < 1_024) return `${String(length)} bytes`;
-  if (length < 1_048_576) return `${String(Math.round(length / 1_024))} KB`;
-  return `${(length / 1_048_576).toFixed(1)} MB`;
-}
 
 function LogBody({
   jobId,
@@ -125,7 +120,7 @@ export function JobLogsView({ jobId }: { jobId: string }) {
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2">
           {tail?.truncated && current ? (
             <p className="text-xs text-muted-foreground">
-              Showing the last 64 KB of {formatSize(current.length)}
+              Showing the last 64 KB of {formatFileSize(current.length)}
             </p>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">

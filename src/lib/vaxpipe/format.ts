@@ -1,10 +1,4 @@
-import { formatElapsedSeconds } from "@/lib/jobs/formatting";
 import { isTerminalRunState, type VaxpipeRunSummary } from "./gowe-types";
-
-/** A run's time by the Jobs rule, so it reads the same on its page and as a Jobs row. */
-export function formatRunDuration(seconds: number | null | undefined): string {
-  return formatElapsedSeconds(seconds);
-}
 
 function parseMs(timestamp: string | null): number | null {
   if (timestamp === null) return null;

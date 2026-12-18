@@ -10,11 +10,16 @@ import {
   type SetStateAction,
 } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
+import { toast } from "sonner";
 import {
   fetchGenomeSuggestions,
+  fetchGenomesByIds,
   type GenomeSummary,
 } from "@/lib/services/genome";
-import { formatPrefixedErrorMessage } from "@/lib/utils";
+import {
+  formatPrefixedErrorMessage,
+  formatUserFacingErrorMessage,
+} from "@/lib/utils";
 
 function genomeSearchErrorMessage(error: unknown): string {
   return formatPrefixedErrorMessage("Genome search unavailable", error);
@@ -25,6 +30,59 @@ export function shouldSearch(query: string, minLength: number): boolean {
   if (!trimmed) return false;
   if (/^[0-9]+(\.[0-9]+)?$/.test(trimmed)) return trimmed.length >= 2;
   return trimmed.length >= minLength;
+}
+
+export function genomeEmptyMessage(
+  query: string,
+  show: boolean,
+): string | null {
+  if (!show) return null;
+  const trimmed = query.trim();
+  return trimmed ? `No genomes found for "${trimmed}"` : "No genomes found";
+}
+
+export function highlightedSuggestion(
+  showDropdown: boolean,
+  suggestions: GenomeSummary[],
+  highlightedIndex: number,
+): GenomeSummary | null {
+  if (!showDropdown || highlightedIndex < 0) return null;
+  return suggestions.at(highlightedIndex) ?? null;
+}
+
+export async function lookupTypedGenome(
+  query: string,
+  {
+    setIsLoading,
+    onFound,
+  }: {
+    setIsLoading: (loading: boolean) => void;
+    onFound: (genome: GenomeSummary) => void;
+  },
+): Promise<void> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    toast.error("Enter a genome name or ID first");
+    return;
+  }
+
+  setIsLoading(true);
+  const result = await fetchGenomesByIds([trimmed]).then(
+    (results) => ({ results }),
+    (error: unknown) => ({ error }),
+  );
+  if ("error" in result) {
+    toast.error(
+      formatUserFacingErrorMessage(result.error, "Failed to add genome"),
+    );
+  } else if (result.results.length === 0) {
+    toast.error("Genome not found", {
+      description: `${trimmed} was not found in BV-BRC`,
+    });
+  } else {
+    onFound(result.results[0]);
+  }
+  setIsLoading(false);
 }
 
 interface UseGenomeTypeaheadOptions {

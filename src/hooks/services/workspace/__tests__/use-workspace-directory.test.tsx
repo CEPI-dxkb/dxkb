@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { useWorkspaceDirectory } from "@/hooks/services/workspace/use-workspace-directory";
 import { settleBackgroundWork } from "@/test-helpers/settle";

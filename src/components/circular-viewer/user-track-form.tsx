@@ -20,6 +20,7 @@ import {
   type UserPlotType,
 } from "@/lib/circular-viewer/user-track";
 import { formatInteger } from "@/lib/number-format";
+import { formatFileSize } from "@/lib/services/workspace/helpers";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
 
 const plotItems: Record<UserPlotType, string> = {
@@ -91,7 +92,7 @@ export function UserTrackForm({
   async function add() {
     if (file === null || sequenceLengths === undefined) return;
     if (file.size > maxUserFileBytes) {
-      toast.error("User file format error: the file is larger than 20 MB.");
+      toast.error(`User file format error: the file is larger than ${formatFileSize(maxUserFileBytes)}.`);
       return;
     }
     // The name can change while the read runs and is then kept; Choose file is disabled meanwhile.

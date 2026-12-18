@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { CircleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";

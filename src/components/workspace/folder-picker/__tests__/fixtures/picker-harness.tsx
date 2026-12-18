@@ -12,7 +12,7 @@ import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-con
 import {
   InMemoryWorkspaceRepository,
   type InMemoryFixtures,
-} from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+} from "@/test-helpers/in-memory-workspace-repository";
 import type {
   ListDirectoryInput,
   WorkspaceItem,

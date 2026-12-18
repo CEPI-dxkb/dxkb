@@ -78,7 +78,7 @@ describe("useWorkspaceFileText", () => {
       expect(result.current.isError).toBe(true);
     });
     expect(result.current.error?.message).toBe(
-      "3ft7_esm_frequency.csv is larger than 10 MB and was not loaded in full",
+      "3ft7_esm_frequency.csv is larger than 10.0 MB and was not loaded in full",
     );
     expect(result.current.data).toBeUndefined();
   });

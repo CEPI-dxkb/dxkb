@@ -10,8 +10,10 @@ import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
-import { toast } from "sonner";
 import {
+  genomeEmptyMessage,
+  highlightedSuggestion,
+  lookupTypedGenome,
   useGenomeTypeahead,
   shouldSearch,
 } from "@/hooks/services/use-genome-typeahead";
@@ -201,41 +203,21 @@ function useSingleGenomeSelector({
       return;
     }
 
-    const trimmed = query.trim();
-    if (!trimmed) {
-      toast.error("Enter a genome name or ID first");
-      return;
-    }
-
-    setIsLoading(true);
-    const result = await fetchGenomesByIds([trimmed]).then(
-      (results) => ({ results }),
-      (error: unknown) => ({ error }),
-    );
-    if ("error" in result) {
-      toast.error(formatUserFacingErrorMessage(result.error, "Failed to add genome"));
-    } else if (result.results.length === 0) {
-      toast.error("Genome not found", {
-        description: `${trimmed} was not found in BV-BRC`,
-      });
-    } else {
-      handleSelect(result.results[0]);
-    }
-    setIsLoading(false);
+    await lookupTypedGenome(query, { setIsLoading, onFound: handleSelect });
   };
 
   useHotkey(
     "Enter",
     () => {
-      if (!showDropdown || suggestions.length === 0) {
+      const genome = highlightedSuggestion(
+        showDropdown,
+        suggestions,
+        highlightedIndex,
+      );
+      if (genome === null) {
         void handleManualSelect();
-      } else if (
-        highlightedIndex >= 0 &&
-        highlightedIndex < suggestions.length
-      ) {
-        handleSelect(suggestions[highlightedIndex]);
       } else {
-        void handleManualSelect();
+        handleSelect(genome);
       }
     },
     {
@@ -317,13 +299,7 @@ function useSingleGenomeSelector({
             isLoading={isLoading}
             error={error}
             onRetry={retry}
-            emptyMessage={
-              showEmptyState
-                ? query.trim()
-                  ? `No genomes found for "${query.trim()}"`
-                  : "No genomes found"
-                : null
-            }
+            emptyMessage={genomeEmptyMessage(query, showEmptyState)}
             highlightedIndex={highlightedIndex}
             itemRefs={itemRefs}
             onSelect={handleSelect}

@@ -3,6 +3,8 @@
  * React state so the component applies one staleness guard.
  */
 
+import { formatUserFacingErrorMessage } from "@/lib/utils";
+
 export interface SraValidationResult {
   runs: string[];
   title: string;
@@ -147,10 +149,10 @@ export async function requestSraValidation(
     console.error("Error validating SRA accession:", error);
     return {
       status: "error",
-      message:
-        error instanceof Error
-          ? toPlainText(error.message)
-          : "Something went wrong during validation.",
+      message: formatUserFacingErrorMessage(
+        error instanceof Error ? new Error(toPlainText(error.message)) : error,
+        "Something went wrong during validation.",
+      ),
     };
   }
 }

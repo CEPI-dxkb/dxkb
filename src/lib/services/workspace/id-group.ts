@@ -1,6 +1,6 @@
 import { isRecord } from "@/lib/utils";
 
-type IdList = Record<string, string[]>;
+type IdList = Partial<Record<string, string[]>>;
 
 export interface IdGroupContent extends Record<string, unknown> {
   name?: string;
@@ -31,9 +31,8 @@ export function createIdGroupContent(
 }
 
 /**
- * Older ID groups store content as base64-encoded JSON, which the legacy reader
- * in `genome.ts` still decodes; accept it so such a group can be read and
- * appended to. Throws when `raw` is neither valid base64 nor JSON.
+ * Older ID groups store content as base64-encoded JSON. Throws when `raw` is
+ * neither valid base64 nor JSON.
  */
 function decodeLegacyBase64Json(raw: string): unknown {
   const binary = atob(raw.trim());

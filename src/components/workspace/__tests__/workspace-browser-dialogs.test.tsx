@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import {
   createQueryClientHarness,

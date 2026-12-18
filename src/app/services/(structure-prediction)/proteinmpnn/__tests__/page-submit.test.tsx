@@ -14,7 +14,7 @@ import ProteinMpnnPage from "@/app/services/(structure-prediction)/proteinmpnn/p
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { AuthBoundary } from "@/lib/auth/provider";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { server } from "@/test-helpers/msw-server";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";

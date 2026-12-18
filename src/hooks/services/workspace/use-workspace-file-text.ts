@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import { previewMaxBytes } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
+import { formatFileSize } from "@/lib/services/workspace/helpers";
 import { workspaceFileTextKey } from "@/lib/services/workspace/workspace-query-keys";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 import { lastSegment } from "@/lib/services/workspace/path-utils";
@@ -22,9 +23,8 @@ export async function readWorkspaceFile(
     previewMaxBytes,
   );
   if (truncated) {
-    const limit = String(previewMaxBytes / (1024 * 1024));
     throw new Error(
-      `${lastSegment(path) || path} is larger than ${limit} MB and was not loaded in full`,
+      `${lastSegment(path) || path} is larger than ${formatFileSize(previewMaxBytes)} and was not loaded in full`,
     );
   }
   return { text, bytes };

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { DownloadOptionsDialog } from "@/components/workspace/download-options-dialog";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));

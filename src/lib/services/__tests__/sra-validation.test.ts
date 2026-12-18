@@ -56,6 +56,26 @@ describe("requestSraValidation fallbacks", () => {
     });
   });
 
+  it("condenses a long thrown message after stripping its markup", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new Error(`<b>${"x".repeat(400)}</b>`),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: `${"x".repeat(300)}…`,
+    });
+  });
+
+  it("uses the generic message for a thrown error without text", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error(""));
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: "Something went wrong during validation.",
+    });
+  });
+
   it("accepts a well-formed record with its runs", async () => {
     server.use(
       http.get(route, () =>

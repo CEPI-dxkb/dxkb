@@ -1,4 +1,4 @@
-import { workspaceApi } from "./client";
+import { httpWorkspaceRepository } from "./adapters/http-workspace-repository";
 import {
   isWorkspaceObjectMissing,
   workspaceErrorMessage,
@@ -52,14 +52,16 @@ export async function loadFavorites(userId: string): Promise<string[]> {
   const filePath = getFavoritesFilePath(userId);
   let result: unknown;
   try {
-    result = await workspaceApi.makeRequest(
-      "Workspace.get",
-      [{ objects: [filePath] }],
-      { silent: true },
-    );
+    result = await httpWorkspaceRepository.getRaw([filePath], {
+      metadataOnly: false,
+      silent: true,
+    });
   } catch (error) {
     if (isWorkspaceObjectMissing(error)) return [];
     throw error;
+  }
+  if (!Array.isArray(result)) {
+    throw new Error("Workspace.get returned an unexpected answer for the favorites file");
   }
   const content = parseGetFileContent(result);
   if (!content) return [];
@@ -74,9 +76,10 @@ async function ensurePreferencesDir(userId: string): Promise<void> {
   const dirPath = getPreferencesDirPath(userId);
   let exists = false;
   try {
-    const result = await workspaceApi.makeRequest("Workspace.get", [
-      { objects: [dirPath], metadata_only: true },
-    ], { silent: true });
+    const result = await httpWorkspaceRepository.getRaw([dirPath], {
+      metadataOnly: true,
+      silent: true,
+    });
     exists =
       Array.isArray(result) &&
       result.length > 0 &&
@@ -86,9 +89,7 @@ async function ensurePreferencesDir(userId: string): Promise<void> {
     if (!isWorkspaceObjectMissing(error)) throw error;
   }
   if (exists) return;
-  await workspaceApi.makeRequest("Workspace.create", [
-    { objects: [[dirPath, "folder", {}]] },
-  ]);
+  await httpWorkspaceRepository.createFolder(dirPath);
 }
 
 /**
@@ -121,12 +122,12 @@ export async function toggleFavorite(
   const filePath = getFavoritesFilePath(userId);
   const content = JSON.stringify({ folders: newFolders }, null, 2);
 
-  await workspaceApi.makeRequest("Workspace.create", [
-    {
-      objects: [[filePath, "json", {}, content]],
-      overwrite: 1,
-    },
-  ]);
+  await httpWorkspaceRepository.saveObject({
+    path: filePath,
+    type: "json",
+    content,
+    overwrite: true,
+  });
 
   return isAdding;
 }

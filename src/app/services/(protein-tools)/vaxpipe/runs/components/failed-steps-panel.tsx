@@ -9,7 +9,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { formatRunDuration } from "@/lib/vaxpipe/format";
+import { formatElapsedSeconds } from "@/lib/jobs/formatting";
 import type {
   VaxpipeRunError,
   VaxpipeStepNode,
@@ -98,7 +98,7 @@ function FailedStepRow({ node }: { node: VaxpipeStepNode }) {
             )}
           </span>
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {formatRunDuration(node.wallSeconds)}
+            {formatElapsedSeconds(node.wallSeconds)}
           </span>
           <CollapsibleTrigger className="flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium hover:bg-muted">
             {open ? (

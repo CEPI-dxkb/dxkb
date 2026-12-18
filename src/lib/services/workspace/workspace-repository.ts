@@ -13,6 +13,7 @@ import type {
   WorkspaceItem,
   WorkspaceReadOptions,
 } from "./domain";
+import type { IdGroupContent } from "./id-group";
 
 export interface ArchiveRequest {
   paths: string[];
@@ -82,6 +83,11 @@ export interface WorkspaceRepository {
   createIdGroup(input: CreateIdGroupInput): Promise<void>;
 
   appendToIdGroup(input: AppendToIdGroupInput): Promise<void>;
+
+  readIdGroup(
+    path: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<IdGroupContent>;
 
   delete(paths: string[], options?: DeleteOptions): Promise<void>;
 

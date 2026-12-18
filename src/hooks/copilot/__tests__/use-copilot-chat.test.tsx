@@ -488,6 +488,53 @@ describe("useCopilotChat", () => {
     );
   });
 
+  describe("when the open request fails with a long or already prefixed reason", () => {
+    function failOpenWith(reason: string) {
+      const realFetch = globalThis.fetch;
+      vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        return url.endsWith("/api/copilot/chat")
+          ? Promise.reject(new TypeError(reason))
+          : realFetch(input, init);
+      });
+      server.use(http.get("*/api/copilot/sessions/:id", () => storedSession()));
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("condenses the reason", async () => {
+      failOpenWith("x".repeat(400));
+      const { result } = renderChat();
+
+      let outcome: CopilotSendResult | undefined;
+      await act(async () => {
+        outcome = await result.current.send(sendOptions);
+      });
+
+      expect(outcome).toEqual({
+        status: "refused",
+        message: `Could not reach AskClark: ${"x".repeat(300)}…`,
+      });
+    });
+
+    it("does not repeat the prefix", async () => {
+      failOpenWith("Could not reach AskClark: the gateway timed out.");
+      const { result } = renderChat();
+
+      let outcome: CopilotSendResult | undefined;
+      await act(async () => {
+        outcome = await result.current.send(sendOptions);
+      });
+
+      expect(outcome).toEqual({
+        status: "refused",
+        message: "Could not reach AskClark: the gateway timed out.",
+      });
+    });
+  });
+
   it("tracks a paused plan until it is resumed, per plan id", () => {
     server.use(http.get("*/api/copilot/sessions/:id", () => storedSession()));
     const { result, rerender } = renderChat();
@@ -542,6 +589,45 @@ describe("useCopilotChat", () => {
         query: null,
       });
       turn.end();
+    });
+
+    describe("when the gateway's reason is long or already prefixed", () => {
+      async function stopFailingWith(reason: string) {
+        const turn = endlessTurn();
+        server.use(
+          http.post("*/api/copilot/chat", ({ request }) => turn.response(request.signal)),
+          http.post("*/api/copilot/jobs/:jobId/abort", () =>
+            HttpResponse.json({ error: reason, code: "upstream" }, { status: 502 }),
+          ),
+          http.get("*/api/copilot/sessions/:id", () => storedSession()),
+          http.post("*/api/copilot/sessions/:id/title", () => HttpResponse.json({ title: null })),
+        );
+        const { result } = renderChat();
+
+        act(() => {
+          void result.current.send(sendOptions);
+        });
+        await waitFor(() => {
+          expect(result.current.active?.turn.jobId).toBe("j7");
+        });
+        await act(async () => {
+          await result.current.stop();
+        });
+        turn.end();
+        return result.current.error?.message;
+      }
+
+      it("condenses the reason", async () => {
+        expect(await stopFailingWith("x".repeat(400))).toBe(
+          `Stop did not reach AskClark: ${"x".repeat(300)}…`,
+        );
+      });
+
+      it("does not repeat the prefix", async () => {
+        expect(
+          await stopFailingWith("Stop did not reach AskClark: the job service is down."),
+        ).toBe("Stop did not reach AskClark: the job service is down.");
+      });
     });
 
     function stopHandlers() {

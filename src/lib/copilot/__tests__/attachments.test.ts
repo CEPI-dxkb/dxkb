@@ -71,7 +71,7 @@ describe("readCopilotAttachment", () => {
       type: "image/png",
     });
     expect(await readCopilotAttachment(big)).toEqual({
-      error: "big.png is larger than 6 MB.",
+      error: "big.png is larger than 6.0 MB.",
     });
   });
 });

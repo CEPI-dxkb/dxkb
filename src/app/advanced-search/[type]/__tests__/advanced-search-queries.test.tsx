@@ -96,8 +96,34 @@ describe("Serology search collection date", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(pushedHref()).toBe(
-      "/serology?rql=and(and(ge(collection_year,2010),le(collection_year,2012)),and(ge(collection_date,2011-03),le(collection_date,2011-03)))",
+      "/serology?rql=and(and(ge(collection_year,2010),le(collection_year,2012)),and(ge(collection_date,2011-03-01T00%253A00%253A00Z),le(collection_date,2011-03-31T23%253A59%253A59Z)))",
     );
+  });
+
+  it.each([
+    ["a year", "2011", "ge(collection_date,2011-01-01T00%253A00%253A00Z)"],
+    ["a month", "2011-03", "ge(collection_date,2011-03-01T00%253A00%253A00Z)"],
+    ["a full date", "2011-03-15", "ge(collection_date,2011-03-15T00%253A00%253A00Z)"],
+  ])("starts a From date given as %s at the first second of its period", async (_name, typed, clause) => {
+    const user = userEvent.setup();
+    renderSearch("serology");
+
+    const [, dateFrom] = screen.getAllByLabelText("From");
+    await user.type(dateFrom, typed);
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(pushedHref()).toBe(`/serology?rql=${clause}`);
+  });
+
+  it("ends a full To date at the last second of that day", async () => {
+    const user = userEvent.setup();
+    renderSearch("serology");
+
+    const [, dateTo] = screen.getAllByLabelText("To");
+    await user.type(dateTo, "2011-03-15");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(pushedHref()).toBe("/serology?rql=le(collection_date,2011-03-15T23%253A59%253A59Z)");
   });
 });
 

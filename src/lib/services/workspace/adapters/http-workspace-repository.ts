@@ -3,7 +3,7 @@
  * with parsers from `./parsers.ts`.
  */
 
-import { isRecord } from "@/lib/utils";
+import { isRecord, property } from "@/lib/utils";
 import type {
   CopyInput,
   DeleteOptions,
@@ -23,6 +23,7 @@ import {
   appendIdGroupContent,
   createIdGroupContent,
   parseIdGroupContent,
+  type IdGroupContent,
 } from "../id-group";
 import type {
   AppendToIdGroupInput,
@@ -61,7 +62,7 @@ function parseIdGroupEntry(raw: unknown): {
 } {
   const entry = getWorkspaceGetPathRaw(raw, 0);
   if (!entry || !Array.isArray(entry[0])) {
-    throw new Error("Workspace.get returned an invalid ID group response");
+    throw new Error(invalidIdGroupResponse);
   }
 
   const metadata: unknown[] = entry[0];
@@ -79,6 +80,45 @@ function parseIdGroupEntry(raw: unknown): {
     meta: meta ?? {},
     content: parseIdGroupContent(entry[1]),
   };
+}
+
+const invalidIdGroupResponse =
+  "Workspace.get returned an invalid ID group response";
+
+/**
+ * The `[metadata, data]` of the first object in a Workspace.get result, also
+ * from the `{ metadata, data }` and path-keyed shapes older groups answer with.
+ */
+function legacyIdGroupEntry(raw: unknown): unknown {
+  const container: unknown = Array.isArray(raw) ? raw[0] : null;
+  if (!container) return null;
+  if (Array.isArray(container)) {
+    const entry: unknown = container[0];
+    if (Array.isArray(entry)) return entry;
+    if (isRecord(entry)) {
+      if (Array.isArray(entry[0])) return entry[0];
+      if (entry.metadata !== undefined && entry.data !== undefined) {
+        return [entry.metadata, entry.data];
+      }
+    }
+    return entry;
+  }
+  if (isRecord(container)) {
+    const firstValue = Object.values(container)[0];
+    if (Array.isArray(firstValue)) return firstValue[0];
+    if (isRecord(firstValue) && "data" in firstValue && "metadata" in firstValue) {
+      return [firstValue.metadata, firstValue.data];
+    }
+  }
+  return null;
+}
+
+function parseLegacyIdGroupContent(raw: unknown): IdGroupContent {
+  const entry = legacyIdGroupEntry(raw);
+  if (!entry) throw new Error(invalidIdGroupResponse);
+  return parseIdGroupContent(
+    Array.isArray(entry) ? entry[1] : property(entry, "data"),
+  );
 }
 
 export interface HttpWorkspaceRepositoryOptions {
@@ -211,6 +251,19 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
       overwrite: true,
       meta: existing.meta,
     });
+  }
+
+  async readIdGroup(
+    path: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<IdGroupContent> {
+    const raw = await rpc({
+      method: "Workspace.get",
+      params: [{ objects: [path], metadata_only: false }],
+      baseUrl: this.baseUrl,
+      signal: options?.signal,
+    });
+    return parseLegacyIdGroupContent(raw);
   }
 
   async delete(paths: string[], options?: DeleteOptions): Promise<void> {

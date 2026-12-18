@@ -172,9 +172,9 @@ describe("useCopilotDraft", () => {
     act(() => {
       void result.current.attach([big]);
     });
-    await reads.finish(big, { error: "big.txt is larger than 10 MB." });
+    await reads.finish(big, { error: "big.txt is larger than 10.0 MB." });
 
-    expect(toastError).toHaveBeenCalledWith("big.txt is larger than 10 MB.");
+    expect(toastError).toHaveBeenCalledWith("big.txt is larger than 10.0 MB.");
     expect(result.current.attachments).toEqual([]);
     expect(result.current.reading).toBe(false);
   });

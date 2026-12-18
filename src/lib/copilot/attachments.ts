@@ -1,3 +1,5 @@
+import { formatFileSize } from "@/lib/services/workspace/helpers";
+
 import type { CopilotChatRequest, CopilotModel } from "./types";
 
 export const maxCopilotAttachments = 3;
@@ -29,10 +31,6 @@ export const copilotAttachmentAccept = [
 ].join(",");
 
 const imageTypes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-
-function megabytes(bytes: number): string {
-  return `${String(Math.round(bytes / (1024 * 1024)))} MB`;
-}
 
 function readAs(file: Blob, as: "text" | "dataUrl"): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -85,7 +83,7 @@ export async function readCopilotAttachment(
       return { error: `${name}: only PNG, JPEG, GIF and WebP images can be attached.` };
     }
     if (file.size > maxCopilotImageBytes) {
-      return { error: `${name} is larger than ${megabytes(maxCopilotImageBytes)}.` };
+      return { error: `${name} is larger than ${formatFileSize(maxCopilotImageBytes)}.` };
     }
     const raw = await readAs(file, "dataUrl");
     // Some browsers label an image without its type; the gateway wants it named.
@@ -94,7 +92,7 @@ export async function readCopilotAttachment(
   }
 
   if (file.size > maxCopilotFileBytes) {
-    return { error: `${name} is larger than ${megabytes(maxCopilotFileBytes)}.` };
+    return { error: `${name} is larger than ${formatFileSize(maxCopilotFileBytes)}.` };
   }
 
   if (isPdf(file)) {

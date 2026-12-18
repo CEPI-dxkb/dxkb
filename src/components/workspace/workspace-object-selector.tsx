@@ -332,9 +332,7 @@ function useWorkspaceObjectSelector({
         objects={displayObjects}
         loading={loading}
         error={error}
-        onRetry={() => {
-          void refresh();
-        }}
+        onRetry={refresh}
         showDropdown={showDropdown}
         highlightedIndex={highlightedIndex}
         inputRef={inputRef}

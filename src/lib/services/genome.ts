@@ -1,5 +1,6 @@
 import { apiCall, apiGet } from "@/lib/api/client";
-import { splitIdList } from "@/lib/services/workspace/id-group";
+import { httpWorkspaceRepository } from "@/lib/services/workspace/adapters/http-workspace-repository";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 
 export interface GenomeSummary {
   genome_id: string;
@@ -126,206 +127,18 @@ export async function getGenomeIdsFromGroup(
   }
 
   try {
-    return genomeIdsFromGroupContent(
-      await fetchGroupContent(path, options.signal),
-    );
+    const content = await httpWorkspaceRepository.readIdGroup(path, options);
+    return content.id_list.genome_id ?? [];
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (options.signal?.aborted) {
       return [];
     }
 
-    throw error;
-  }
-}
-
-/** The text of a failed workspace call, without BV-BRC's `_ERROR_` markers. */
-function workspaceErrorMessage(body: unknown): string | null {
-  const { apiResponse, error } = (body ?? {}) as {
-    apiResponse?: { message?: unknown };
-    error?: unknown;
-  };
-  const candidates = [
-    apiResponse?.message,
-    (error as { message?: unknown } | null | undefined)?.message,
-    error,
-  ];
-  const message = candidates.find(
-    (value): value is string => typeof value === "string" && value.trim() !== "",
-  );
-  return message ? message.replace(/^_ERROR_|_ERROR_$/g, "").trim() : null;
-}
-
-/**
- * Reads a genome group's stored content through the workspace proxy; every
- * failure is an Error with a displayable message.
- */
-async function fetchGroupContent(
-  path: string,
-  signal?: AbortSignal,
-): Promise<unknown> {
-  const response = await fetch("/api/services/workspace", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      method: "Workspace.get",
-      params: [
-        {
-          objects: [path],
-          metadata_only: false,
-        },
-      ],
-    }),
-    signal,
-  });
-
-  const data: unknown = await response.json().catch(() => null);
-  // An abort while the body streams is still an abort, not a bad response.
-  signal?.throwIfAborted();
-
-  const rpcError = (data as { error?: unknown } | null)?.error;
-  if (!response.ok || (rpcError !== undefined && rpcError !== null)) {
     throw new Error(
-      workspaceErrorMessage(data) ?? "Failed to load genome group",
+      workspaceErrorMessage(error, "Failed to load genome group"),
+      { cause: error },
     );
   }
-
-  const entry = extractWorkspaceGetEntry(data);
-
-  if (!entry) {
-    throw new Error("Invalid workspace response for genome group");
-  }
-
-  const rawData: unknown = Array.isArray(entry)
-    ? entry[1]
-    : ((entry as { data?: unknown }).data ?? null);
-  return decodeGroupData(rawData);
-}
-
-/**
- * Some older groups store `id_list.genome_id` as one comma-separated string.
- */
-function genomeIdsFromGroupContent(content: unknown): string[] {
-  const ids = (content as { id_list?: { genome_id?: unknown } } | null)
-    ?.id_list?.genome_id;
-
-  if (Array.isArray(ids)) {
-    return ids.filter((id): id is string => typeof id === "string");
-  }
-
-  if (typeof ids === "string") {
-    return splitIdList(ids);
-  }
-
-  return [];
-}
-
-function decodeGroupData(raw: unknown): unknown {
-  if (!raw) return null;
-
-  if (typeof raw === "string") {
-    try {
-      return JSON.parse(raw);
-    } catch (jsonError) {
-      try {
-        const decoded = (() => {
-          if (
-            typeof window !== "undefined" &&
-            typeof window.atob === "function"
-          ) {
-            return window.atob(raw);
-          }
-
-          if (
-            typeof globalThis !== "undefined" &&
-            (
-              globalThis as unknown as {
-                Buffer?: {
-                  from(
-                    s: string,
-                    enc: string,
-                  ): { toString(enc: string): string };
-                };
-              }
-            ).Buffer
-          ) {
-            return (
-              globalThis as unknown as {
-                Buffer: {
-                  from(
-                    s: string,
-                    enc: string,
-                  ): { toString(enc: string): string };
-                };
-              }
-            ).Buffer.from(raw, "base64").toString("utf-8");
-          }
-
-          throw new Error(
-            "Base64 decoding is not supported in this environment",
-          );
-        })();
-        return JSON.parse(decoded);
-      } catch (decodeError) {
-        console.error("Failed to decode genome group data", {
-          jsonError,
-          decodeError,
-        });
-        return null;
-      }
-    }
-  }
-
-  if (typeof raw === "object") {
-    return raw;
-  }
-
-  return null;
-}
-
-function extractWorkspaceGetEntry(responseData: unknown): unknown {
-  const result = (responseData as { result?: unknown } | null)?.result;
-  const container: unknown = Array.isArray(result) ? result[0] : null;
-
-  if (!container) {
-    return null;
-  }
-
-  if (Array.isArray(container)) {
-    const entry: unknown = container[0];
-    if (Array.isArray(entry)) {
-      return entry;
-    }
-    if (entry && typeof entry === "object") {
-      const entryObj = entry as Record<string, unknown>;
-      if (Array.isArray(entryObj[0])) {
-        return entryObj[0];
-      }
-      if (entryObj.metadata !== undefined && entryObj.data !== undefined) {
-        return [entryObj.metadata, entryObj.data];
-      }
-    }
-    return entry;
-  }
-
-  if (typeof container === "object") {
-    const firstValue = Object.values(container as Record<string, unknown>)[0];
-    if (Array.isArray(firstValue)) {
-      return firstValue[0];
-    }
-    if (
-      firstValue &&
-      typeof firstValue === "object" &&
-      "data" in firstValue &&
-      "metadata" in firstValue
-    ) {
-      return [firstValue.metadata, firstValue.data];
-    }
-  }
-
-  return null;
 }
 
 export interface ViralGenomeValidationResult {
@@ -483,15 +296,5 @@ export async function fetchGenomeGroupMembers(
     return [];
   }
 
-  try {
-    return await fetchGenomesByIds(
-      genomeIdsFromGroupContent(await fetchGroupContent(path)),
-    );
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return [];
-    }
-
-    throw error;
-  }
+  return fetchGenomesByIds(await getGenomeIdsFromGroup(path));
 }

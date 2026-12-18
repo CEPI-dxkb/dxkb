@@ -268,7 +268,7 @@ describe("JobLogsView", () => {
       const log = await findLog();
       // 100,000 characters.
       expect(
-        screen.getByText("Showing the last 64 KB of 98 KB"),
+        screen.getByText("Showing the last 64 KB of 97.7 KB"),
       ).toBeInTheDocument();
       const shown = codeMirrorText(log);
       expect(shown.length).toBeLessThanOrEqual(65_536);

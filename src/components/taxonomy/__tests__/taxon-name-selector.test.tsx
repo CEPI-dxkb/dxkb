@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
@@ -25,6 +26,36 @@ describe("TaxonNameSelector required", () => {
 
     expect(input).toHaveClass("border-destructive");
     expect(screen.getByText("Taxonomy Name must be provided.")).toBeVisible();
+  });
+});
+
+describe("TaxonNameSelector blur", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves no timer behind when it unmounts with the close pending", () => {
+    // An infinite gcTime keeps TanStack Query from scheduling a cache timeout on unmount.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { gcTime: Infinity, retry: false } },
+    });
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <TaxonNameSelector value={null} />
+      </QueryClientProvider>,
+    );
+    const input = screen.getByRole("textbox");
+
+    act(() => {
+      input.focus();
+    });
+    act(() => {
+      input.blur();
+    });
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

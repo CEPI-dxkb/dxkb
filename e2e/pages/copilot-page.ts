@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { copilotName } from "@/lib/copilot/name";
 
-export type CopilotResizeDirection =
+type CopilotResizeDirection =
   | "n"
   | "s"
   | "e"

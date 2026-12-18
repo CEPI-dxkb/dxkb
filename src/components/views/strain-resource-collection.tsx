@@ -18,7 +18,6 @@ const repository = new DataRepository();
 
 interface StrainResourceCollectionProps {
   baseRql?: string;
-  enableFacets?: boolean;
   enableRowLinks?: boolean;
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
@@ -27,7 +26,6 @@ interface StrainResourceCollectionProps {
 
 function StrainResourceCollectionContent({
   baseRql,
-  enableFacets = true,
   enableRowLinks = true,
   initialState,
   keywordMode = "server",
@@ -35,13 +33,13 @@ function StrainResourceCollectionContent({
 }: StrainResourceCollectionProps) {
   const [urlState, setState] = useCollectionUrlState(strainCollectionOptions);
   const state = initialState ?? urlState;
-  const profile = enableFacets
-    ? strainCollectionProfile
-    : { ...strainCollectionProfile, facets: undefined };
+  const profile = serverKeywordMode
+    ? { ...strainCollectionProfile, serverKeywordMode }
+    : strainCollectionProfile;
 
   return (
     <ResourceCollection<StrainViewRecord>
-      profile={serverKeywordMode ? { ...profile, serverKeywordMode } : profile}
+      profile={profile}
       repository={repository}
       state={state}
       filtersBesideRql={[

@@ -2,7 +2,7 @@ import { Socket } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { withErrorHandling } from "@/lib/auth/server/errors";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { rateLimitedResponse } from "@/lib/data-api/route-guards";
 import { errorMessageOf } from "@/lib/utils";
 import {
   contactFormSchema,
@@ -66,24 +66,14 @@ async function sendWithinDeadline(
 }
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const limit = rateLimit(
-    `contact:${clientIp(request)}`,
-    rateLimitMax,
-    rateLimitWindowMs,
-  );
-  if (!limit.allowed) {
-    const retryAfterSeconds = Math.ceil((limit.resetAt - Date.now()) / 1000);
-    return NextResponse.json(
-      {
-        error: "Too many messages sent. Please try again later.",
-        code: "rate_limited",
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(retryAfterSeconds) },
-      },
-    );
-  }
+  const blocked = rateLimitedResponse(request, {
+    scope: "contact",
+    bucket: "send",
+    max: rateLimitMax,
+    windowMs: rateLimitWindowMs,
+    message: "Too many messages sent. Please try again later.",
+  });
+  if (blocked) return blocked;
 
   const json: unknown = await request.json().catch(() => null);
 

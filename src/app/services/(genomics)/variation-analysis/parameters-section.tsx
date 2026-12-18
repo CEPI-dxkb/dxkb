@@ -55,7 +55,6 @@ export function ParametersSection({
                 <SingleGenomeSelector
                   value={field.state.value}
                   onChange={field.handleChange}
-                  placeholder="e.g. Mycobacterium tuberculosis H37Rv"
                 />
                 <FieldErrors field={field} />
               </FieldItem>

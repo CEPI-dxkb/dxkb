@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isE2eMockEnabled } from "@/lib/env";
 import { errorMessageOf, noop } from "@/lib/utils";
 
 /**
@@ -298,7 +299,7 @@ export function createSharedCache<K extends string | number, V>(
   }
 
   async function get(key: K): Promise<V> {
-    if (process.env.E2E_MOCK_ENABLED === "1") return load(key, undefined);
+    if (isE2eMockEnabled()) return load(key, undefined);
 
     const state = stateFor(name);
     const now = Date.now();

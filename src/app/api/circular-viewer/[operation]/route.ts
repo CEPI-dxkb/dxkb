@@ -24,6 +24,7 @@ import {
 } from "@/lib/data-api/route-errors";
 import { rateLimitedResponse } from "@/lib/data-api/route-guards";
 import { resolveServerDataRepository } from "@/lib/data-api/server-policy";
+import { isE2eMockEnabled } from "@/lib/env";
 
 /** Same-origin boundary for the Circular Viewer; whole-genome track reads and GC over whole sequences fit neither the gateway's 200-row page nor its generic validation. */
 
@@ -101,7 +102,7 @@ async function answer(
   try {
     const data = await readOperation(operation, request);
     const publicCache =
-      process.env.E2E_MOCK_ENABLED !== "1" && !(await readSession());
+      !isE2eMockEnabled() && !(await readSession());
     return NextResponse.json(data, {
       headers: {
         "Cache-Control": publicCache

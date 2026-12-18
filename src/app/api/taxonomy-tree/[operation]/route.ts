@@ -12,6 +12,8 @@ import {
   readTaxonChildren,
 } from "@/lib/data-api/taxonomy-tree";
 import { maxRqlInValues } from "@/lib/data-api/rql";
+import { isE2eMockEnabled } from "@/lib/env";
+import { formatInteger } from "@/lib/number-format";
 
 /** Dedicated boundary for the Taxa Tree, not a generic data operation: its 50,000-row child range and `facet_counts` header read must not leak into generic collection and export validation. */
 const rateLimitMax = 120;
@@ -82,7 +84,7 @@ export async function GET(
       }
       if (parentIds.length > maxRqlInValues) {
         throw new DataApiValidationError(
-          `Child counts are limited to ${maxRqlInValues.toLocaleString()} parents per request.`,
+          `Child counts are limited to ${formatInteger(maxRqlInValues)} parents per request.`,
         );
       }
     }
@@ -96,7 +98,7 @@ export async function GET(
       },
     });
     const publicCache =
-      process.env.E2E_MOCK_ENABLED !== "1" && !(await readSession());
+      !isE2eMockEnabled() && !(await readSession());
     const result =
       operation === "children"
         ? await readTaxonChildren(

@@ -136,7 +136,3 @@ export function siblingEdges(
         (other.source === edge.target && other.target === edge.source)),
   );
 }
-
-export function plural(count: number, one: string, many: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? one : many}`;
-}

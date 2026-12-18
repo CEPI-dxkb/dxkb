@@ -1,5 +1,5 @@
 import { scaleLinear } from "@visx/scale";
-import { formatBp } from "./genome-labels";
+import { formatInteger } from "@/lib/number-format";
 
 export interface TrackMatrix {
   scaleX: number;
@@ -39,7 +39,7 @@ function formatOffset(offset: number, step: number): string {
   if (Math.abs(offset) < 1e-6) return "0";
   const sign = offset > 0 ? "+" : "−";
   const size = Math.abs(offset);
-  if (step < 500) return `${sign}${formatBp(Math.round(size))} bp`;
+  if (step < 500) return `${sign}${formatInteger(Math.round(size))} bp`;
   return `${sign}${(size / 1000).toFixed(step >= 1000 ? 0 : 1)} kb`;
 }
 

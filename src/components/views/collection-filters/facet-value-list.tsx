@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Check, Inbox, Search, SearchX, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 import {
   facetOptionLabel,
@@ -423,9 +424,7 @@ export function FacetValueList({
                   selected ? "text-foreground" : "text-muted-foreground",
                 )}
               >
-                {option.count === undefined
-                  ? "—"
-                  : option.count.toLocaleString()}
+                {option.count === undefined ? "—" : formatInteger(option.count)}
               </span>
             </div>
           );
@@ -466,7 +465,7 @@ function emptyValuesMessage({
   if (query) {
     return {
       title: `No ${label.toLowerCase()} matches “${query}”`,
-      detail: `${listed.toLocaleString()} ${listed === 1 ? "value is" : "values are"} listed; try fewer letters.`,
+      detail: `${formatCountOf(listed, "value is", "values are")} listed; try fewer letters.`,
     };
   }
   if (notCounted) {
@@ -495,9 +494,9 @@ function valueSummary(
 ): string {
   if (loading && listed === 0) return "Loading values…";
   if (searching) {
-    return `${shown.toLocaleString()} of ${listed.toLocaleString()} values`;
+    return `${formatInteger(shown)} of ${formatInteger(listed)} values`;
   }
-  return `${listed.toLocaleString()} ${listed === 1 ? "value" : "values"}`;
+  return formatCountOf(listed, "value", "values");
 }
 
 const skeletonWidths = ["w-28", "w-20", "w-24", "w-16", "w-22"] as const;

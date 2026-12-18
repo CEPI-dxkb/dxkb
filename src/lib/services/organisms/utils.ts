@@ -15,8 +15,6 @@ import { errorMessageOf } from "@/lib/utils";
 
 import { genomeScopeRql, type GenomeScope } from "./genome-scope";
 
-export const numberFormatter = new Intl.NumberFormat("en-US");
-
 export const organismBvBrcRevalidateSeconds = 86400;
 
 // The budget only needs to stop true hangs: BV-BRC's gateway answers 500 after

@@ -26,7 +26,7 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
   const featureGroupPath: string =
     typeof body.feature_group_path === "string" ? body.feature_group_path : "";
 
-  if (!featureGroupPath || typeof featureGroupPath !== "string" || featureGroupPath.trim() === "") {
+  if (!featureGroupPath || featureGroupPath.trim() === "") {
     return NextResponse.json({ results: [] });
   }
 

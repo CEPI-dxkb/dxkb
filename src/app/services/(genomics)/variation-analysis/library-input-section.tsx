@@ -9,7 +9,7 @@ import {
   ServiceCardContent,
   ServiceCardHeader,
 } from "@/components/services/form-ui/service-card";
-import { readInputFileInfo } from "@/lib/services/info/variation-analysis";
+import { readInputFileInfo } from "@/lib/services/info/common";
 import type { VariationAnalysisController } from "./use-variation-analysis-form";
 
 export function LibraryInputSection({

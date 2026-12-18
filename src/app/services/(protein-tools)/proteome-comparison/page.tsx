@@ -510,7 +510,6 @@ function useProteomeComparisonPage() {
                       <FieldItem>
                         <ServiceLabel>Select a Genome</ServiceLabel>
                         <SingleGenomeSelector
-                          placeholder="e.g. Mycobacterium tuberculosis H37Rv"
                           value={field.state.value ?? ""}
                           onChange={(genomeId) => {
                             field.handleChange(genomeId);

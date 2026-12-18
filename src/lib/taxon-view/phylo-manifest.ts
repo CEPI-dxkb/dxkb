@@ -66,16 +66,6 @@ async function readPhyloManifest(url: string): Promise<ManifestRead> {
   }
 }
 
-/**
- * The uncached read (pages use `getSharedPhyloManifest`). Fail-open: a missing
- * or broken manifest only disables the viral Phylogeny tab, never the page.
- */
-export async function fetchPhyloManifest(
-  url = configuredManifestUrl(),
-): Promise<PhyloManifest | null> {
-  return (await readPhyloManifest(url)).manifest;
-}
-
 // `readPhyloManifest` never throws, so a failure is a `null` value, retried
 // after a minute. A transient failure keeps the manifest already held for
 // another hour; a 404, 410 or JSON that is not a manifest replaces it.

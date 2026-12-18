@@ -1,5 +1,5 @@
 import { validateRql } from "@/lib/data-api";
-import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view";
+import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view/profile";
 import { genomesChildRql } from "@/lib/views/child-resources";
 
 describe("AMR Phenotypes collection profile", () => {

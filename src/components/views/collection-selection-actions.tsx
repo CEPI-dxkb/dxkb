@@ -14,6 +14,7 @@ import {
 import { noServicesReason } from "@/components/search/search-action-policy";
 import type { DataTableColumn } from "@/components/shared/data-table";
 import { useAuth } from "@/lib/auth/provider";
+import { signInHref } from "@/lib/auth/routes";
 import { writeClipboard } from "@/lib/clipboard";
 import { formatInteger } from "@/lib/number-format";
 import {
@@ -27,7 +28,7 @@ import {
   parsePathSegments,
   workspaceUsername,
 } from "@/lib/services/workspace/path-utils";
-import { encodeQueryComponent, toQueryString } from "@/lib/url";
+import { toQueryString } from "@/lib/url";
 import { featuresHrefFromIds, genomesHrefFromIds } from "@/lib/views/hrefs";
 import {
   idsFromRows,
@@ -367,7 +368,7 @@ export function CollectionSelectionActions({
 
   const query = toQueryString(new URLSearchParams(searchParams.toString()));
   const redirect = `${pathname}${query ? `?${query}` : ""}`;
-  const signInHref = `/sign-in?redirect=${encodeQueryComponent(redirect)}`;
+  const signInUrl = signInHref(redirect);
   const noGenomesReason = `No genomes are associated with this ${singularLabel.toLowerCase()}`;
   const resolvingActionId =
     loadingActionIds.at(0) ?? externalLoadingActionIds.at(0);
@@ -424,7 +425,7 @@ export function CollectionSelectionActions({
                       className="mt-1 w-full"
                       size="sm"
                       nativeButton={false}
-                      render={<Link href={signInHref} />}
+                      render={<Link href={signInUrl} />}
                     >
                       Sign In
                     </Button>
@@ -472,7 +473,7 @@ export function CollectionSelectionActions({
           ids={selectionIds}
           kind={idKind}
           workspaceUsername={user ? workspaceUsername(user) : undefined}
-          signInHref={signInHref}
+          signInHref={signInUrl}
           finalFocus={servicesButtonRef}
         />
       )}

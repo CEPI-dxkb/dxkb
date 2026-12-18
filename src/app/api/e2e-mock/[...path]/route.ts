@@ -36,6 +36,7 @@ import {
   buildLoopbackRpcSuccess,
   buildLoopbackSolrEnvelope,
 } from "@/lib/e2e-fixtures/envelopes";
+import { isE2eMockEnabled } from "@/lib/env";
 import { jsonRpcErrorCodes } from "@/lib/jsonrpc-client";
 import {
   equalsValue,
@@ -52,10 +53,6 @@ import {
  * Dispatch is fail-closed: any path or RPC method not named below gets a
  * diagnostic non-2xx, never an empty success.
  */
-
-function isEnabled(): boolean {
-  return process.env.E2E_MOCK_ENABLED === "1";
-}
 
 function disabledResponse(): NextResponse {
   return NextResponse.json(
@@ -1032,7 +1029,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
-  if (!isEnabled()) return disabledResponse();
+  if (!isE2eMockEnabled()) return disabledResponse();
   const path = await resolvePath(context.params);
   logHit("GET", path, new URL(request.url).search);
   const outage = await maybeOutage(path, request);
@@ -1270,7 +1267,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
-  if (!isEnabled()) return disabledResponse();
+  if (!isE2eMockEnabled()) return disabledResponse();
   const path = await resolvePath(context.params);
 
   let rpcMethod: string | undefined;
@@ -1354,7 +1351,7 @@ export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
-  if (!isEnabled()) return disabledResponse();
+  if (!isE2eMockEnabled()) return disabledResponse();
   const path = await resolvePath(context.params);
   logHit("PUT", path);
   const outage = await maybeOutage(path, request);
@@ -1366,7 +1363,7 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
-  if (!isEnabled()) return disabledResponse();
+  if (!isE2eMockEnabled()) return disabledResponse();
   const path = await resolvePath(context.params);
   logHit("DELETE", path);
   return (await maybeOutage(path, request)) ?? rejectMutation("DELETE", path);

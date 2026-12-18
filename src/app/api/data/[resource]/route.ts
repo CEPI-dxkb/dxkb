@@ -29,6 +29,7 @@ import {
   maxRequestBytes,
   validateDataApiRequest,
 } from "@/lib/data-api/validation";
+import { isE2eMockEnabled } from "@/lib/env";
 
 const rateLimitMax = 120;
 const rateLimitWindowMs = 60_000;
@@ -134,7 +135,7 @@ async function execute(
     });
     const publicCache =
       allowPublicCache &&
-      process.env.E2E_MOCK_ENABLED !== "1" &&
+      !isE2eMockEnabled() &&
       !(await readSession());
     const result = await repository.execute(
       resourceName,

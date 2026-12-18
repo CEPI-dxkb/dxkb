@@ -13,7 +13,7 @@ function readTaxon(row: Record<string, unknown>): NarrowingTaxon | undefined {
   const { taxon_id: id, taxon_name: name, genomes } = row;
   if (typeof id !== "number" && typeof id !== "string") return undefined;
   const taxonId = String(id);
-  if (!/^\d+$/.test(taxonId)) return undefined;
+  if (!/^(?=.*[1-9])\d+$/.test(taxonId)) return undefined;
   if (typeof name !== "string" || name === "") return undefined;
   if (typeof genomes !== "number" || !Number.isFinite(genomes) || genomes <= 0) {
     return undefined;

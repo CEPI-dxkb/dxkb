@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import {
   useImperativeHandle,
   useState,
@@ -42,6 +43,7 @@ import {
   interactionCollectionProfile,
 } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
+import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
@@ -2392,6 +2394,46 @@ describe("ResourceCollection on the grid kit", () => {
     expect(screen.queryByText("Results could not be loaded.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(screen.queryByText("Could not load", { exact: false })).toBeNull();
+  });
+
+  it("links the narrower taxa to the tab the collection names", async () => {
+    server.use(
+      http.get("*/api/data/taxonomy", () =>
+        HttpResponse.json({
+          rows: [
+            { taxon_id: 2559587, taxon_name: "Riboviria", genomes: 15036514 },
+            { taxon_id: 10482, taxon_name: "Varidnaviria", genomes: 106328 },
+          ],
+          total: 2,
+          facets: {},
+          page: 1,
+          pageSize: 12,
+        }),
+      ),
+    );
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "This query matches 13,501,461 genomes.",
+          422,
+          "join_too_broad",
+          undefined,
+          { genomeCount: 13501461, limit: 150000, taxonId: "10239" },
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(
+      <ResourceCollection
+        {...props}
+        scopeNarrowing={{ tab: "protein-structures" }}
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
+    expect(
+      await screen.findByRole("link", { name: "Varidnaviria" }),
+    ).toHaveAttribute("href", "/taxonomy/10482?tab=protein-structures");
   });
 
   it("keeps the destructive Alert and Retry for any other read failure", () => {

@@ -202,6 +202,68 @@ describe("ServerDataRepository upstream failures", () => {
     });
   });
 
+  it("keeps a 400 with counts but no join_too_broad marker as a 502", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(
+          {
+            status: 400,
+            message: "Bad request.",
+            genomeCount: 1319386,
+            limit: 150000,
+            taxonId: "2",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_error",
+      message: "Bad request.",
+    });
+  });
+
+  it("keeps a marked refusal answered with a 500 as a 502", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(
+          {
+            status: 500,
+            message: "Too broad.",
+            error: "join_too_broad",
+            genomeCount: 1319386,
+            limit: 150000,
+            taxonId: "2",
+          },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_error",
+    });
+  });
+
   it("gives protein structure reads their longer budget", async () => {
     // A taxon Protein Structures tab joins genome(...) uncached; Viruses outlasts the shared 20 s.
     const timeoutSpy = vi.spyOn(AbortSignal, "timeout");

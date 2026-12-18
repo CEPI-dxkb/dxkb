@@ -11,8 +11,8 @@ export const dataApiNotConfiguredMessage =
 
 /**
  * A validation error keeps its status and message and a `DataApiError` its
- * status and `code`; only a genuinely unexpected throw falls through to the
- * generic 500.
+ * status, `code` and any `details` (spread into the body); only a genuinely
+ * unexpected throw falls through to the generic 500.
  */
 export function dataApiErrorResponse(error: unknown): NextResponse {
   if (error instanceof DataApiValidationError) {

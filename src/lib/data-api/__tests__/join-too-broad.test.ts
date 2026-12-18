@@ -1,4 +1,8 @@
-import { joinTooBroadCode, readJoinTooBroadDetails } from "../join-too-broad";
+import {
+  isJoinTooBroadPayload,
+  joinTooBroadCode,
+  readJoinTooBroadDetails,
+} from "../join-too-broad";
 
 describe("readJoinTooBroadDetails", () => {
   it("reads the counts and the taxon id", () => {
@@ -37,5 +41,17 @@ describe("readJoinTooBroadDetails", () => {
 
   it("names the marker the Data API and the route share", () => {
     expect(joinTooBroadCode).toBe("join_too_broad");
+  });
+});
+
+describe("isJoinTooBroadPayload", () => {
+  it("is true only for a body whose error is the join_too_broad marker", () => {
+    expect(isJoinTooBroadPayload({ error: "join_too_broad" })).toBe(true);
+    expect(isJoinTooBroadPayload({ error: "upstream_error" })).toBe(false);
+    expect(isJoinTooBroadPayload({ message: "Too broad." })).toBe(false);
+    expect(isJoinTooBroadPayload({})).toBe(false);
+    expect(isJoinTooBroadPayload([])).toBe(false);
+    expect(isJoinTooBroadPayload(null)).toBe(false);
+    expect(isJoinTooBroadPayload("join_too_broad")).toBe(false);
   });
 });

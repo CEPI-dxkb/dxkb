@@ -20,6 +20,12 @@ describe("shouldRetryQuery", () => {
     expect(shouldRetryQuery(0, { status: 422 })).toBe(false);
   });
 
+  it("does not retry a join_too_broad refusal carried by a real repository error", () => {
+    expect(
+      shouldRetryQuery(0, new DataRepositoryError("x", 422, "join_too_broad")),
+    ).toBe(false);
+  });
+
   it("retries other failures once", () => {
     const serverBug = new ApiCallError({ message: "boom", status: 500, code: "upstream" });
     expect(shouldRetryQuery(0, serverBug)).toBe(true);

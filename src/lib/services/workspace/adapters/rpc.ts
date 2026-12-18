@@ -79,14 +79,11 @@ export async function rpc<T = unknown>({
       );
     }
 
-    const payload = rawPayload as {
-      result?: unknown;
-      error?: { message?: string; code?: number };
-    };
+    const payload = rawPayload as { result?: unknown; error?: unknown };
 
     if (payload.error) {
       throw new WorkspaceApiError(
-        payload.error.message ?? "API error",
+        getErrorMessage(payload.error) ?? "API error",
         method,
         payload.error,
       );

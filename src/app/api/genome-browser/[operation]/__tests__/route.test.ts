@@ -119,6 +119,26 @@ describe("genome browser route", () => {
     });
   });
 
+  it("names this route in the not-configured log", async () => {
+    delete process.env.NEXT_PUBLIC_DATA_API;
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    const response = await call("regions", "genomeId=1.1");
+
+    expect(response.status).toBe(500);
+    expectPrivateNoStore(response);
+    expect(await json(response)).toEqual({
+      error: "The data service is not configured for this deployment.",
+      code: "not_configured",
+    });
+    expect(consoleError).toHaveBeenCalledWith(
+      "Genome Browser route is not configured: set NEXT_PUBLIC_DATA_API.",
+    );
+    consoleError.mockRestore();
+  });
+
   it("passes an upstream outage through as a 503 with its message", async () => {
     server.use(
       http.get("https://data.test/genome_sequence/", () =>

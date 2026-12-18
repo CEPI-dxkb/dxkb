@@ -7,7 +7,7 @@ export type TabAvailabilityMap<Key extends string = string> = Partial<
   Record<Key, TabAvailabilityDelta>
 >;
 
-interface TabAvailabilityItem<Key extends string = string> {
+export interface TabAvailabilityItem<Key extends string = string> {
   key: Key;
   enabled?: boolean;
   disabledReason?: string;

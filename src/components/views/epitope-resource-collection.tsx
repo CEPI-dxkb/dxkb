@@ -1,52 +1,20 @@
 "use client";
 
-import { DataRepository } from "@/lib/data-api";
 import {
   epitopeCollectionOptions,
   epitopeCollectionProfile,
-  type EpitopeViewRecord,
 } from "@/lib/epitope-view";
 import {
-  filtersBesideRql,
-  type CollectionState,
-} from "@/lib/views/collection-state";
-import { useCollectionUrlState } from "@/hooks/views/use-collection-url-state";
-import { ResourceCollection } from "./resource-collection";
+  UrlResourceCollection,
+  type UrlCollectionProps,
+} from "./url-resource-collection";
 
-const repository = new DataRepository();
-
-interface EpitopeResourceCollectionProps {
-  baseRql?: string;
-  enableRowLinks?: boolean;
-  initialState?: CollectionState;
-  keywordMode?: "server" | "loaded" | "refine";
-  serverKeywordMode?: "exact" | "prefix";
-}
-
-export function EpitopeResourceCollection({
-  baseRql,
-  enableRowLinks = true,
-  initialState,
-  keywordMode = "server",
-  serverKeywordMode,
-}: EpitopeResourceCollectionProps) {
-  const [urlState, setState] = useCollectionUrlState(epitopeCollectionOptions);
-  const state = initialState ?? urlState;
-  const profile = serverKeywordMode
-    ? { ...epitopeCollectionProfile, serverKeywordMode }
-    : epitopeCollectionProfile;
+export function EpitopeResourceCollection(props: UrlCollectionProps) {
   return (
-    <ResourceCollection<EpitopeViewRecord>
-      profile={profile}
-      repository={repository}
-      state={state}
-      filtersBesideRql={[
-        ...filtersBesideRql(state.rql, epitopeCollectionOptions),
-      ]}
-      onStateChange={setState}
-      baseRql={baseRql}
-      enableRowLinks={enableRowLinks}
-      keywordMode={keywordMode}
+    <UrlResourceCollection
+      profile={epitopeCollectionProfile}
+      options={epitopeCollectionOptions}
+      {...props}
     />
   );
 }

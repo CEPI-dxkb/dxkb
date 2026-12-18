@@ -1,66 +1,20 @@
 "use client";
 
-import { Suspense } from "react";
-import { useCollectionUrlState } from "@/hooks/views/use-collection-url-state";
-import { DataRepository } from "@/lib/data-api";
 import {
   proteinFeatureCollectionOptions,
   proteinFeatureCollectionProfile,
-  type ProteinFeatureViewRecord,
 } from "@/lib/protein-feature-view";
 import {
-  filtersBesideRql,
-  type CollectionState,
-} from "@/lib/views/collection-state";
-import { ResourceCollection } from "./resource-collection";
+  UrlResourceCollection,
+  type UrlCollectionProps,
+} from "./url-resource-collection";
 
-const repository = new DataRepository();
-
-interface ProteinFeatureResourceCollectionProps {
-  baseRql?: string;
-  enableRowLinks?: boolean;
-  initialState?: CollectionState;
-  keywordMode?: "server" | "loaded" | "refine";
-  serverKeywordMode?: "exact" | "prefix";
-}
-
-function ProteinFeatureResourceCollectionContent({
-  baseRql,
-  enableRowLinks = true,
-  initialState,
-  keywordMode = "server",
-  serverKeywordMode,
-}: ProteinFeatureResourceCollectionProps) {
-  const [urlState, setState] = useCollectionUrlState(
-    proteinFeatureCollectionOptions,
-  );
-  const state = initialState ?? urlState;
-  const profile = serverKeywordMode
-    ? { ...proteinFeatureCollectionProfile, serverKeywordMode }
-    : proteinFeatureCollectionProfile;
-
+export function ProteinFeatureResourceCollection(props: UrlCollectionProps) {
   return (
-    <ResourceCollection<ProteinFeatureViewRecord>
-      profile={profile}
-      repository={repository}
-      state={state}
-      filtersBesideRql={[
-        ...filtersBesideRql(state.rql, proteinFeatureCollectionOptions),
-      ]}
-      onStateChange={setState}
-      baseRql={baseRql}
-      enableRowLinks={enableRowLinks}
-      keywordMode={keywordMode}
+    <UrlResourceCollection
+      profile={proteinFeatureCollectionProfile}
+      options={proteinFeatureCollectionOptions}
+      {...props}
     />
-  );
-}
-
-export function ProteinFeatureResourceCollection(
-  props: ProteinFeatureResourceCollectionProps,
-) {
-  return (
-    <Suspense fallback={null}>
-      <ProteinFeatureResourceCollectionContent {...props} />
-    </Suspense>
   );
 }

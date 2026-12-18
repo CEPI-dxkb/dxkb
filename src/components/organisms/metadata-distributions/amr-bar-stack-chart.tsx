@@ -14,14 +14,12 @@ import type {
   AmrDistributionData,
   AmrPhenotype,
 } from "@/lib/services/organisms/types";
-import {
-  chartColors,
-  chartTooltipStyle,
-} from "@/lib/services/organisms/chart-utils";
+import { chartColors } from "@/lib/services/organisms/chart-utils";
 import { formatInteger } from "@/lib/number-format";
 
 import { ChartLegendPill } from "./_shared/chart-legend-pill";
 import { ChartStatusMessage, EmptyChart } from "./_shared/chart-status-message";
+import { ChartTooltip } from "./_shared/chart-tooltip";
 import {
   amrChartHeight,
   amrChartWidth,
@@ -196,15 +194,6 @@ function useAmrBarStackChart({
   });
 
   const yTicks = scale === "percent" ? [0, 25, 50, 75, 100] : yScale.ticks(4);
-
-  const tooltipPosition = chartTooltipStyle(
-    tooltipLeft ?? 0,
-    tooltipTop ?? 0,
-    180,
-    20 + (tooltipData?.rows.length ?? 0) * 22,
-    tooltipOffsetX,
-    tooltipOffsetY,
-  );
 
   return (
     <Card variant="panel" className="relative flex-1" size="sm">
@@ -424,14 +413,14 @@ function useAmrBarStackChart({
       </CardContent>
 
       {tooltipData && (
-        <div
-          role="status"
-          className="pointer-events-none fixed z-50 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
-          style={{
-            left: tooltipPosition.left,
-            right: tooltipPosition.right,
-            top: tooltipPosition.top,
-          }}
+        <ChartTooltip
+          x={tooltipLeft ?? 0}
+          y={tooltipTop ?? 0}
+          width={180}
+          height={20 + tooltipData.rows.length * 22}
+          offsetX={tooltipOffsetX}
+          offsetY={tooltipOffsetY}
+          size="roomy"
         >
           <p className="mb-1.5 font-semibold text-foreground capitalize">
             {tooltipData.antibiotic}
@@ -454,7 +443,7 @@ function useAmrBarStackChart({
               </div>
             ))}
           </div>
-        </div>
+        </ChartTooltip>
       )}
     </Card>
   );

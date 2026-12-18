@@ -4,13 +4,6 @@ export const circularViewerOperations = [
   "custom",
   "gc",
 ] as const;
-export type CircularViewerOperation = (typeof circularViewerOperations)[number];
-
-export function isCircularViewerOperation(
-  value: string,
-): value is CircularViewerOperation {
-  return (circularViewerOperations as readonly string[]).includes(value);
-}
 
 export const maxContigs = 1_000;
 export const maxTrackFeatures = 25_000;

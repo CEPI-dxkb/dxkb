@@ -2,8 +2,6 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Suspense,
-  use,
   useOptimistic,
   useState,
   useTransition,
@@ -24,10 +22,8 @@ import { TabContentSearchParams } from "@/components/views/tab-content-search-pa
 import { LandingNav } from "./landing-nav";
 import { LandingMobileNav } from "./landing-mobile-nav";
 import { deleteManagedParams, type ManagedParams } from "./managed-params";
-import {
-  applyTabAvailabilityDelta,
-  type TabAvailabilityMap,
-} from "./tab-availability-delta";
+import { StreamedAvailability } from "./streamed-availability";
+import type { TabAvailabilityMap } from "./tab-availability-delta";
 import type {
   OrganismLandingNavItem,
   OrganismViewKey,
@@ -67,18 +63,6 @@ interface LandingShellClientProps {
    */
   managedParams: ManagedParams;
   children: ReactNode;
-}
-
-function ResolvedNavItems({
-  baseItems,
-  availability,
-  children,
-}: {
-  baseItems: readonly OrganismLandingNavItem[];
-  availability: Promise<TabAvailabilityMap<OrganismViewKey>>;
-  children: (items: readonly OrganismLandingNavItem[]) => ReactNode;
-}) {
-  return children(applyTabAvailabilityDelta(baseItems, use(availability)));
 }
 
 export function LandingShellClient({
@@ -135,11 +119,9 @@ export function LandingShellClient({
     render: (shown: readonly OrganismLandingNavItem[]) => ReactNode,
   ) =>
     streamedAvailability ? (
-      <Suspense fallback={render(navItems)}>
-        <ResolvedNavItems baseItems={navItems} availability={streamedAvailability}>
-          {render}
-        </ResolvedNavItems>
-      </Suspense>
+      <StreamedAvailability base={navItems} availability={streamedAvailability}>
+        {render}
+      </StreamedAvailability>
     ) : (
       render(navItems)
     );

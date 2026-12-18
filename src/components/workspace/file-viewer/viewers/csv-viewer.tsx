@@ -30,10 +30,16 @@ import { CodeMirrorViewer } from "./codemirror-viewer";
 interface CsvViewerProps {
   filePath: string;
   fileName: string;
+  objectId: string;
   fileSize?: number;
 }
 
-export function CsvViewer({ filePath, fileName, fileSize }: CsvViewerProps) {
+export function CsvViewer({
+  filePath,
+  fileName,
+  objectId,
+  fileSize,
+}: CsvViewerProps) {
   if (fileSize && fileSize > previewMaxBytes) {
     return (
       <CodeMirrorViewer
@@ -48,6 +54,7 @@ export function CsvViewer({ filePath, fileName, fileSize }: CsvViewerProps) {
     <InteractiveCsvViewer
       filePath={filePath}
       fileName={fileName}
+      objectId={objectId}
       fileSize={fileSize}
     />
   );
@@ -73,15 +80,17 @@ const noCsvColumnNames: string[] = [];
 function InteractiveCsvViewer({
   filePath,
   fileName,
+  objectId,
   fileSize,
 }: {
   filePath: string;
   fileName: string;
+  objectId: string;
   fileSize?: number;
 }) {
   "use no memo";
-  const preview = useWorkspaceCsvPreview(filePath, fileName);
-  const loadRetry = useRetryKeepingError(preview, filePath);
+  const preview = useWorkspaceCsvPreview(filePath, fileName, objectId);
+  const loadRetry = useRetryKeepingError(preview, `${filePath}\n${objectId}`);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const records = preview.data?.records ?? noCsvRecords;

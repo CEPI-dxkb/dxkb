@@ -54,7 +54,7 @@ describe("Genome advanced search", () => {
       rql:
         "and(eq(genome_id,1332244.20),eq(taxon_lineage_names,Influenza A virus)," +
         "eq(host_name,Homo sapiens),eq(isolation_country,China),eq(genome_status,Complete)," +
-        "and(gt(collection_date,2013-01),lt(collection_date,2013-12)),gt(genome_length,10000))",
+        "and(ge(collection_date,2013-01),le(collection_date,2013-12)),ge(genome_length,10000))",
       keyword: "H7N9",
     });
   });
@@ -83,7 +83,7 @@ describe("Genome advanced search", () => {
     await user.type(screen.getByLabelText("To (bp)"), "50000");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(pushedSearch().rql).toBe("lt(genome_length,50000)");
+    expect(pushedSearch().rql).toBe("le(genome_length,50000)");
   });
 
   it("keeps both endpoints of a range whose bounds are equal", async () => {
@@ -97,7 +97,7 @@ describe("Genome advanced search", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(pushedSearch().rql).toBe(
-      "and(and(gt(collection_date,2013),lt(collection_date,2013)),and(gt(genome_length,13500),lt(genome_length,13500)))",
+      "and(and(ge(collection_date,2013),le(collection_date,2013)),and(ge(genome_length,13500),le(genome_length,13500)))",
     );
   });
 

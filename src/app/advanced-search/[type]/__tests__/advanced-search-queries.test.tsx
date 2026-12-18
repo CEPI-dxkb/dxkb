@@ -67,7 +67,7 @@ describe.each(["strain", "surveillance", "serology"])("%s collection year", (nam
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(pushedHref()).toBe(
-      `/${name}?rql=and(gt(collection_year,2013),lt(collection_year,2013))`,
+      `/${name}?rql=and(ge(collection_year,2013),le(collection_year,2013))`,
     );
   });
 
@@ -78,7 +78,7 @@ describe.each(["strain", "surveillance", "serology"])("%s collection year", (nam
     await user.type(screen.getAllByLabelText("From")[0], "2010");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(pushedHref()).toBe(`/${name}?rql=gt(collection_year,2010)`);
+    expect(pushedHref()).toBe(`/${name}?rql=ge(collection_year,2010)`);
   });
 });
 
@@ -96,7 +96,7 @@ describe("Serology search collection date", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(pushedHref()).toBe(
-      "/serology?rql=and(and(gt(collection_year,2010),lt(collection_year,2012)),and(gt(collection_date,2011-03),lt(collection_date,2011-03)))",
+      "/serology?rql=and(and(ge(collection_year,2010),le(collection_year,2012)),and(ge(collection_date,2011-03),le(collection_date,2011-03)))",
     );
   });
 });

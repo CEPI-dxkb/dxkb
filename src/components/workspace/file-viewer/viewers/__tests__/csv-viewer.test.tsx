@@ -48,7 +48,7 @@ describe("CsvViewer", () => {
     );
     const user = userEvent.setup();
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />);
 
     await waitFor(() => {
       expect(renderedNames()).toEqual(["sample_12", "sample_2", "sample_1"]);
@@ -82,6 +82,7 @@ describe("CsvViewer", () => {
       <CsvViewer
         filePath="/workspace/large.csv"
         fileName="large.csv"
+        objectId="object-a"
         fileSize={8 * 1024 * 1024}
       />,
     );
@@ -113,6 +114,7 @@ describe("CsvViewer", () => {
       <CsvViewer
         filePath="/workspace/multiline.csv"
         fileName="multiline.csv"
+        objectId="object-a"
         fileSize={8 * 1024 * 1024}
       />,
     );
@@ -141,6 +143,7 @@ describe("CsvViewer", () => {
       <CsvViewer
         filePath="/workspace/huge-row.csv"
         fileName="huge-row.csv"
+        objectId="object-a"
         fileSize={8 * 1024 * 1024}
       />,
     );
@@ -165,7 +168,7 @@ describe("CsvViewer", () => {
       ),
     );
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.tsv" fileName="samples.tsv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.tsv" fileName="samples.tsv" objectId="object-a" />);
 
     await waitFor(() => {
       expect(renderedNames()).toEqual(["sample_1", "sample_2"]);
@@ -193,6 +196,7 @@ describe("CsvViewer", () => {
       <CsvViewer
         filePath="/workspace/huge.csv"
         fileName="huge.csv"
+        objectId="object-a"
         fileSize={10 * 1024 * 1024 + 1}
       />,
     );
@@ -250,7 +254,7 @@ describe("CsvViewer when the preview route fails", () => {
       ),
     );
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(timedOut);
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
@@ -269,7 +273,7 @@ describe("CsvViewer when the preview route fails", () => {
       ),
     );
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />);
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("HTTP error! status: 503");
@@ -286,7 +290,7 @@ describe("CsvViewer when the preview route fails", () => {
       ),
     );
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />);
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("…");
@@ -306,7 +310,7 @@ describe("CsvViewer when the preview route fails", () => {
     );
     const user = userEvent.setup();
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />);
 
     await user.click(await screen.findByRole("button", { name: "Retry" }));
 
@@ -335,7 +339,7 @@ describe("CsvViewer when the preview route fails", () => {
     );
     const user = userEvent.setup();
 
-    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+    renderCsv(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />);
 
     await user.click(await screen.findByRole("button", { name: "Retry" }));
 
@@ -361,7 +365,7 @@ describe("CsvViewer caching", () => {
     const wrapper = createQueryClientWrapper();
 
     const first = render(
-      <CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />,
+      <CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />,
       { wrapper },
     );
     await waitFor(() => {
@@ -369,11 +373,45 @@ describe("CsvViewer caching", () => {
     });
     first.unmount();
 
-    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />, {
+    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />, {
       wrapper,
     });
 
     expect(renderedNames()).toEqual(["sample_1"]);
     expect(requests).toBe(1);
+  });
+
+  it("reads again when the path holds a new object", async () => {
+    let requests = 0;
+    server.use(
+      http.get("/api/workspace/preview/*", () => {
+        requests += 1;
+        return HttpResponse.text(
+          requests === 1
+            ? "name,value\nsample_old,1\n"
+            : "name,value\nsample_new,2\n",
+        );
+      }),
+    );
+    const wrapper = createQueryClientWrapper();
+
+    const first = render(
+      <CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-a" />,
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["sample_old"]);
+    });
+    first.unmount();
+
+    render(
+      <CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" objectId="object-b" />,
+      { wrapper },
+    );
+
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["sample_new"]);
+    });
+    expect(requests).toBe(2);
   });
 });

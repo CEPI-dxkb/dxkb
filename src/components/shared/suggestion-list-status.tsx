@@ -28,7 +28,11 @@ export function SuggestionListStatus({
   if (error) {
     return (
       <div className="p-2">
-        <LookupErrorAlert message={error} onRetry={onRetry} />
+        <LookupErrorAlert
+          message={error}
+          onRetry={onRetry}
+          retrying={loading}
+        />
       </div>
     );
   }

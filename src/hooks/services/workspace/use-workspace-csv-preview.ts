@@ -39,11 +39,15 @@ function parseCsvPreview(
  * The first 5 MB of a workspace CSV/TSV, parsed once and kept for five minutes. The
  * Retry button is the retry, so a failed read shows at once.
  */
-export function useWorkspaceCsvPreview(filePath: string, fileName: string) {
+export function useWorkspaceCsvPreview(
+  filePath: string,
+  fileName: string,
+  objectId: string,
+) {
   const repository = useWorkspaceRepository();
   const delimiter = fileName.endsWith(".tsv") ? "\t" : ",";
   return useQuery<CsvPreview>({
-    queryKey: workspaceCsvPreviewKey(filePath),
+    queryKey: workspaceCsvPreviewKey(filePath, objectId),
     queryFn: async () => {
       const { text, truncated } = await repository.readTextStart(
         filePath,

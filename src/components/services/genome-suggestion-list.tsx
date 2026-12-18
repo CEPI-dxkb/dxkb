@@ -37,7 +37,7 @@ export function GenomeSuggestionList({
   return (
     <SuggestionListStatus
       loading={isLoading}
-      error={error}
+      error={isLoading ? null : error}
       onRetry={onRetry}
       empty={suggestions.length === 0}
       emptyMessage={emptyMessage}

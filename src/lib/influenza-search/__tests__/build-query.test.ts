@@ -6,9 +6,9 @@ import { applyFluChange } from "../normalize";
 import { fluPresets } from "../options";
 import { defaultFluSearchState, type FluSearchState } from "../types";
 
-/** The live-verified ticket RQL (operator spike, section (c)): 16,063 genomes on alpha.bv-brc.org. */
+/** The ticket RQL for the H5N1 Outbreak 2024 preset, with inclusive `ge`/`le` date bounds. */
 const ticketRql =
-  "and(eq(taxon_lineage_ids,2955291),eq(subtype,H5N1),eq(genome_status,Complete),ne(genome_status,Deprecated),or(and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-0%5B1-9%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-3%5B01%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-3%5B01%5D%2F),gt(collection_date,2024-01-01),lt(collection_date,2026-12-31)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-%5B0-9%5D%7B2%7D%2F),gt(collection_date,2024-01),lt(collection_date,2026-12)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D%2F),gt(collection_date,2024),lt(collection_date,2026))))";
+  "and(eq(taxon_lineage_ids,2955291),eq(subtype,H5N1),eq(genome_status,Complete),ne(genome_status,Deprecated),or(and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-0%5B1-9%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-3%5B01%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-3%5B01%5D%2F),ge(collection_date,2024-01-01),le(collection_date,2026-12-31)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-%5B0-9%5D%7B2%7D%2F),ge(collection_date,2024-01),le(collection_date,2026-12)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D%2F),ge(collection_date,2024),le(collection_date,2026))))";
 
 /** Its collection-date clause. */
 const ticketDateClause = ticketRql.slice(ticketRql.indexOf("or(and(eq(collection_date,"), -1);
@@ -319,14 +319,14 @@ describe("buildInfluenzaSearch, genome target", () => {
 
     it("adds an inclusive length range", () => {
       expect(buildOk({ lengthFrom: "1000", lengthTo: "2000" }).rql).toContain(
-        "and(gt(genome_length,1000),lt(genome_length,2000))",
+        "and(ge(genome_length,1000),le(genome_length,2000))",
       );
     });
 
     it("adds a one-sided length range", () => {
-      expect(buildOk({ lengthFrom: " 1000 " }).rql).toContain("gt(genome_length,1000)");
-      expect(buildOk({ lengthTo: "2000" }).rql).toContain("lt(genome_length,2000)");
-      expect(buildOk({ lengthTo: "2000" }).rql).not.toContain("gt(");
+      expect(buildOk({ lengthFrom: " 1000 " }).rql).toContain("ge(genome_length,1000)");
+      expect(buildOk({ lengthTo: "2000" }).rql).toContain("le(genome_length,2000)");
+      expect(buildOk({ lengthTo: "2000" }).rql).not.toContain("ge(");
     });
 
     it("skips the length range, without an error, while Complete genome only is on", () => {
@@ -357,7 +357,7 @@ describe("buildInfluenzaSearch, genome target", () => {
 
     it("accepts equal length bounds", () => {
       expect(buildOk({ lengthFrom: "1000", lengthTo: "1000" }).rql).toContain(
-        "and(gt(genome_length,1000),lt(genome_length,1000))",
+        "and(ge(genome_length,1000),le(genome_length,1000))",
       );
     });
 
@@ -451,11 +451,11 @@ describe("buildInfluenzaSearch, genome target", () => {
   it("puts the genome length before the segments", () => {
     const { rql } = buildOk({ lengthFrom: "1000", lengthTo: "2000", segments: ["HA"] });
     expect(rql.indexOf("genome_length")).toBeGreaterThan(rql.indexOf("genome_status,Deprecated"));
-    expect(rql.indexOf("in(segment,")).toBeGreaterThan(rql.indexOf("lt(genome_length,"));
+    expect(rql.indexOf("in(segment,")).toBeGreaterThan(rql.indexOf("le(genome_length,"));
   });
 
   describe("the ticket search", () => {
-    it("builds the live-verified legacy RQL for the H5N1 Outbreak 2024 preset", () => {
+    it("builds the ticket RQL for the H5N1 Outbreak 2024 preset", () => {
       const result = buildInfluenzaSearch(ticketState());
       if (!result.ok) throw new Error(result.errors.join(" | "));
       expect(validateRql("genome", result.rql)).toBe(result.rql);
@@ -478,7 +478,7 @@ describe("buildInfluenzaSearch, genome target", () => {
         collectionDateTo: "2024",
         season: "2023-24",
       });
-      expect(rql).toContain("gt(collection_date,2024-01-01),lt(collection_date,2024-12-31)");
+      expect(rql).toContain("ge(collection_date,2024-01-01),le(collection_date,2024-12-31)");
       expect(rql.indexOf("collection_date")).toBeGreaterThan(rql.indexOf("state_province"));
       expect(rql.indexOf("season")).toBeGreaterThan(rql.lastIndexOf("collection_date"));
     });
@@ -496,7 +496,7 @@ describe("buildInfluenzaSearch, genome target", () => {
         isolationSource: "Swab",
       });
       expect(rql).toContain(
-        "and(gt(completion_date,2025-01-01T00%3A00%3A00Z),lt(completion_date,2025-06-30T23%3A59%3A59Z))",
+        "and(ge(completion_date,2025-01-01T00%3A00%3A00Z),le(completion_date,2025-06-30T23%3A59%3A59Z))",
       );
       expect(rql.indexOf("completion_date")).toBeGreaterThan(rql.indexOf("bioproject_accession"));
       expect(rql.indexOf("isolation_source")).toBeGreaterThan(rql.indexOf("completion_date"));
@@ -539,7 +539,7 @@ describe("buildInfluenzaSearch, genome target", () => {
         ],
       });
       expect(rql).toContain(
-        'and(or(eq(host_name,"Sus%20scrofa"),and(gt(collection_year,2020),lt(collection_year,2021))),not(gt(date_inserted,2025-01-01T00%3A00%3A00Z)))',
+        'and(or(eq(host_name,"Sus%20scrofa"),and(ge(collection_year,2020),le(collection_year,2021))),not(ge(date_inserted,2025-01-01T00%3A00%3A00Z)))',
       );
       expect(rql.indexOf("host_name")).toBeGreaterThan(rql.indexOf("in(segment,"));
     });
@@ -601,7 +601,7 @@ describe("buildInfluenzaSearch, genome target", () => {
         // A first-row collection date is wrapped once per later row and is itself three levels deep.
         const collection = { op: "AND" as const, column: "collection_date", kind: "date" as const, from: "2024", to: "2025" };
         const withLaterRows = (count: number) => [collection, ...alternatingRows(count + 1).slice(1)];
-        expect(buildOk({ advanced: withLaterRows(9) }).rql).toContain("gt(collection_date,2024-01-01)");
+        expect(buildOk({ advanced: withLaterRows(9) }).rql).toContain("ge(collection_date,2024-01-01)");
         expect(buildErrors({ advanced: withLaterRows(10) })).toEqual([
           "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.",
         ]);
@@ -824,14 +824,14 @@ describe("buildInfluenzaSearch, protein target", () => {
   describe("protein length", () => {
     it("adds an inclusive aa_length range on the feature, not a genome length", () => {
       const { rql } = buildProteinOk({ lengthFrom: "500", lengthTo: "600" });
-      expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "genome", "gt(aa_length)", "lt(aa_length)"]);
-      expect(rql).toContain("gt(aa_length,500),lt(aa_length,600)");
+      expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "genome", "ge(aa_length)", "le(aa_length)"]);
+      expect(rql).toContain("ge(aa_length,500),le(aa_length,600)");
       expect(rql).not.toContain("genome_length");
     });
 
     it("adds a one-sided range", () => {
-      expect(buildProteinOk({ lengthFrom: " 500 " }).rql).toMatch(/,gt\(aa_length,500\)\)$/);
-      expect(buildProteinOk({ lengthTo: "600" }).rql).toMatch(/,lt\(aa_length,600\)\)$/);
+      expect(buildProteinOk({ lengthFrom: " 500 " }).rql).toMatch(/,ge\(aa_length,500\)\)$/);
+      expect(buildProteinOk({ lengthTo: "600" }).rql).toMatch(/,le\(aa_length,600\)\)$/);
     });
 
     it("reports a length that is not a whole number, or From greater than To, by its protein label", () => {
@@ -857,8 +857,8 @@ describe("buildInfluenzaSearch, protein target", () => {
       "genome",
       "eq(gene)",
       "eq(product)",
-      "gt(aa_length)",
-      "lt(aa_length)",
+      "ge(aa_length)",
+      "le(aa_length)",
     ]);
   });
 
@@ -876,8 +876,8 @@ describe("buildInfluenzaSearch, protein target", () => {
       const joined = joinedRql(rql);
       expect(joined).toContain('eq(host_name,"Sus%20scrofa")');
       expect(joined).toContain("not(eq(host_group,Human))");
-      expect(joined).toContain("gt(date_inserted,2025-01-01T00%3A00%3A00Z)");
-      expect(joined).toContain("lt(date_inserted,2025-06-30T23%3A59%3A59Z)");
+      expect(joined).toContain("ge(date_inserted,2025-01-01T00%3A00%3A00Z)");
+      expect(joined).toContain("le(date_inserted,2025-06-30T23%3A59%3A59Z)");
       expect(outsideJoin(rql)).not.toContain("host_");
       expect(outsideJoin(rql)).not.toContain("date_inserted");
     });

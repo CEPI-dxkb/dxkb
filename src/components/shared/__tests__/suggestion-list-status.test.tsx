@@ -35,12 +35,27 @@ describe("SuggestionListStatus", () => {
     expect(screen.queryByRole("button", { name: "An option" })).toBeNull();
   });
 
-  it("shows the failure with a Retry, ahead of loading and empty", async () => {
-    const onRetry = vi.fn();
-    renderStatus({ loading: true, empty: true, error: "Search down", onRetry });
+  it("keeps the failure up with a disabled Retrying button while a retry runs", () => {
+    renderStatus({
+      loading: true,
+      empty: true,
+      error: "Search down",
+      onRetry: vi.fn(),
+    });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Search down");
+    expect(screen.getByRole("alert")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(screen.queryByText("Searching...")).toBeNull();
+    expect(screen.queryByText("Nothing here")).toBeNull();
+  });
+
+  it("runs the retry from a failure that is not loading", async () => {
+    const onRetry = vi.fn();
+    renderStatus({ empty: true, error: "Search down", onRetry });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Search down");
     expect(screen.queryByText("Nothing here")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledOnce();

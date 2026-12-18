@@ -66,7 +66,7 @@ describe("advancedSearchRql", () => {
   it.each([
     [
       "genome",
-      "and(eq(genome_id,x),eq(genome_name,x),eq(taxon_lineage_names,x),eq(host_name,x),eq(isolation_country,x),eq(genome_status,Complete),and(gt(collection_date,1),lt(collection_date,2)),and(gt(genome_length,1),lt(genome_length,2)))",
+      "and(eq(genome_id,x),eq(genome_name,x),eq(taxon_lineage_names,x),eq(host_name,x),eq(isolation_country,x),eq(genome_status,Complete),and(ge(collection_date,1),le(collection_date,2)),and(ge(genome_length,1),le(genome_length,2)))",
     ],
     ["taxonomy", "and(eq(taxon_id,x),eq(taxon_name,x),eq(taxon_rank,x))"],
     [
@@ -75,7 +75,7 @@ describe("advancedSearchRql", () => {
     ],
     [
       "strain",
-      "and(eq(taxon_lineage_names,x),eq(host_group,x),eq(host_common_name,x),eq(geographic_group,x),eq(isolation_country,x),and(gt(collection_year,1),lt(collection_year,2)))",
+      "and(eq(taxon_lineage_names,x),eq(host_group,x),eq(host_common_name,x),eq(geographic_group,x),eq(isolation_country,x),and(ge(collection_year,1),le(collection_year,2)))",
     ],
     [
       "protein_feature",
@@ -91,11 +91,11 @@ describe("advancedSearchRql", () => {
     ],
     [
       "surveillance",
-      "and(eq(pathogen_test_type,x),eq(pathogen_type,x),eq(pathogen_test_result,x),eq(subtype,x),eq(host_group,x),eq(host_common_name,x),eq(host_species,x),eq(geographic_group,x),eq(collection_country,x),and(gt(collection_year,1),lt(collection_year,2)))",
+      "and(eq(pathogen_test_type,x),eq(pathogen_type,x),eq(pathogen_test_result,x),eq(subtype,x),eq(host_group,x),eq(host_common_name,x),eq(host_species,x),eq(geographic_group,x),eq(collection_country,x),and(ge(collection_year,1),le(collection_year,2)))",
     ],
     [
       "serology",
-      "and(eq(test_type,x),eq(test_result,x),eq(serotype,x),eq(host_type,x),eq(host_common_name,x),eq(host_species,x),eq(geographic_group,x),eq(collection_country,x),and(gt(collection_year,1),lt(collection_year,2)),and(gt(collection_date,1),lt(collection_date,2)))",
+      "and(eq(test_type,x),eq(test_result,x),eq(serotype,x),eq(host_type,x),eq(host_common_name,x),eq(host_species,x),eq(geographic_group,x),eq(collection_country,x),and(ge(collection_year,1),le(collection_year,2)),and(ge(collection_date,1),le(collection_date,2)))",
     ],
     [
       "experiment",

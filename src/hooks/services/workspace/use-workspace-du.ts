@@ -10,22 +10,40 @@ export interface WorkspaceDuResult {
   folders: number;
 }
 
+const unreadableReply = "The Workspace returned an unreadable disk usage reply.";
+
+function duResultOf(entries: readonly unknown[]): WorkspaceDuResult {
+  if (entries.length === 0) throw new Error(unreadableReply);
+  const entry = entries[0];
+  if (!Array.isArray(entry)) throw new Error(unreadableReply);
+  const fields: readonly unknown[] = entry;
+  const [, sizeBytes, files, folders, reportedError] = fields;
+  if (typeof reportedError === "string" && reportedError.trim() !== "") {
+    throw new Error(reportedError);
+  }
+  if (
+    typeof sizeBytes !== "number" ||
+    typeof files !== "number" ||
+    typeof folders !== "number"
+  ) {
+    throw new Error(unreadableReply);
+  }
+  return { sizeBytes, files, folders };
+}
+
 export function useWorkspaceDu(path: string | null) {
   const repository = useWorkspaceRepository("authenticated");
   return useQuery<WorkspaceDuResult>({
     queryKey: workspaceQueryKeys.du(path ?? ""),
     queryFn: async () => {
-      if (!path) return { sizeBytes: 0, files: 0, folders: 0 };
-      const entries = await repository.diskUsage([path], true, { silent: true });
-      if (entries.length === 0) return { sizeBytes: 0, files: 0, folders: 0 };
-      const entry = entries[0];
-      return {
-        sizeBytes: typeof entry[1] === "number" ? entry[1] : 0,
-        files: typeof entry[2] === "number" ? entry[2] : 0,
-        folders: typeof entry[3] === "number" ? entry[3] : 0,
-      };
+      if (!path) throw new Error("No folder to read disk usage for.");
+      return duResultOf(
+        await repository.diskUsage([path], true, { silent: true }),
+      );
     },
     enabled: !!path,
     staleTime: 2 * 60 * 1000,
+    // A recursive walk can take 30 s, so a failed read is not repeated on its own; the panel's Retry asks again.
+    retry: false,
   });
 }

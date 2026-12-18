@@ -528,7 +528,6 @@ describe("DataTable data changes", () => {
 
   it("ignores a click on a row the table no longer has", () => {
     const pending = createPendingNavigation();
-    const onGenomeSelect = vi.fn();
     function SwappingTable() {
       const [data, setData] = useState(rows);
       return (
@@ -550,7 +549,7 @@ describe("DataTable data changes", () => {
             Swap data
           </button>
           <Suspense fallback={null}>
-            <ControlledTable data={data} onGenomeSelect={onGenomeSelect} />
+            <ControlledTable data={data} />
             <pending.Suspender />
           </Suspense>
         </>
@@ -566,7 +565,6 @@ describe("DataTable data changes", () => {
     fireEvent.click(checkboxOf(3).closest("td") as HTMLElement);
     fireEvent.click(checkboxOf(4));
 
-    expect(onGenomeSelect).not.toHaveBeenCalled();
     expect(selectedIndexes()).toEqual([]);
   });
 });

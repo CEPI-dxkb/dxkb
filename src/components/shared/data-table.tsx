@@ -135,20 +135,14 @@ export interface DataTableColumn {
 }
 
 interface DataTableMeta {
-  idField: string;
   isAllPagesSelected: boolean;
   lastSelectedIdRef: React.RefObject<string | null>;
   /** The owner's anchor (`DataTableProps.anchorRowId`); undefined keeps the table's own. */
   anchorRowId: string | null | undefined;
   onRangeSelect?: (rowId: string) => void;
   onAnchorChange?: (rowId: string) => void;
-  /** The owner says it all pages are selected itself (`hideSelectionBanner`). */
-  hideAllSelectedCaption: boolean;
-  onActiveRowChange?: (id: string | null) => void;
   onAllPagesSelectionChange?: (selected: boolean) => void;
-  onGenomeSelect?: (id: string | null) => void;
   onRowSelectionChange?: (selection: RowSelectionState) => void;
-  totalItems: number;
 }
 
 const dataTableFeatures = tableFeatures({
@@ -219,15 +213,6 @@ function toggleRowSelection(
     else next[row.id] = true;
     return next;
   });
-
-  const idValue = row.original[meta.idField] ?? row.original.genome_id ?? null;
-  if (wasSelected) {
-    meta.onGenomeSelect?.(null);
-    meta.onActiveRowChange?.(null);
-  } else if (typeof idValue === "string" || typeof idValue === "number") {
-    meta.onGenomeSelect?.(String(idValue));
-    meta.onActiveRowChange?.(String(idValue));
-  }
 }
 
 function pageRowIds(table: TanStackTable<DataTableFeatures, DataRow>) {
@@ -294,11 +279,6 @@ function SelectionHeader({
           }
         }}
       />
-      {meta.isAllPagesSelected && !meta.hideAllSelectedCaption && (
-        <div className="absolute -bottom-5 left-1/2 z-50 -translate-x-1/2 transform text-3xs whitespace-nowrap text-info">
-          All {meta.totalItems} selected
-        </div>
-      )}
     </div>
   );
 }
@@ -455,8 +435,6 @@ export interface DataTableProps {
   emptyMessage?: string;
   /** Drawn after `emptyMessage` in the empty row, never under an error (a collection's "Clear filters"). */
   emptyAction?: ReactNode;
-  onSelectionChange?: (rows: Record<string, unknown>[]) => void;
-  onGenomeSelect?: (id: string | null) => void;
   selectedIds?: string[];
 
   pageIndex?: number;
@@ -482,11 +460,6 @@ export interface DataTableProps {
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: (selection: RowSelectionState) => void;
 
-  /**
-   * Offer "Select all N results across all pages" once a page is fully
-   * selected; turn off when the owner holds every row.
-   */
-  crossPageSelection?: boolean;
   isAllPagesSelected?: boolean;
   onAllPagesSelectionChange?: (selected: boolean) => void;
   totalSelectedCount?: number;
@@ -510,8 +483,6 @@ export interface DataTableProps {
    */
   isRefreshing?: boolean;
 
-  onActiveRowChange?: (id: string | null) => void;
-
   /** Row height; the owner reads the preference (`useGridDensity`). Default compact. */
   density?: GridDensity;
   /** The keyboard cursor's row, drawn with the active-row marker. */
@@ -526,11 +497,6 @@ export interface DataTableProps {
   onVirtualizerReady?: (api: VirtualizerApi) => void;
   /** For an owner that draws its own footer, failure state included (one footer, never two). */
   hideFooter?: boolean;
-  /**
-   * For an owner that offers "Select all N" itself: no banner over the table and
-   * no "All N selected" caption under the header checkbox.
-   */
-  hideSelectionBanner?: boolean;
   /**
    * The owner's Shift-range anchor, shared with its keyboard cursor: set, a
    * Shift-click ranges from it rather than from the last clicked row, and null
@@ -569,8 +535,6 @@ function useDataTableContent(
     errorMessage,
     emptyMessage,
     emptyAction,
-    onSelectionChange,
-    onGenomeSelect,
     selectedIds,
     pageIndex,
     pageSize,
@@ -585,7 +549,6 @@ function useDataTableContent(
     onColumnWidthsCommit,
     rowSelection: controlledRowSelection,
     onRowSelectionChange,
-    crossPageSelection = true,
     isAllPagesSelected = false,
     onAllPagesSelectionChange,
     totalSelectedCount,
@@ -596,13 +559,11 @@ function useDataTableContent(
     scrollRegionLabel,
     isLoading = false,
     isRefreshing = false,
-    onActiveRowChange,
     density = "compact",
     cursorRowId = null,
     onKeyAction,
     onVirtualizerReady,
     hideFooter = false,
-    hideSelectionBanner = false,
     stickyFirstColumn = false,
     bare = false,
     anchorRowId,
@@ -690,18 +651,13 @@ function useDataTableContent(
       maxSize: 1000,
     },
     meta: {
-      idField,
       isAllPagesSelected,
       lastSelectedIdRef,
       anchorRowId,
       onRangeSelect,
       onAnchorChange,
-      hideAllSelectedCaption: hideSelectionBanner,
-      onActiveRowChange,
       onAllPagesSelectionChange,
-      onGenomeSelect,
       onRowSelectionChange,
-      totalItems,
     } satisfies DataTableMeta,
     state: {
       sorting: controlledSorting ?? [],
@@ -723,14 +679,6 @@ function useDataTableContent(
         onRowSelectionChange(newSelection);
       } else {
         setInternalRowSelection(newSelection);
-      }
-
-      if (onSelectionChange) {
-        const selectedRows: Record<string, unknown>[] = [];
-        for (const row of table.getRowModel().rows) {
-          if (row.id in newSelection) selectedRows.push(row.original);
-        }
-        onSelectionChange(selectedRows);
       }
     },
 
@@ -953,54 +901,6 @@ function useDataTableContent(
         } as CSSProperties
       }
     >
-      {!hideSelectionBanner &&
-        crossPageSelection &&
-        !isAllPagesSelected &&
-        table.getIsAllPageRowsSelected() && (
-          <div className="mb-2 flex w-full items-center justify-between border border-info/20 bg-info/5 px-4 py-2">
-            <span className="text-info">
-              All {data.length} results on this page are selected.
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAllPagesSelectionChange?.(true);
-              }}
-              className="cursor-pointer font-semibold text-info underline hover:text-foreground"
-            >
-              Select all {totalItems} results across all pages
-            </button>
-          </div>
-        )}
-      {!hideSelectionBanner && crossPageSelection && isAllPagesSelected && (
-        <div className="mb-2 w-full border border-info/30 bg-info/10 px-4 py-2">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-info">
-              All {totalItems} results are selected across all pages.
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                onAllPagesSelectionChange?.(false);
-                table.toggleAllRowsSelected(false);
-                if (onRowSelectionChange) {
-                  onRowSelectionChange({});
-                }
-              }}
-              className="cursor-pointer text-info underline hover:text-foreground"
-            >
-              Clear selection
-            </button>
-          </div>
-          <div className="mt-1 text-xs text-info">
-            Note: Checkboxes on other pages may not appear checked for
-            performance reasons, but all rows are selected.
-          </div>
-        </div>
-      )}
       {!hideColumnControls && (
         <DataTableControls
           table={table}
@@ -1079,10 +979,7 @@ function useDataTableContent(
                 columnSizes={columnSizes}
                 rows={rows}
                 scrollElement={scrollElement}
-                idField={idField}
                 lastSelectedIdRef={lastSelectedIdRef}
-                onGenomeSelect={onGenomeSelect}
-                onActiveRowChange={onActiveRowChange}
                 errorMessage={errorMessage}
                 emptyMessage={emptyMessage}
                 emptyAction={emptyAction}
@@ -1126,10 +1023,7 @@ interface DataTableBodyProps {
   columnSizes: ColumnSizes;
   rows: TanStackRow<DataTableFeatures, DataRow>[];
   scrollElement: HTMLDivElement | null;
-  idField: string;
   lastSelectedIdRef: React.RefObject<string | null>;
-  onGenomeSelect?: (id: string | null) => void;
-  onActiveRowChange?: (id: string | null) => void;
   errorMessage?: string;
   emptyMessage?: string;
   emptyAction?: ReactNode;
@@ -1147,10 +1041,7 @@ interface DataTableBodyProps {
 interface BodyRowLatest {
   table: ReactTable<DataTableFeatures, DataRow>;
   scrollElement: HTMLDivElement | null;
-  idField: string;
   lastSelectedIdRef: React.RefObject<string | null>;
-  onGenomeSelect?: (id: string | null) => void;
-  onActiveRowChange?: (id: string | null) => void;
 }
 
 interface BodyRowHandlers {
@@ -1201,17 +1092,10 @@ function createBodyRowHandlers(
   latestRef: React.RefObject<BodyRowLatest>,
 ): BodyRowHandlers {
   return {
-    // A click from a checkbox is left to the checkbox, which already calls
-    // onActiveRowChange/onGenomeSelect.
+    // A click from a checkbox is left to the checkbox, which toggles its own row.
     onRowClick: (rowId, event) => {
       if (isCheckboxTarget(event)) return;
-      const {
-        table,
-        idField,
-        lastSelectedIdRef,
-        onGenomeSelect,
-        onActiveRowChange,
-      } = latestRef.current;
+      const { table, lastSelectedIdRef } = latestRef.current;
       const row = currentRow(table, rowId);
       if (!row) return;
       const meta = getTableMeta(table);
@@ -1235,15 +1119,6 @@ function createBodyRowHandlers(
         row.toggleSelected();
       } else {
         table.setRowSelection({ [rowId]: true });
-      }
-
-      const idVal = row.original[idField] ?? row.original["genome_id"] ?? null;
-      if (
-        idVal != null &&
-        (typeof idVal === "string" || typeof idVal === "number")
-      ) {
-        onGenomeSelect?.(String(idVal));
-        onActiveRowChange?.(String(idVal));
       }
     },
     onSelectCellClick: (rowId, event) => {
@@ -1410,10 +1285,7 @@ function DataTableBody({
   columnSizes,
   rows,
   scrollElement,
-  idField,
   lastSelectedIdRef,
-  onGenomeSelect,
-  onActiveRowChange,
   errorMessage,
   emptyMessage = "No results",
   emptyAction,
@@ -1466,19 +1338,13 @@ function DataTableBody({
   const latestRef = useRef<BodyRowLatest>({
     table,
     scrollElement,
-    idField,
     lastSelectedIdRef,
-    onGenomeSelect,
-    onActiveRowChange,
   });
   useLayoutEffect(() => {
     latestRef.current = {
       table,
       scrollElement,
-      idField,
       lastSelectedIdRef,
-      onGenomeSelect,
-      onActiveRowChange,
     };
   });
   // Created once: the body is opted out of the compiler, and the memoized rows

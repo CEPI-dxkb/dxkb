@@ -96,6 +96,18 @@ describe("SignInForm", () => {
     );
   });
 
+  it("reveals and hides the password with a toggle named for the field", async () => {
+    const { user } = renderForm();
+    const password = screen.getByLabelText(/^password/i);
+    expect(password).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
   // Legacy BV-BRC accounts can have a one-character password; the server, not this form, judges it.
   it("sends a one-character legacy password to the server unchanged", async () => {
     let body: unknown;

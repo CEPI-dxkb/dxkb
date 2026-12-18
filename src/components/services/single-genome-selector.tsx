@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AnchoredSuggestionPortal } from "@/components/services/anchored-suggestion-portal";
+import { AnchoredSuggestionPortal } from "@/components/shared/anchored-suggestion-portal";
 import { GenomeSuggestionList } from "@/components/services/genome-suggestion-list";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";

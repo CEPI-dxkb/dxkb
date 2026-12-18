@@ -33,6 +33,9 @@ function publication(n: number): Publication {
     url: `https://example.org/paper-${String(n)}`,
     image: "/images/publications/exaflops.png",
     description: `About paper ${String(n)}.`,
+    authors: `Author ${String(n)}`,
+    doi: `10.1000/paper-${String(n)}`,
+    year: 2020 + n,
   };
 }
 

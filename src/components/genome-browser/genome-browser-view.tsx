@@ -7,6 +7,7 @@ import {
   useCreateViewState,
 } from "@jbrowse/react-linear-genome-view2";
 import { useEffect, useRef } from "react";
+import { useAppliedTheme } from "@/hooks/use-applied-theme";
 import type { GenomeBrowserTrackId } from "@/lib/genome-browser/contract";
 import {
   viewUrlState,
@@ -25,7 +26,6 @@ import {
   readThemeColors,
   trackColorsFrom,
 } from "./jbrowse/theme";
-import { useAppliedTheme } from "./use-applied-theme";
 
 export interface GenomeBrowserViewProps {
   genomeId: string;

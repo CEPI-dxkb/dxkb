@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { readRouteParamSegments } from "@/lib/views/route-params";
+import { viewerFileTitle } from "@/components/viewer/viewer-title";
 import { MsaViewer } from "./msa-viewer";
 
 interface MsaPageProps {
@@ -12,13 +12,7 @@ interface MsaPageProps {
 export async function generateMetadata({
   params,
 }: MsaPageProps): Promise<Metadata> {
-  // `generateMetadata` gets the param already decoded (`route-params.ts`).
-  const segments = readRouteParamSegments(
-    (await params).path ?? [],
-    "metadata",
-  );
-  const fileName = segments.filter(Boolean).at(-1);
-  return { title: fileName ? `${fileName} | MSA Viewer` : "MSA Viewer" };
+  return { title: viewerFileTitle((await params).path, "MSA Viewer") };
 }
 
 /** The viewer is interactive, so it is a client component; this server page adds the title and reads `?tree=`. */

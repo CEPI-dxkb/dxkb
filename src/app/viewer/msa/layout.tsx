@@ -1,4 +1,4 @@
-import Navbar from "@/components/navbars/navbar";
+import { ViewerShell } from "@/components/viewer/viewer-shell";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
 
 export default async function MsaViewerLayout({
@@ -8,12 +8,5 @@ export default async function MsaViewerLayout({
 }) {
   await requireCurrentUserOrRedirect("/viewer/msa");
 
-  return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background">
-      <Navbar />
-      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {children}
-      </main>
-    </div>
-  );
+  return <ViewerShell>{children}</ViewerShell>;
 }

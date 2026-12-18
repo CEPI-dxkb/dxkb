@@ -8,6 +8,7 @@ import { Check, ChevronDown, ChevronRight, Minus, Plus } from "lucide-react";
 
 import { Switch } from "@/components/ui/switch";
 import { useMediaQuery, useMediaQueryState } from "@/hooks/use-media-query";
+import { reducedMotionQuery } from "@/lib/reduced-motion";
 import {
   iterationsRange,
   mutationsRange,
@@ -450,7 +451,7 @@ export function PipelineCanvas({
   const { page, run } = flow;
   const { values } = run;
   const wide = useMediaQueryState(wideQuery);
-  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const reduceMotion = useMediaQuery(reducedMotionQuery);
   const pick = (stage: Stage) => {
     flow.select(stage);
     onPick?.(stage);

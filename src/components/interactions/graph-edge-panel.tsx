@@ -20,6 +20,7 @@ import { formatCountOf } from "@/lib/number-format";
 import {
   EvidenceSwatch,
   MaybeLink,
+  clip,
   featureLinkHref,
   genomeLinkHref,
 } from "./graph-detail-parts";
@@ -30,10 +31,6 @@ const height = 112;
 const leftX = 60;
 const rightX = width - 60;
 const nodeY = 44;
-
-function clip(text: string, max = 14): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
 
 interface GraphEdgePanelProps {
   edge: GEdge;
@@ -169,7 +166,7 @@ export function GraphEdgePanel({
                 textAnchor="middle"
                 fontWeight={active ? 700 : 500}
               >
-                {clip(node ? nodeLabel(node) : shortId(id))}
+                {clip(node ? nodeLabel(node) : shortId(id), 14)}
               </text>
               <text
                 x={x}

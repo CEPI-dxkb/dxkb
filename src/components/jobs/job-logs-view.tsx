@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import { downloadBlob } from "@/lib/utils";
-import { copyText } from "@/lib/clipboard";
 import {
   JobOutputError,
   outputLabels,
@@ -20,6 +14,7 @@ import {
   tailLog,
   type OutputType,
 } from "./job-log-tail";
+import { TextPaneActions } from "./text-pane-actions";
 
 const outputTypes: readonly OutputType[] = ["stdout", "stderr"];
 
@@ -93,7 +88,6 @@ function LogBody({
  */
 export function JobLogsView({ jobId }: { jobId: string }) {
   const queryClient = useQueryClient();
-  const wrapId = useId();
   const [outputType, setOutputType] = useState<OutputType>("stdout");
   const [wrap, setWrap] = useState(true);
   const stdout = useJobOutput(jobId, "stdout", true);
@@ -109,7 +103,6 @@ export function JobLogsView({ jobId }: { jobId: string }) {
   const current = outputs[outputType].data;
   const label = outputLabels[outputType];
   const tail = current ? tailLog(current) : null;
-  const hasText = Boolean(current?.trim());
 
   return (
     <Tabs
@@ -136,48 +129,14 @@ export function JobLogsView({ jobId }: { jobId: string }) {
             </p>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex items-center gap-2">
-              <Switch
-                id={wrapId}
-                size="sm"
-                checked={wrap}
-                onCheckedChange={setWrap}
-              />
-              <Label htmlFor={wrapId} variant="caption">
-                Wrap lines
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!hasText}
-                onClick={() => {
-                  if (current) copyText(label, current);
-                }}
-              >
-                <Copy data-icon="inline-start" aria-hidden="true" />
-                Copy
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!hasText}
-                onClick={() => {
-                  if (current) {
-                    downloadBlob(
-                      new Blob([current], { type: "text/plain;charset=utf-8" }),
-                      `job-${jobId}-${outputType}.txt`,
-                    );
-                  }
-                }}
-              >
-                <Download data-icon="inline-start" aria-hidden="true" />
-                Download
-              </Button>
-            </div>
+            <TextPaneActions
+              wrap={wrap}
+              onWrapChange={setWrap}
+              text={current}
+              copyLabel={label}
+              fileName={`job-${jobId}-${outputType}.txt`}
+              mimeType="text/plain;charset=utf-8"
+            />
           </div>
         </div>
         {outputTypes.map((type) => (

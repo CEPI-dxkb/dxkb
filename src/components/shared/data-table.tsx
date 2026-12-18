@@ -59,8 +59,7 @@ import { DataTableControls } from "./data-table-controls";
 import { DataTableFooter } from "./data-table-footer";
 import { DataTableHeader } from "./data-table-header";
 import { GridSelectCheckbox } from "./grid/grid-select-checkbox";
-import { resizeColumns, type ColumnResizeStart } from "./column-resize";
-import { followPointer } from "./pointer-drag";
+import { columnResizeStart, followColumnResize } from "./column-resize";
 import { clsx } from "cn";
 
 export function DataTable(props: DataTableProps) {
@@ -793,49 +792,27 @@ function useDataTableContent(
     columnId: string,
     event: React.PointerEvent<HTMLElement>,
   ) => {
-    const leafColumns = table.getVisibleLeafColumns();
-    const index = leafColumns.findIndex((column) => column.id === columnId);
-    if (index === -1) return;
-    const start: ColumnResizeStart = {
-      columnIds: leafColumns.map((c) => c.id),
-      sizes: leafColumns.map((c) => c.getSize()),
-      minSizes: leafColumns.map((c) => c.columnDef.minSize ?? 40),
-      maxSizes: leafColumns.map((c) => c.columnDef.maxSize ?? 1000),
-      fixed: leafColumns.map((c) => !c.getCanResize()),
-      index,
-      containerWidth: Math.max(
-        0,
-        (scrollElement?.clientWidth ?? 0) - handleOverhang,
-      ),
-    };
-    const startX = event.clientX;
-    let settings: Record<string, number> = {};
-    const started = followPointer(event, {
-      onMove: (clientX) => {
-        const next = resizeColumns(start, clientX - startX);
-        settings = next.settings;
-        setPointerResize({
-          columnId,
-          widths: Object.fromEntries(
-            start.columnIds.map((id, i) => [id, next.widths[i]]),
-          ),
-          settings: Object.fromEntries(
-            start.columnIds.map((id, i) => [id, settings[id] ?? start.sizes[i]]),
-          ),
-        });
+    const start = columnResizeStart(
+      table.getVisibleLeafColumns(),
+      columnId,
+      Math.max(0, (scrollElement?.clientWidth ?? 0) - handleOverhang),
+    );
+    if (!start) return;
+    const started = followColumnResize(event, start, {
+      onPreview: (preview) => {
+        setPointerResize({ columnId, ...preview });
       },
-      onEnd: (released) => {
-        if (released && Object.keys(settings).length > 0) {
-          const committed = settings;
-          setSizingByKey((prev) => ({
-            ...prev,
-            [sizingKey]: {
-              ...(prev[sizingKey] ?? initialColumnSizing),
-              ...committed,
-            },
-          }));
-          onColumnWidthsCommit?.(committed);
-        }
+      onCommit: (committed) => {
+        setSizingByKey((prev) => ({
+          ...prev,
+          [sizingKey]: {
+            ...(prev[sizingKey] ?? initialColumnSizing),
+            ...committed,
+          },
+        }));
+        onColumnWidthsCommit?.(committed);
+      },
+      onEnd: () => {
         setPointerResize(null);
       },
     });

@@ -3,7 +3,7 @@
 import { useState, type RefObject } from "react";
 import { Copy, Download } from "lucide-react";
 import { copyText } from "@/lib/clipboard";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,8 +35,7 @@ import {
   type FastaText,
 } from "@/lib/fasta-text";
 import { formatInteger } from "@/lib/number-format";
-import { downloadBlob, formatUserFacingErrorMessage } from "@/lib/utils";
-import { QueryRetryButton } from "./query-retry-button";
+import { downloadBlob } from "@/lib/utils";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 
 /**
@@ -217,17 +216,13 @@ function FastaViewerContent({
 }) {
   if (error != null) {
     return (
-      <Alert variant="destructive" className="shrink-0">
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              error,
-              "The FASTA could not be loaded. Please try again.",
-            )}
-          </p>
-          <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        className="shrink-0"
+        error={error}
+        fallback="The FASTA could not be loaded. Please try again."
+        retrying={retrying}
+        onRetry={onRetry}
+      />
     );
   }
   if (data) return <FastaSequence data={data} label={label} />;

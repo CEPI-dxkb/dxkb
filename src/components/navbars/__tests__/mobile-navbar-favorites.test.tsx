@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 vi.mock("next/navigation", () => ({
@@ -51,19 +52,11 @@ const savedFavorites = () =>
 
 describe("MobileNavbar favorites", () => {
   beforeEach(() => {
-    // jsdom has no matchMedia; the navbar reads the mobile breakpoint.
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      value: () => ({
-        matches: true,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }),
-    });
+    stubMatchMedia(true);
   });
 
   afterEach(() => {
-    Reflect.deleteProperty(window, "matchMedia");
+    vi.unstubAllGlobals();
   });
 
   it("keeps the Favorites alert up, with a disabled 'Retrying…', until the Retry answers", async () => {

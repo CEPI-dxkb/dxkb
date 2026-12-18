@@ -3,11 +3,9 @@ import {
   type GenomeScopeProps,
 } from "@/components/organisms/shared/genome-scope-props";
 import { describeGenomeScope } from "@/lib/services/organisms/genome-scope";
-import {
-  compactGeoDistribution,
-  fetchOrganismGeoDistribution,
-} from "@/lib/services/organisms/geo-distribution";
+import { fetchOrganismGeoDistribution } from "@/lib/services/organisms/geo-distribution";
 
+import { compactGeoDistribution } from "./compact-geo";
 import { LazyGeoDistributionClient } from "./lazy-geo-distribution-client";
 import type { GeoDistributionAccent } from "./types";
 

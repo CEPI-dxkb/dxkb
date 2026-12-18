@@ -35,3 +35,9 @@ export function rqlAnd(...clauses: string[]): string {
 export function rqlAnyOf(clauses: readonly string[]): string {
   return clauses.length === 1 ? clauses[0] : `or(${clauses.join(",")})`;
 }
+
+/** Skips undefined and empty parts, so none left is undefined rather than `and()`. */
+export function rqlAll(...parts: (string | undefined)[]): string | undefined {
+  const clauses = parts.filter((part): part is string => Boolean(part));
+  return clauses.length > 0 ? rqlAnd(...clauses) : undefined;
+}

@@ -22,6 +22,7 @@ import { StructureSourceViewer } from "@/components/workspace/file-viewer/viewer
 import type { MolstarLayoutSpec } from "@/components/workspace/file-viewer/viewers/use-molstar-plugin";
 import { useWorkspaceFileText } from "@/hooks/services/workspace/use-workspace-file-text";
 import { buildWorkspaceStructureSource } from "@/lib/protein-structure-view/source";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import {
   branchLabels,
   type BranchMutationRow,
@@ -64,7 +65,7 @@ function showMarkers(
   const { markers, focus } = parseMarkerRequest(request);
   void applyResidueMarkers(plugin, markers, focus ?? undefined).catch(
     (error: unknown) => {
-      onError(error instanceof Error ? error.message : String(error));
+      onError(formatUserFacingErrorMessage(error, String(error)));
     },
   );
 }

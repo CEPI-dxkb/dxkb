@@ -1,60 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import {
+  footerPageHoverLinkClass,
+  footerPageLinkClass,
+} from "@/components/footers/footer-page-link";
 import FooterHeader from "@/components/headers/footer-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { dxkbPublications, publicationsByYear } from "@/lib/publications";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Publications",
 };
-
-interface Publication {
-  title: string;
-  url: string;
-  authors: string;
-  doi: string;
-}
-
-interface PublicationYear {
-  year: string;
-  publications: Publication[];
-}
-
-const publicationsByYear: PublicationYear[] = [
-  {
-    year: "2025",
-    publications: [
-      {
-        title:
-          "Scalable Agentic Reasoning for Designing Biologics Targeting Intrinsically Disordered Proteins",
-        url: "https://dl.acm.org/doi/10.1145/3815572.3815764",
-        authors:
-          "Matthew Sinclair, Moeen Meigooni, Archit Vasan, Ozan Gokdemir, Xinran Lian, Heng Ma, Yadu Babuji, Alexander Brace, Khalid Hossain, Carlo Siebenschuh, Thomas Brettin, Kyle Chard, Christopher Henry, Daniel Schabacker, Venkatram Vishwanath, Rick Stevens, Ian Foster, Arvind Ramanathan",
-        doi: "10.1145/3815572.3815764",
-      },
-      {
-        title: "High-resolution in situ structures of hantavirus glycoprotein tetramers",
-        url: "https://www.biorxiv.org/content/10.1101/2025.06.17.660152v1",
-        authors:
-          "Luqiang Guo, Elizabeth McFadden, Megan M. Slough, E. Taylor Stone, Jacob Berrigan, Eva Mittler, Kiara Hatzakis, Troy Hinkley, Heather S. Kain, Zunlong Ke, Nikole L. Warner, Jesse H. Erasmus, Kartik Chandran, Jason S. McLellan",
-        doi: "10.1101/2025.06.17.660152",
-      },
-    ],
-  },
-  {
-    year: "2024",
-    publications: [
-      {
-        title:
-          "MProt-DPO: Breaking the ExaFLOPS Barrier for Multimodal Protein Design Workflows with Direct Preference Optimization",
-        url: "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10793126&tag=1",
-        authors:
-          "Gautham Dharuman, Kyle Hippe, Alexander Brace, Sam Foreman, Vain Hatanp, Varuni K. Sastry, Huihuo Zheng, Logan Ward, Servesh Muralidharan, Archit Vasan, Bharat Kale, Carla M. Mann, Heng Ma, Yun-Hsuan Cheng, Yuliana Zamora, Shengchao Liu, Chaowei Xiao, Murali Emani, Tom Gibbs, Mahidhar Tatineni, Deepak Canchi, Jerome Mitchell, Koichi Yamada, Maria Garzaran, Michael E. Papka, Ian Foster, Rick Stevens, Anima Anandkumar, Venkatram Vishwanath, Arvind Ramanathan",
-        doi: "10.1109/SC41406.2024.00013",
-      },
-    ],
-  },
-];
 
 export default function PublicationsPage() {
   return (
@@ -66,7 +24,7 @@ export default function PublicationsPage() {
             Research publications that have utilized DXKB resources.
           </h2>
 
-          {publicationsByYear.map(({ year, publications }) => (
+          {publicationsByYear(dxkbPublications).map(({ year, publications }) => (
             <Card key={year}>
               <CardHeader>
                 <CardTitle>{year}</CardTitle>
@@ -79,7 +37,7 @@ export default function PublicationsPage() {
                         href={publication.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-semibold text-primary hover:underline dark:text-link"
+                        className={cn(footerPageHoverLinkClass, "font-semibold")}
                       >
                         {publication.title}
                       </Link>
@@ -90,7 +48,7 @@ export default function PublicationsPage() {
                           href={`https://doi.org/${publication.doi}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary underline dark:text-link"
+                          className={footerPageLinkClass}
                         >
                           {publication.doi}
                         </Link>
@@ -108,7 +66,7 @@ export default function PublicationsPage() {
               href="https://scholar.google.com/citations?hl=en&user=wtbrhBgAAAAJ&view_op=list_works&sortby=pubdate"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline dark:text-link"
+              className={footerPageLinkClass}
             >
               Google Scholar
             </Link>

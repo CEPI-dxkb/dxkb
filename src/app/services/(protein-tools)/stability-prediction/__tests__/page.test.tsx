@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import React from "react";
 
@@ -9,13 +9,11 @@ import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { server } from "@/test-helpers/msw-server";
-import { testAuthUser } from "@/test-helpers/react";
+import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
 function Providers({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>
       <AuthBoundary user={testAuthUser}>
@@ -135,7 +133,7 @@ describe("ThermoMPNN page", () => {
 
     await user.type(pdbId, "12");
     await user.tab();
-    expect(await screen.findByText("Invalid PDB ID")).toBeVisible();
+    expect(await screen.findByText(/^PDB ID must be 4 characters/)).toBeVisible();
     expect(pdbId).toHaveAttribute("aria-invalid", "true");
     expect(submitButton()).toBeDisabled();
 
@@ -145,7 +143,7 @@ describe("ThermoMPNN page", () => {
     await waitFor(() => {
       expect(submitButton()).toBeEnabled();
     });
-    expect(screen.queryByText("Invalid PDB ID")).toBeNull();
+    expect(screen.queryByText(/^PDB ID must be 4 characters/)).toBeNull();
   });
 
   it("submits StabilityPrediction with the legacy defaults and the upper-cased PDB ID", async () => {

@@ -13,15 +13,6 @@ import { taxonomyLookupState } from "@/components/taxonomy/taxonomy-lookup-state
 import { TaxonomyItem, TaxonomySelectorProps } from "@/types";
 
 interface TaxonNameSelectorProps extends TaxonomySelectorProps {
-  apiServiceUrl?: string;
-  includeEukaryotes?: boolean;
-  includeBacteria?: boolean;
-  includeViruses?: boolean;
-  setBacteriophage?: boolean;
-  segmentWildcard?: boolean;
-  highlightMatch?: "all" | "first" | "none";
-  /** Draws the error border for a caller-reported failure; unlike `required`, adds no message. */
-  invalid?: boolean;
   /** The form field's error, shown under the input; a failed search shows instead while nothing is picked. */
   fieldError?: string | null;
 }
@@ -60,18 +51,7 @@ const boostQuery = [
   "taxon_rank:*",
 ];
 
-function buildSolrQuery(
-  query: string,
-  opts: {
-    includeEukaryotes: boolean;
-    includeBacteria: boolean;
-    includeViruses: boolean;
-    setBacteriophage: boolean;
-    segmentWildcard: boolean;
-  },
-): string {
-  const extraSearch: string[] = [];
-
+function buildSolrQuery(query: string): string {
   const qString = query.replace(/\(|\)|\.|\*|\||\[|\]/g, "");
 
   let cleanQuery = qString;
@@ -84,21 +64,13 @@ function buildSolrQuery(
     }
   });
 
-  let searchQuery = "";
-  if (opts.segmentWildcard && cleanQuery) {
+  let searchQuery = cleanQuery;
+  if (cleanQuery) {
     const queryParts = cleanQuery.split(/[ ,]+/);
-    if (queryParts.length > 0) {
-      extraSearch.push(`(taxon_name:*${queryParts.join("*")}*)`);
-      extraSearch.push(`(taxon_name:${queryParts.join(" ")})`);
-    }
-    searchQuery = `(${extraSearch.join(" OR ")})`;
-  } else {
-    searchQuery = cleanQuery;
+    searchQuery = `((taxon_name:*${queryParts.join("*")}*) OR (taxon_name:${queryParts.join(" ")}))`;
   }
 
-  if (boostQuery.length > 0) {
-    searchQuery += ` AND (${boostQuery.join(" OR ")})`;
-  }
+  searchQuery += ` AND (${boostQuery.join(" OR ")})`;
 
   const params = new URLSearchParams();
 
@@ -106,44 +78,26 @@ function buildSolrQuery(
   params.append("fl", "taxon_name,taxon_id,taxon_rank,lineage_names,division");
   params.append("qf", "taxon_name");
 
-  if (opts.includeEukaryotes && !opts.setBacteriophage) {
-    params.append("fq", "lineage_ids:2759");
-  }
-  if (opts.includeBacteria && !opts.setBacteriophage) {
-    params.append("fq", "lineage_ids:2");
-  }
-  if (opts.includeViruses && !opts.setBacteriophage) {
-    params.append("fq", "lineage_ids:10239");
-  }
-  if (opts.setBacteriophage) {
-    params.append("fq", "taxon_name:*phage*");
-  }
-
   return params.toString();
 }
 
 async function searchTaxonByName(
-  apiUrl: string,
   query: string,
-  filterOpts: {
-    includeEukaryotes: boolean;
-    includeBacteria: boolean;
-    includeViruses: boolean;
-    setBacteriophage: boolean;
-    segmentWildcard: boolean;
-  },
   signal?: AbortSignal,
 ): Promise<TaxonomyItem[]> {
-  const queryParams = buildSolrQuery(query.trim(), filterOpts);
+  const queryParams = buildSolrQuery(query.trim());
 
-  // `buildSolrQuery` serializes the repeated `fq`, so the string goes on the URL rather than apiGet's `params`.
-  return apiGet<TaxonomyItem[]>(`${apiUrl}?${queryParams}`, undefined, {
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/solrquery+x-www-form-urlencoded",
+  return apiGet<TaxonomyItem[]>(
+    `/api/services/taxonomy?${queryParams}`,
+    undefined,
+    {
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/solrquery+x-www-form-urlencoded",
+      },
+      signal,
     },
-    signal,
-  });
+  );
 }
 
 export function TaxonNameSelector({
@@ -151,24 +105,14 @@ export function TaxonNameSelector({
   onChange,
   placeholder = "e.g. Bacillus cereus",
   required = false,
-  disabled = false,
   className,
-  invalid = false,
   fieldError = null,
-  apiServiceUrl = "/api/services/taxonomy",
-  includeEukaryotes = false,
-  includeBacteria = false,
-  includeViruses = false,
-  setBacteriophage = false,
-  segmentWildcard = true,
-  highlightMatch: _highlightMatch = "all",
 }: TaxonNameSelectorProps) {
   const [showDropdown, setShowDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState(value?.taxon_name || "");
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
   const [touched, setTouched] = useState(false);
   const inputRef = useRef<HTMLDivElement>(null);
-  const isSelectingRef = useRef(false);
   const [prevValue, setPrevValue] = useState<TaxonomyItem | null>(
     value || null,
   );
@@ -182,23 +126,9 @@ export function TaxonNameSelector({
     };
   }, [searchQuery]);
 
-  const filterKey = `${String(includeEukaryotes)}-${String(includeBacteria)}-${String(includeViruses)}-${String(setBacteriophage)}-${String(segmentWildcard)}`;
-
   const searchResult = useQuery<TaxonomyItem[]>({
-    queryKey: ["taxonomy-search-name", debouncedQuery, filterKey],
-    queryFn: ({ signal }) =>
-      searchTaxonByName(
-        apiServiceUrl,
-        debouncedQuery,
-        {
-          includeEukaryotes,
-          includeBacteria,
-          includeViruses,
-          setBacteriophage,
-          segmentWildcard,
-        },
-        signal,
-      ),
+    queryKey: ["taxonomy-search-name", debouncedQuery],
+    queryFn: ({ signal }) => searchTaxonByName(debouncedQuery, signal),
     enabled: !!debouncedQuery.trim(),
     staleTime: 5 * 60 * 1000,
   });
@@ -217,13 +147,9 @@ export function TaxonNameSelector({
   };
 
   const handleSelect = (item: TaxonomyItem) => {
-    isSelectingRef.current = true;
     onChange?.(item);
     setShowDropdown(false);
     setSearchQuery(item.taxon_name);
-    setTimeout(() => {
-      isSelectingRef.current = false;
-    }, 0);
   };
 
   const handleManualDropdownToggle = () => {
@@ -274,13 +200,10 @@ export function TaxonNameSelector({
             }, 200);
           }}
           variant={
-            invalid || fieldError !== null || (touched && !isValid)
-              ? "invalid"
-              : "default"
+            fieldError !== null || (touched && !isValid) ? "invalid" : "default"
           }
           inset="both"
           className="w-full"
-          disabled={disabled}
         />
         <Button
           type="button"

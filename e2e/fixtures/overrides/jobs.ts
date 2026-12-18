@@ -339,7 +339,7 @@ export const blastSample = {
  * (`patric_id`, `feature_id`, `genome_id`, `genome_name`, `product`, `gene`, `refseq_locus_tag`) and the rest of
  * what the detail panel's `InfoPanel` reads for one feature (the Features tab's `detailFields`).
  */
-export interface BlastSubjectDetail {
+interface BlastSubjectDetail {
   patric_id: string;
   feature_id: string;
   genome_id: string;
@@ -572,7 +572,7 @@ function buildBlastResultOverrides(): JsonOverride[] {
  * The BLAST job's standard output unless a spec passes its own: plain lines around a JSON parameters block (lines
  * 3 to 8), so the Logs view has line numbers and a fold arrow to draw. Specs look for its first and last lines.
  */
-export const blastDefaultStdout = [
+const blastDefaultStdout = [
   "Running blastp against bacteria-archaea",
   "Parameters:",
   "{",

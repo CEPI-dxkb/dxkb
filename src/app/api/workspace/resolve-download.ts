@@ -9,27 +9,14 @@ import {
   upstreamServices,
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
+import { contentDisposition } from "@/lib/api/content-disposition";
 import { statusToErrorCode } from "@/lib/api/types";
-import { isWorkspaceObjectMissing } from "@/lib/services/workspace/workspace-errors";
-import { getRequiredEnv } from "@/lib/env";
+import { postWorkspaceRpc } from "@/lib/services/workspace/server-rpc";
+import {
+  isWorkspaceObjectMissing,
+  stripErrorMarkers,
+} from "@/lib/services/workspace/workspace-errors";
 import { getMimeType } from "@/components/workspace/file-viewer/file-viewer-registry";
-
-export function contentDisposition(
-  disposition: "inline" | "attachment",
-  filename: string,
-): string {
-  const asciiFallback = filename
-    .replace(/[^\x20-\x7E]/g, "_")
-    .replace(/["\\]/g, "_");
-  const base = `${disposition}; filename="${asciiFallback}"`;
-
-  if (asciiFallback !== filename) {
-    const encoded = encodeURIComponent(filename).replace(/'/g, "%27");
-    return `${base}; filename*=UTF-8''${encoded}`;
-  }
-
-  return base;
-}
 
 /**
  * Sandbox for user-uploaded bytes: no `allow-same-origin`, so the document gets an opaque origin that cannot reach app storage or cookies.
@@ -83,7 +70,7 @@ function jsonRpcErrorMessage(body: string): string | null {
     const parsed = JSON.parse(body) as { error?: { message?: unknown } };
     const message = parsed.error?.message;
     return typeof message === "string" && message.trim()
-      ? message.replace(/^_ERROR_|_ERROR_$|(?<=!)_$/g, "").trim()
+      ? stripErrorMarkers(message)
       : null;
   } catch {
     return null;
@@ -150,25 +137,10 @@ export async function resolveWorkspaceDownload(
 
   const workspacePath = buildWorkspacePath(segments);
 
-  const wsResponse = await fetchUpstream(
-    getRequiredEnv("WORKSPACE_API_URL"),
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/jsonrpc+json",
-        Authorization: session.token,
-      },
-      body: JSON.stringify({
-        id: 1,
-        method: "Workspace.get_download_url",
-        params: [{ objects: [workspacePath] }],
-        jsonrpc: "2.0",
-      }),
-    },
-    {
-      service: upstreamServices.workspace,
-      timeoutMs: upstreamTimeoutMs.workspace,
-    },
+  const wsResponse = await postWorkspaceRpc(
+    "Workspace.get_download_url",
+    [{ objects: [workspacePath] }],
+    session.token,
   );
 
   // The budget also bounds the Workspace's body, so a mid-body failure is

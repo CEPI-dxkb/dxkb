@@ -2,6 +2,7 @@ import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 
 import {
   scopeRoots,
+  taxonGenomesChildRql,
   taxonGenomesClause,
   taxonIdsGenomesClause,
   taxonIdsLineageClause,
@@ -59,6 +60,23 @@ describe("taxonGenomesClause", () => {
   it("leaves Deprecated genomes out of a lineage, as legacy's Taxonomy view does", () => {
     expect(taxonGenomesClause({ kind: "lineage", taxon: taxon(11320) })).toBe(
       "and(eq(taxon_lineage_ids,11320),ne(genome_status,Deprecated))",
+    );
+  });
+});
+
+describe("taxonGenomesChildRql", () => {
+  it("joins child rows to the scope's non-Deprecated genomes", () => {
+    expect(taxonGenomesChildRql({ kind: "lineage", taxon: taxon(561) })).toBe(
+      "and(eq(genome_id,*),genome(and(eq(taxon_lineage_ids,561),ne(genome_status,Deprecated))))",
+    );
+    expect(
+      taxonGenomesChildRql({
+        kind: "composite",
+        displayName: "All Organisms",
+        roots: [131567, 10239].map(taxon),
+      }),
+    ).toBe(
+      "and(eq(genome_id,*),genome(and(or(eq(taxon_lineage_ids,131567),eq(taxon_lineage_ids,10239)),ne(genome_status,Deprecated))))",
     );
   });
 });

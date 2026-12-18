@@ -3,6 +3,7 @@ import {
   encodeQueryComponent,
   replaceQuery,
   safeDecode,
+  sameQuery,
   toQueryString,
 } from "@/lib/url";
 
@@ -136,5 +137,30 @@ describe("replaceQuery", () => {
       "",
       "/genome/83332.12#top",
     );
+  });
+});
+
+describe("sameQuery", () => {
+  it("ignores the order of the params", () => {
+    expect(sameQuery("a=1&b=2", "b=2&a=1")).toBe(true);
+    expect(sameQuery("?a=1&b=2", "b=2&a=1")).toBe(true);
+    expect(sameQuery("", "")).toBe(true);
+  });
+
+  it("treats different values, names or counts as different", () => {
+    expect(sameQuery("a=1", "a=2")).toBe(false);
+    expect(sameQuery("a=1", "b=1")).toBe(false);
+    expect(sameQuery("a=1", "a=1&b=2")).toBe(false);
+    expect(sameQuery("a=1", "")).toBe(false);
+  });
+
+  it("reads one escaping as equal to another", () => {
+    expect(sameQuery("rql=eq(a,b)", "rql=eq%28a%2Cb%29")).toBe(true);
+    expect(sameQuery("q=a+b", "q=a%20b")).toBe(true);
+  });
+
+  it("keeps repeated names in their order", () => {
+    expect(sameQuery("a=1&a=2", "a=2&a=1")).toBe(false);
+    expect(sameQuery("a=1&a=2&b=3", "b=3&a=1&a=2")).toBe(true);
   });
 });

@@ -6,18 +6,12 @@
 
 import { isUpstreamOutage } from "@/lib/api/query-retry";
 import { UpstreamError } from "@/lib/api/upstream-failure";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatUserFacingErrorMessage, property } from "@/lib/utils";
 
 const missingObjectPattern =
   /(?:^|_ERROR_)\s*(?:Object\b.*\bnot found|Workspace not found|Workspace\b.*\bdoes not exist|User lacks permission)/i;
 const missingHomePattern =
   /(?:^|_ERROR_)\s*(?:Workspace\b.*\bdoes not exist|User lacks permission)/i;
-
-function property(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null && key in value
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
 
 function workspaceErrorMessages(error: unknown): string[] {
   const apiResponse = property(error, "apiResponse");
@@ -58,7 +52,7 @@ export function isWorkspaceHomeMissing(error: unknown): boolean {
 
 const genericProxyMessage = /^BV-BRC API error: \d{3}\b/;
 
-function stripErrorMarkers(message: string): string {
+export function stripErrorMarkers(message: string): string {
   return message.replace(/^_ERROR_|_ERROR_$|(?<=!)_$/g, "").trim();
 }
 

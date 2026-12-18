@@ -5,7 +5,6 @@ import { Group } from "@visx/group";
 import { useParentSize } from "@visx/responsive";
 import { useTooltip } from "@visx/tooltip";
 import {
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -13,6 +12,7 @@ import {
   type MouseEvent,
   type Ref,
 } from "react";
+import { usePressedLast } from "@/hooks/use-pressed-last";
 import {
   buildTrackDrawings,
   createDrawingCache,
@@ -81,24 +81,9 @@ export function CircularViewerFigure({
   const [pinned, setPinned] = useState<FigureHit | null>(null);
   const [cursor, setCursor] = useState<FigureCursor | null>(null);
   const [cursorShown, setCursorShown] = useState(false);
-  const pressedLast = useRef(false);
+  const pressedLast = usePressedLast();
   const figureRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
-
-  useEffect(() => {
-    const press = () => {
-      pressedLast.current = true;
-    };
-    const key = () => {
-      pressedLast.current = false;
-    };
-    document.addEventListener("pointerdown", press, true);
-    document.addEventListener("keydown", key, true);
-    return () => {
-      document.removeEventListener("pointerdown", press, true);
-      document.removeEventListener("keydown", key, true);
-    };
-  }, []);
 
   const keyTarget =
     cursorShown && cursor ? cursorTarget(drawings, cursor) : null;

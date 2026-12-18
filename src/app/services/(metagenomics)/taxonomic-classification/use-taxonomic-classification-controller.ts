@@ -13,7 +13,6 @@ import {
   taxonomicClassificationFormSchema,
   wgsAnalysisTypeOptions,
   wgsDatabaseOptions,
-  type LibraryItem,
 } from "@/lib/forms/(metagenomics)/taxonomic-classification/taxonomic-classification-form-schema";
 import {
   getDefaultAnalysisType,
@@ -26,10 +25,11 @@ import {
   mapLibraryToSampleIdItem,
   mapSraLibraryToSampleIdItem,
 } from "@/lib/forms/service-library-rules";
+import type { LibraryWithSampleId } from "@/lib/forms/shared-schemas";
 import {
   findNewSraLibraries,
-  getPairedLibraryName,
-  getSingleLibraryName,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 import type { Library } from "@/types/services";
@@ -50,10 +50,6 @@ export function useTaxonomicClassificationController() {
     validators: { onChange: taxonomicClassificationFormSchema },
     onSubmit: async ({ value }) => runtime.submitFormData(value),
   });
-  const outputPath = useSelector(
-    form.store,
-    (value) => value.values.output_path,
-  );
   const sequenceType = useSelector(
     form.store,
     (value) => value.values.sequence_type,
@@ -96,7 +92,7 @@ export function useTaxonomicClassificationController() {
     removeLibrary,
     setLibraries,
   } = useTanstackLibrarySelection<
-    LibraryItem,
+    LibraryWithSampleId,
     { srr_accession: string; sample_id: string; title?: string }
   >({
     form,
@@ -166,16 +162,10 @@ export function useTaxonomicClassificationController() {
     addPairedLibrary({
       read1: state.pairedRead1,
       read2: state.pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-          sampleId:
-            state.pairedSampleId.trim() ||
-            extractSampleIdFromPath(read1, "sample"),
-        },
+      buildLibrary: pairedLibraryBuilder({
+        sampleId:
+          state.pairedSampleId.trim() ||
+          extractSampleIdFromPath(state.pairedRead1 ?? "", "sample"),
       }),
       onError: toast.error,
       onAfterAdd: (library) => {
@@ -196,16 +186,10 @@ export function useTaxonomicClassificationController() {
   function handleSingleLibraryAdd() {
     addSingleLibrary({
       read: state.singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-          sampleId:
-            state.singleSampleId.trim() ||
-            extractSampleIdFromPath(read, "sample"),
-        },
+      buildLibrary: singleLibraryBuilder({
+        sampleId:
+          state.singleSampleId.trim() ||
+          extractSampleIdFromPath(state.singleRead ?? "", "sample"),
       }),
       onError: toast.error,
       onAfterAdd: (library) => {
@@ -255,7 +239,6 @@ export function useTaxonomicClassificationController() {
     form,
     state,
     setState,
-    outputPath,
     sequenceType,
     canSubmit,
     selectedLibraries,

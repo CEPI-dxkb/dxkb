@@ -2,10 +2,11 @@ import { useRef, type ReactNode } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { server } from "@/test-helpers/msw-server";
 import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
 import { neverRespond } from "@/test-helpers/upstream-failures";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   WorkspaceDialogProvider,
@@ -74,7 +75,7 @@ function Harness({ onConfirmDelete }: { onConfirmDelete: () => Promise<void> }) 
         onCopyConfirm={vi.fn(() => Promise.resolve())}
         onCreateFolder={vi.fn(() => Promise.resolve())}
         onCreateWorkspace={vi.fn(() => Promise.resolve())}
-        onEditTypeConfirm={vi.fn(() => Promise.resolve())}
+        onEditTypeConfirm={vi.fn()}
         onRefetch={vi.fn()}
         tileRefs={{
           download: tileRef,
@@ -89,9 +90,7 @@ function Harness({ onConfirmDelete }: { onConfirmDelete: () => Promise<void> }) 
 }
 
 function wrapper({ children }: { children: ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>
       <WorkspaceDialogProvider>{children}</WorkspaceDialogProvider>

@@ -1,3 +1,4 @@
+import { formatInteger } from "@/lib/number-format";
 import type { CompareRegionFeature } from "./contract";
 import type { DensitySpec } from "./density";
 import type { RowFrame } from "./figure-frame";
@@ -70,14 +71,8 @@ export function rowTagText(rowIndex: number): string {
 
 export const noProduct = "No product";
 
-const bpFormat = new Intl.NumberFormat("en-US");
-
-export function formatBp(value: number): string {
-  return bpFormat.format(value);
-}
-
 export function formatLocation(feature: CompareRegionFeature): string {
-  const size = formatBp(Math.abs(feature.end - feature.start) + 1);
+  const size = formatInteger(Math.abs(feature.end - feature.start) + 1);
   const strand = feature.strand ? `, ${feature.strand}` : "";
-  return `${formatBp(feature.start)}…${formatBp(feature.end)} (${size} bp${strand})`;
+  return `${formatInteger(feature.start)}…${formatInteger(feature.end)} (${size} bp${strand})`;
 }

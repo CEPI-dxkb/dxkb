@@ -117,6 +117,8 @@ describe("taxonomy tree route", () => {
     const response = await call("children-of-children", "?parentId=234");
 
     expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Vary")).toBe("Cookie");
     await expect(json(response)).resolves.toEqual({
       error: "Unsupported taxonomy tree operation: children-of-children",
       code: "not_found",

@@ -3,6 +3,7 @@
 import type { ListPermissionsResult, WorkspaceItem } from "./domain";
 import type { WorkspaceViewMode } from "@/types/workspace-browser";
 import { encodePathSegment, safeDecode } from "@/lib/url";
+import { defaultRealm } from "./realm";
 
 /**
  * The place's name, everywhere it is named: crumbs, titles, menus and the messages that mention
@@ -52,8 +53,20 @@ export interface WorkspacePaths {
   fullPath: string;
 }
 
+export function withWorkspaceRealm(name: string): string {
+  return name.includes("@") ? name : `${name}@${defaultRealm}`;
+}
+
+export function pathSegments(path: string): string[] {
+  return path.split("/").filter(Boolean);
+}
+
+export function lastSegment(path: string): string {
+  return pathSegments(path).pop() ?? "";
+}
+
 export function buildHomePath(username: string, relativePath: string): string {
-  const userSegment = username.includes("@") ? username : `${username}@bvbrc`;
+  const userSegment = withWorkspaceRealm(username);
   const trimmed = relativePath.replace(/^\/+|\/+$/g, "");
   return trimmed ? `/${userSegment}/home/${trimmed}` : `/${userSegment}/home`;
 }

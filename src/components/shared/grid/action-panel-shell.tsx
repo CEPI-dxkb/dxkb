@@ -17,6 +17,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { cn } from "@/lib/utils"
 
 /**
@@ -40,25 +41,12 @@ export type PanelOpenChangeReason = "toggle" | "drag"
 const stackedLayoutQuery = "(max-width: 47.999rem)"
 
 /**
- * Whether the window is below `md`; false on the server and the first client render, then the
- * window's answer. The resizable library writes its geometry inline from JS, so the orientation and
+ * Whether the window is below `md`; false on the server and during hydration, then the window's
+ * answer. The resizable library writes its geometry inline from JS, so the orientation and
  * bounds cannot come from CSS.
  */
 export function useStackedLayout(): boolean {
-  const [stacked, setStacked] = useState(false)
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return
-    const query = window.matchMedia(stackedLayoutQuery)
-    const update = () => {
-      setStacked(query.matches)
-    }
-    update()
-    query.addEventListener("change", update)
-    return () => {
-      query.removeEventListener("change", update)
-    }
-  }, [])
-  return stacked
+  return useMediaQuery(stackedLayoutQuery)
 }
 
 /**

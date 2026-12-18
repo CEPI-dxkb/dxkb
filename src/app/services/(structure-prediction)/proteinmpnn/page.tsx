@@ -1,6 +1,5 @@
 "use client";
 
-import { HelpCircle } from "lucide-react";
 import { useProteinMpnnPage } from "./use-proteinmpnn-page";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
 import { fieldErrorMessage } from "@/components/ui/field-error-message";
@@ -8,37 +7,29 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import { RadioGroupItem } from "@/components/ui/radio-group";
 
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
-import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
+import { PdbStructureSourceFields } from "@/components/services/pdb-structure-source-field";
 import {
   ServiceCardContent,
   ServiceCardHeader,
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
 import { ServiceFieldLabel } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceNumberInput } from "@/components/services/form-ui/service-number-input";
-import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 
@@ -51,14 +42,12 @@ import {
 import {
   caOnlyUnsupportedModel,
   proteinMpnnModelOptions,
-  proteinMpnnPdbSourceOptions,
-  proteinMpnnPdbSourceSchema,
 } from "@/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-schema";
 
 export default function ProteinMpnnPage() {
   const {
     form,
-    pdbSource,
+    isPdbIdUnknown,
     caOnlyDisabled,
     handleReset,
     setIsOutputNameValid,
@@ -87,7 +76,7 @@ export default function ProteinMpnnPage() {
           <Card>
             <ServiceCardHeader>
               <RequiredFormCardTitle>
-                <span id="proteinmpnn-source-label">Protein Selection</span>
+                Protein Selection
                 <DialogInfoPopup
                   title={proteinMpnnPdbSelectionInfo.title}
                   description={proteinMpnnPdbSelectionInfo.description}
@@ -96,92 +85,24 @@ export default function ProteinMpnnPage() {
               </RequiredFormCardTitle>
             </ServiceCardHeader>
             <ServiceCardContent>
-              <form.Field name="pdb_source">
-                {(field) => (
-                  <FieldItem>
-                    <ServiceRadioGroup
-                      aria-labelledby="proteinmpnn-source-label"
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        const parsed =
-                          proteinMpnnPdbSourceSchema.safeParse(value);
-                        if (!parsed.success) return;
-                        field.handleChange(parsed.data);
-                        // Only a user's choice clears the other source: a rerun sets
-                        // `pdb_source` after it has copied `pdb_id`/`pdb` in.
-                        form.setFieldValue(
-                          parsed.data === "pdb_id" ? "pdb" : "pdb_id",
-                          "",
-                          { dontUpdateMeta: true, dontValidate: true },
-                        );
-                      }}
-                    >
-                      {proteinMpnnPdbSourceOptions.map((option) => {
-                        const itemId = `proteinmpnn-source-${option.value.replace("_", "-")}`;
-                        return (
-                          <div
-                            key={option.value}
-                            className="service-radio-group-item"
-                          >
-                            <RadioGroupItem value={option.value} id={itemId} />
-                            <Label htmlFor={itemId}>{option.label}</Label>
-                          </div>
-                        );
-                      })}
-                    </ServiceRadioGroup>
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-
-              {pdbSource === "pdb_id" && (
-                <form.Field name="pdb_id">
-                  {(field) => (
-                    <FieldItem className="mt-4">
-                      <ServiceFieldLabel field={field}>PDB ID</ServiceFieldLabel>
-                      <div className="w-full md:w-1/2">
-                        <RcsbEntryIdInput
-                          id={field.name}
-                          label="PDB ID"
-                          value={field.state.value}
-                          onValueChange={field.handleChange}
-                          onBlur={() => {
-                            field.handleChange(
-                              field.state.value.trim().toUpperCase(),
-                            );
-                            field.handleBlur();
-                          }}
-                          invalid={fieldErrorMessage(field) !== null}
-                        />
-                      </div>
-                      <FieldErrors field={field} />
-                    </FieldItem>
-                  )}
-                </form.Field>
-              )}
-
-              {pdbSource === "pdb_file" && (
-                <form.Field name="pdb">
-                  {(field) => (
-                    <FieldItem className="mt-4">
-                      <ServiceFieldLabel field={field}>
-                        PDB File
-                      </ServiceFieldLabel>
-                      <WorkspaceObjectSelector
-                        id={field.name}
-                        preset="pdb"
-                        placeholder="Select or upload a PDB file..."
-                        value={field.state.value}
-                        onSelectedObjectChange={(object) => {
-                          field.handleChange(object?.path ?? "");
-                        }}
-                        invalid={fieldErrorMessage(field) !== null}
-                      />
-                      <FieldErrors field={field} />
-                    </FieldItem>
-                  )}
-                </form.Field>
-              )}
+              <PdbStructureSourceFields
+                form={form}
+                fileField="pdb"
+                idPrefix="proteinmpnn"
+                sourceLabels={{
+                  pdbId: "Precomputed Structures",
+                  pdbFile: "Upload a PDB File",
+                }}
+                isPdbIdUnknown={isPdbIdUnknown}
+                onSourceChange={(source) => {
+                  // Only a user's choice clears the other source: a rerun sets
+                  // `pdb_source` after it has copied `pdb_id`/`pdb` in.
+                  form.setFieldValue(source === "pdb_id" ? "pdb" : "pdb_id", "", {
+                    dontUpdateMeta: true,
+                    dontValidate: true,
+                  });
+                }}
+              />
             </ServiceCardContent>
           </Card>
         </div>
@@ -257,18 +178,11 @@ export default function ProteinMpnnPage() {
                         <ServiceFieldLabel field={field} className="mb-0!">
                           Chains
                         </ServiceFieldLabel>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger aria-label="Chains help">
-                              <HelpCircle className="service-card-tooltip-icon" />
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-sm">
-                              Leave blank to design all chains. To design only
-                              some, enter their chain letters separated by
-                              spaces, e.g. A B C.
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
+                        <ServiceHelpTip label="Chains">
+                          Leave blank to design all chains. To design only
+                          some, enter their chain letters separated by
+                          spaces, e.g. A B C.
+                        </ServiceHelpTip>
                       </div>
                       <ServiceInput
                         id={field.name}
@@ -494,30 +408,11 @@ export default function ProteinMpnnPage() {
         <div className="md:col-span-12">
           <Card>
             <ServiceCardContent>
-              <form.Field name="output_path">
-                {(outputPathField) => (
-                  <form.Field name="output_file">
-                    {(outputNameField) => (
-                      <ServiceOutputFields
-                        layout="row"
-                        outputPath={{
-                          value: outputPathField.state.value,
-                          onChange: outputPathField.handleChange,
-                          errors: <FieldErrors field={outputPathField} />,
-                          invalid: fieldErrorMessage(outputPathField) !== null,
-                        }}
-                        outputName={{
-                          value: outputNameField.state.value,
-                          onChange: outputNameField.handleChange,
-                          errors: <FieldErrors field={outputNameField} />,
-                          invalid: fieldErrorMessage(outputNameField) !== null,
-                        }}
-                        onOutputNameValidationChange={setIsOutputNameValid}
-                      />
-                    )}
-                  </form.Field>
-                )}
-              </form.Field>
+              <ServiceFormOutputFields
+                form={form}
+                layout="row"
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </ServiceCardContent>
           </Card>
         </div>
@@ -528,7 +423,6 @@ export default function ProteinMpnnPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

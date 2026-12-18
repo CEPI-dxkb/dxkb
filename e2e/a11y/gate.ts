@@ -9,10 +9,16 @@ export interface Violation {
   nodes: { target: unknown[] }[];
 }
 
-const coreTags = new Set(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
+// WCAG 2.1AA (blocking tier) + best-practice + 2.2AA (warn tier);
+// experimental excluded.
+const coreTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const extraTags = ["best-practice", "wcag22aa"];
+export const allAxeTags = [...coreTags, ...extraTags];
+
+const coreTagSet = new Set(coreTags);
 
 function isCoreTier(violation: Violation): boolean {
-  return violation.tags.some((t) => coreTags.has(t));
+  return violation.tags.some((t) => coreTagSet.has(t));
 }
 
 /**

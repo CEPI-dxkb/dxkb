@@ -1,7 +1,9 @@
 export type Srgb = [number, number, number];
 
-/** The linear (not gamma-encoded) sRGB channels of an `oklch(L C H)` literal, unclipped. */
-function oklchToLinearSrgb(value: string): Srgb {
+export type Oklab = [number, number, number];
+
+/** The OKLab coordinates of an `oklch(L C H)` literal. */
+export function oklchToOklab(value: string): Oklab {
   const match = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/.exec(
     value.trim(),
   );
@@ -9,8 +11,11 @@ function oklchToLinearSrgb(value: string): Srgb {
   const lightness = Number(match[1]) / (match[2] ? 100 : 1);
   const chroma = Number(match[3]);
   const hue = (Number(match[4]) * Math.PI) / 180;
-  const a = chroma * Math.cos(hue);
-  const b = chroma * Math.sin(hue);
+  return [lightness, chroma * Math.cos(hue), chroma * Math.sin(hue)];
+}
+
+/** The linear (not gamma-encoded) sRGB channels of an OKLab color, unclipped. */
+function oklabToLinearSrgb([lightness, a, b]: Oklab): Srgb {
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -21,9 +26,9 @@ function oklchToLinearSrgb(value: string): Srgb {
   ];
 }
 
-/** Converts an `oklch(L C H)` literal to gamma-encoded sRGB, clipped to the gamut. */
-export function oklchToSrgb(value: string): Srgb {
-  const [red, green, blue] = oklchToLinearSrgb(value).map((channel) => {
+/** Converts an OKLab color to gamma-encoded sRGB, clipped to the gamut. */
+export function oklabToSrgb(lab: Oklab): Srgb {
+  const [red, green, blue] = oklabToLinearSrgb(lab).map((channel) => {
     const clipped = Math.min(1, Math.max(0, channel));
     return clipped <= 0.0031308
       ? 12.92 * clipped
@@ -32,13 +37,18 @@ export function oklchToSrgb(value: string): Srgb {
   return [red, green, blue];
 }
 
+/** Converts an `oklch(L C H)` literal to gamma-encoded sRGB, clipped to the gamut. */
+export function oklchToSrgb(value: string): Srgb {
+  return oklabToSrgb(oklchToOklab(value));
+}
+
 /**
  * Whether an `oklch()` literal is inside the sRGB gamut, within a rounding
  * margin. A color outside it is clipped by `oklchToSrgb` here and gamut-mapped
  * by a browser, so a contrast measured on it is not the one painted.
  */
 export function isOklchInSrgbGamut(value: string): boolean {
-  return oklchToLinearSrgb(value).every(
+  return oklabToLinearSrgb(oklchToOklab(value)).every(
     (channel) => channel >= -0.001 && channel <= 1.001,
   );
 }
@@ -49,10 +59,22 @@ function relativeLuminance([red, green, blue]: Srgb): number {
   return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
 }
 
-/** WCAG contrast ratio between two `oklch()` literals. */
-export function oklchContrast(first: string, second: string): number {
+/** WCAG contrast ratio between two gamma-encoded sRGB colors. */
+export function srgbContrast(first: Srgb, second: Srgb): number {
   const [lighter, darker] = [first, second]
-    .map((color) => relativeLuminance(oklchToSrgb(color)))
+    .map(relativeLuminance)
     .sort((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Alpha blending in gamma-encoded sRGB, as browsers composite. */
+export function paintOver(top: Srgb, share: number, bottom: Srgb): Srgb {
+  return top.map(
+    (channel, index) => channel * share + bottom[index] * (1 - share),
+  ) as Srgb;
+}
+
+/** WCAG contrast ratio between two `oklch()` literals. */
+export function oklchContrast(first: string, second: string): number {
+  return srgbContrast(oklchToSrgb(first), oklchToSrgb(second));
 }

@@ -2,23 +2,10 @@ import { render } from "vitest-browser-react";
 import type { ReactNode } from "react";
 import axe from "axe-core";
 import type { AxeResults, RunOptions } from "axe-core";
+import { allAxeTags, classify } from "../../e2e/a11y/gate";
+import { allThemes, type Theme } from "../../e2e/a11y/theme";
 
-export type Theme = "dxkb-light" | "dxkb-dark";
-export const allThemes: Theme[] = ["dxkb-light", "dxkb-dark"];
-
-const coreAxeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] as const;
-const extraAxeTags = ["best-practice", "wcag22aa"] as const;
-const allAxeTags = [...coreAxeTags, ...extraAxeTags];
-
-const coreTags = new Set<string>(coreAxeTags);
-
-/** Mirror of gate.ts classify() — copied here to avoid cross-dir imports. */
-function isBlocking(violation: axe.Result): boolean {
-  const impact = violation.impact;
-  if (impact === "critical") return true;
-  const isCore = violation.tags.some((t) => coreTags.has(t));
-  return isCore && (impact === "moderate" || impact === "serious");
-}
+export { allThemes, type Theme };
 
 export interface AxeScanResult {
   blocking: axe.Result[];
@@ -44,8 +31,8 @@ export async function runAxeOnContainer(
     runOnly: { type: "tag", values: allAxeTags },
     ...options,
   });
-  const blocking = results.violations.filter(isBlocking);
-  const warnings = results.violations.filter((v) => !isBlocking(v));
+  const blocking = results.violations.filter((v) => classify(v) === "block");
+  const warnings = results.violations.filter((v) => classify(v) !== "block");
   return { blocking, warnings };
 }
 

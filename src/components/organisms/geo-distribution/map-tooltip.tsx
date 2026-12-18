@@ -1,6 +1,6 @@
 "use client";
 
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import type { HoverPayload } from "./choropleth-svg";
 
@@ -32,7 +32,7 @@ export function MapTooltip({ data }: MapTooltipProps) {
       <div className="text-sm font-semibold">{data.name || "Unknown"}</div>
       <div className="text-muted-foreground tabular-nums">
         {total > 0
-          ? `${numberFormatter.format(total)} ${total === 1 ? "genome" : "genomes"}`
+          ? `${formatInteger(total)} ${total === 1 ? "genome" : "genomes"}`
           : "No data available"}
       </div>
       {genera.length > 0 && (
@@ -44,7 +44,7 @@ export function MapTooltip({ data }: MapTooltipProps) {
             <div key={name} className="flex justify-between gap-2 tabular-nums">
               <span className="truncate italic">{name}</span>
               <span className="shrink-0 text-muted-foreground">
-                {numberFormatter.format(value)} ({percent(value, total)})
+                {formatInteger(value)} ({percent(value, total)})
               </span>
             </div>
           ))}
@@ -59,7 +59,7 @@ export function MapTooltip({ data }: MapTooltipProps) {
             <div key={name} className="flex justify-between gap-2 tabular-nums">
               <span className="truncate">{name}</span>
               <span className="shrink-0 text-muted-foreground">
-                {numberFormatter.format(value)} ({percent(value, total)})
+                {formatInteger(value)} ({percent(value, total)})
               </span>
             </div>
           ))}

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -8,7 +8,10 @@ import { recentWorkspaceFoldersStorageKey } from "@/lib/recent-workspace-folders
 import { server } from "@/test-helpers/msw-server";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { settleBackgroundWork } from "@/test-helpers/settle";
-import { createUiPreferencesWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createUiPreferencesWrapper,
+} from "@/test-helpers/react";
 import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 const signedIn = vi.hoisted(() => ({
@@ -113,9 +116,7 @@ function workspaceProxy(answers: ProxyAnswers) {
 }
 
 function makeWrapper() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   const UiPreferencesWrapper = createUiPreferencesWrapper();
   return function Wrapper({ children }: { children: ReactNode }) {
     return (

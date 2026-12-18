@@ -21,6 +21,7 @@ import { allTypesSearchQueries } from "@/lib/search/all-types-query";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
 import { allTypesSearchPath } from "@/lib/search/all-types-search";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { server } from "@/test-helpers/msw-server";
 import {
   createQueryClientWrapper,
@@ -186,18 +187,12 @@ describe("SearchResults", () => {
     Element.prototype,
     "scrollTo",
   );
-  let reducedMotion = false;
 
   beforeEach(() => {
     scrollTo.mockClear();
-    reducedMotion = false;
     Element.prototype.scrollTo = scrollTo;
-    // jsdom has no matchMedia; a timeline jump reads the motion preference.
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      value: () => ({ matches: reducedMotion }),
-    });
-    // Nor ResizeObserver, which the timeline uses to follow "Show more".
+    stubMatchMedia();
+    // jsdom has no ResizeObserver, which the timeline uses to follow "Show more".
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -211,7 +206,6 @@ describe("SearchResults", () => {
     if (ownScrollTo)
       Object.defineProperty(Element.prototype, "scrollTo", ownScrollTo);
     else Reflect.deleteProperty(Element.prototype, "scrollTo");
-    Reflect.deleteProperty(window, "matchMedia");
     vi.unstubAllGlobals();
   });
 

@@ -1,6 +1,8 @@
 // Minimize and restore for the floating window, played with the Web Animations API. Transform and
 // opacity only, so it stays on the compositor and never re-lays out the chat.
 
+import { prefersReducedMotion } from "@/lib/reduced-motion";
+
 /** The point the window tucks into, in px from the window's top-left corner. */
 export interface TuckTarget {
   x: number;
@@ -38,7 +40,7 @@ export function playTuck(
   target: TuckTarget,
   direction: TuckDirection,
 ): Animation | null {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  if (prefersReducedMotion()) return null;
   const frames = tuckFrames(target);
   const minimizing = direction === "minimize";
   return element.animate(minimizing ? frames : frames.toReversed(), {

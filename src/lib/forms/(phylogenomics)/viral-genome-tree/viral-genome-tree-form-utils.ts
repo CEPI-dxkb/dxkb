@@ -1,13 +1,7 @@
-import type { ViralGenomeTreeFormData, ViralGenomeSequenceItem } from "./viral-genome-tree-form-schema";
-import * as ViralGenomeTreeSchema from "./viral-genome-tree-form-schema";
-
-export function getDisplayName(name: string): string {
-  const maxName = 36;
-  if (name.length <= maxName) return name;
-  return `${name.slice(0, maxName / 2 - 2)}...${name.slice(
-    name.length - (maxName / 2) + 2,
-  )}`;
-}
+import type {
+  ViralGenomeTreeFormData,
+  ViralGenomeSequenceItem,
+} from "./viral-genome-tree-form-schema";
 
 export function getSequenceTypeLabel(
   type: ViralGenomeSequenceItem["type"],
@@ -19,37 +13,11 @@ export function getSequenceTypeLabel(
   return "Unaligned DNA FASTA";
 }
 
-export function checkDuplicateSequence(
-  sequences: ViralGenomeSequenceItem[],
-  filename: string,
-  type: ViralGenomeSequenceItem["type"],
-): boolean {
-  return sequences.some((seq) => seq.filename === filename && seq.type === type);
-}
-
-export function checkSequenceLimit(sequences: ViralGenomeSequenceItem[]): boolean {
-  return sequences.length >= ViralGenomeTreeSchema.maxSequences;
-}
-
-export function removeSequenceAtIndex(
-  sequences: ViralGenomeSequenceItem[],
-  index: number,
-): ViralGenomeSequenceItem[] {
-  return sequences.filter((_, i) => i !== index);
-}
-
-export function createSequenceItem(
-  filename: string,
-  type: ViralGenomeSequenceItem["type"],
-): ViralGenomeSequenceItem {
-  return { filename, type };
-}
-
 export function transformViralGenomeTreeParams(
   data: ViralGenomeTreeFormData,
 ): Record<string, unknown> {
   const metadataFields = data.metadata_fields || [];
-  
+
   return {
     alphabet: "DNA",
     tree_type: "viral_genome",
@@ -68,4 +36,3 @@ export function transformViralGenomeTreeParams(
     output_file: data.output_file.trim(),
   };
 }
-

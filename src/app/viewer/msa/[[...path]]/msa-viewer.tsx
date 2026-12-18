@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Dna, Download } from "lucide-react";
+import { AlertTriangle, Dna, Download } from "lucide-react";
 
 import { LazyMsaPanel } from "@/components/msa/lazy-msa-panel";
 import type {
@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ViewerTopBar } from "@/components/viewer/viewer-top-bar";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { ResourceWorkspace } from "@/components/views/resource-workspace";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
@@ -28,11 +28,12 @@ import { entireExportDisabledReason } from "@/lib/msa/export-limit";
 import { parseAlignmentResult } from "@/lib/msa/parse-alignment";
 import { reconcileRows, type RowReconciliation } from "@/lib/msa/reconcile-rows";
 import { msaLocationFromRoute, type MsaLocation } from "@/lib/msa/viewer-url";
-import { formatInteger } from "@/lib/number-format";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { readRouteParamSegments } from "@/lib/views/route-params";
 
 import { MsaSelectionPanel } from "./msa-selection-panel";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 interface MsaViewerProps {
   /** The route's catch-all segments, still percent-encoded as Next gives them. */
@@ -47,21 +48,9 @@ interface ViewerSelection {
   drawnRows: string[];
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${formatInteger(count)} ${count === 1 ? one : many}`;
-}
-
 /** A message shown inside parentheses and followed by a period of its own must not end in one. */
 function withoutTrailingPeriod(message: string): string {
   return message.replace(/[.\s]+$/, "");
-}
-
-function goBack() {
-  if (window.history.length > 1) {
-    window.history.back();
-  } else {
-    window.close();
-  }
 }
 
 /** The client half of `/viewer/msa/…`; `page.tsx` gives it the route's path, `?tree=` and the tab title. */
@@ -128,48 +117,6 @@ function DownloadLink({ path }: { path: string }) {
   );
 }
 
-/** The back button, icon and file name, then what the alignment holds once it has been read. */
-function MsaTopBar({
-  alignmentPath,
-  summary,
-}: {
-  alignmentPath: string;
-  summary?: string;
-}) {
-  const fileName = alignmentPath.split("/").filter(Boolean).at(-1);
-  return (
-    <>
-      <div className="flex shrink-0 items-center gap-3 px-4 py-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={goBack}
-          title="Go back"
-          aria-label="Go back"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-        </Button>
-        <Separator orientation="vertical" className="h-5" />
-        <div className="flex min-w-0 items-center gap-2">
-          <Dna
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <h1 className="truncate text-sm font-medium" title={alignmentPath}>
-            {fileName}
-          </h1>
-          {summary ? (
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {summary}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <Separator />
-    </>
-  );
-}
-
 /** The top bar over `children`, in the layout's full-height region: the panel below needs a definite height. */
 function MsaFrame({
   alignmentPath,
@@ -182,7 +129,12 @@ function MsaFrame({
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <MsaTopBar alignmentPath={alignmentPath} summary={summary} />
+      <ViewerTopBar
+        icon={<Dna className="size-4" aria-hidden="true" />}
+        title={lastSegment(alignmentPath) || alignmentPath}
+        titleAttr={alignmentPath}
+        summary={summary}
+      />
       {children}
     </div>
   );
@@ -337,7 +289,7 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
     </Button>
   );
 
-  const summary = `${nucleotide ? "Nucleotide" : "Protein"} alignment · ${plural(alignment.records.length, "sequence", "sequences")} × ${plural(alignment.length, "column", "columns")}`;
+  const summary = `${nucleotide ? "Nucleotide" : "Protein"} alignment · ${formatCountOf(alignment.records.length, "sequence", "sequences")} × ${formatCountOf(alignment.length, "column", "columns")}`;
 
   return (
     <MsaFrame alignmentPath={alignmentPath} summary={summary}>
@@ -400,7 +352,7 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
 
       {emptyLeaves.length > 0 ? (
         <p className="shrink-0 px-4 pt-2 text-xs wrap-break-word text-muted-foreground">
-          {`${plural(emptyLeaves.length, "tree leaf has", "tree leaves have")} no sequence and ${emptyLeaves.length === 1 ? "is" : "are"} drawn empty (for example "${emptyLeaves[0]}").`}
+          {`${formatCountOf(emptyLeaves.length, "tree leaf has", "tree leaves have")} no sequence and ${emptyLeaves.length === 1 ? "is" : "are"} drawn empty (for example "${emptyLeaves[0]}").`}
         </p>
       ) : null}
 

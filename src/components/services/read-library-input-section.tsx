@@ -1,11 +1,13 @@
 "use client";
 
+import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import {
   ServiceLibraryAddButton,
   ServiceLibraryHeader,
 } from "@/components/services/form-ui/service-library-header";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
+import type { Library } from "@/types/services";
 
 interface ReadLibraryInputSectionProps {
   pairedRead1: string | null;
@@ -16,6 +18,9 @@ interface ReadLibraryInputSectionProps {
   onSingleReadChange: (path: string) => void;
   onAddPairedLibrary: () => void;
   onAddSingleLibrary: () => void;
+  sraResetKey: number;
+  selectedLibraries: Library[];
+  setSelectedLibraries: (libraries: Library[]) => void;
 }
 
 export function ReadLibraryInputSection({
@@ -27,6 +32,9 @@ export function ReadLibraryInputSection({
   onSingleReadChange,
   onAddPairedLibrary,
   onAddSingleLibrary,
+  sraResetKey,
+  selectedLibraries,
+  setSelectedLibraries,
 }: ReadLibraryInputSectionProps) {
   return (
     <>
@@ -74,6 +82,11 @@ export function ReadLibraryInputSection({
           }}
         />
       </div>
+      <SraRunAccessionWithValidation
+        key={sraResetKey}
+        selectedLibraries={selectedLibraries}
+        setSelectedLibraries={setSelectedLibraries}
+      />
     </>
   );
 }

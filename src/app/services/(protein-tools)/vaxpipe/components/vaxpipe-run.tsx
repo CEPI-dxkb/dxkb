@@ -132,10 +132,6 @@ function parseStructureSummary(summary: string | null): StructureFacts | null {
   return { chains: Number(match[1]), residues: Number(match[2]) };
 }
 
-export function fileName(path: string): string {
-  return path.split("/").pop() ?? path;
-}
-
 type StructureStatus = "empty" | "checking" | "rejected" | "ready";
 
 export function useStructure(page: VaxpipePageState) {

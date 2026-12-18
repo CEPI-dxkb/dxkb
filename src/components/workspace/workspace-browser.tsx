@@ -9,7 +9,7 @@ import type {
   ListPermissionsResult,
   WorkspaceItem,
 } from "@/lib/services/workspace/domain";
-import { normalizePath } from "@/lib/workspace/table-selection";
+import { selectionPathKey } from "@/lib/workspace/table-selection";
 import { useAuth } from "@/lib/auth/provider";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { useWorkspacePanel } from "@/contexts/workspace-panel-context";
@@ -54,8 +54,7 @@ import {
 } from "./workspace-dialogs";
 import { WorkspaceNotFoundDialog } from "./workspace-not-found-dialog";
 import { countItemTypes } from "./workspace-filters";
-import { loadFavorites } from "@/lib/services/workspace/favorites";
-import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
+import { workspaceFavoritesQuery } from "@/lib/services/workspace/favorites-query";
 import { addRecentFolder } from "@/lib/recent-workspace-folders";
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { isWorkspaceObjectMissing } from "@/lib/services/workspace/workspace-errors";
@@ -178,10 +177,8 @@ function useWorkspaceBrowser({
 
   const queryClient = useQueryClient();
   const { data: favoritePaths = [] } = useQuery({
-    queryKey: workspaceQueryKeys.favorites(myWorkspaceRoot),
-    queryFn: () => loadFavorites(myWorkspaceRoot),
+    ...workspaceFavoritesQuery(myWorkspaceRoot),
     enabled: mode === "home" && !!myWorkspaceRoot,
-    staleTime: 2 * 60 * 1000,
   });
 
   // Shared by every folder per device; this component is keyed by path, so local state
@@ -318,7 +315,7 @@ function useWorkspaceBrowser({
   const previewItem = (item: WorkspaceItem, source: WorkspaceOpenSource) => {
     const alreadyAlone =
       selectedPaths.length === 1 &&
-      selectedPaths[0] === normalizePath(item.path);
+      selectedPaths[0] === selectionPathKey(item.path);
     if (!alreadyAlone) handleSelectItem(item);
     setPanelManuallyHidden(false);
     setPanelExpanded(true);

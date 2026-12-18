@@ -88,6 +88,54 @@ describe("SignupView", () => {
     ).toHaveAttribute("novalidate");
   });
 
+  it("gives each password field its own toggle, named for the field", async () => {
+    renderView();
+    const user = userEvent.setup();
+    const [password, repeat] = screen.getAllByPlaceholderText("Enter a password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(repeat).toHaveAttribute("type", "password");
+
+    await user.click(
+      screen.getByRole("button", { name: "Show confirmation password" }),
+    );
+    expect(repeat).toHaveAttribute("type", "text");
+    expect(
+      screen.getByRole("button", { name: "Hide confirmation password" }),
+    ).toBeInTheDocument();
+  });
+
+  it("disables every field while the sign-up is being sent", async () => {
+    const held = Promise.withResolvers<undefined>();
+    server.use(
+      http.post("*/api/auth/sign-up/email", async () => {
+        await held.promise;
+        return HttpResponse.json(
+          { error: outageMessage, code: "service_unavailable" },
+          { status: 504 },
+        );
+      }),
+    );
+    renderView();
+    const user = await fillSignupForm();
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    const fields = [
+      ...screen.getAllByRole("textbox"),
+      ...screen.getAllByPlaceholderText("Enter a password"),
+    ];
+    expect(fields).toHaveLength(10);
+    await waitFor(() => {
+      for (const field of fields) expect(field).toBeDisabled();
+    });
+
+    held.resolve(undefined);
+    await screen.findByRole("alert");
+    for (const field of fields) expect(field).toBeEnabled();
+  });
+
   it("brings a failed sign-up's error into view and focuses it", async () => {
     renderView();
     const user = await fillSignupForm();

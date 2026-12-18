@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/server/route";
-import {
-  fetchUpstream,
-  upstreamServices,
-  upstreamTimeoutMs,
-} from "@/lib/api/upstream-failure";
+import { dataApiRowsResponse } from "@/lib/api/data-api-rows";
 import { getRequiredEnv } from "@/lib/env";
 
 // The genome_name wildcard runs against a form with spaces and punctuation
@@ -39,32 +35,5 @@ export const GET = withAuth(async (request: NextRequest, { token }) => {
 
   const url = `${getRequiredEnv("NEXT_PUBLIC_DATA_API")}/genome/${queryString}`;
 
-  const response = await fetchUpstream(
-    url,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: token,
-      },
-    },
-    { service: upstreamServices.dataApi, timeoutMs: upstreamTimeoutMs.dataApi },
-  );
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Genome search error:", response.status, errorText);
-    return NextResponse.json(
-      {
-        error: `BV-BRC genome search failed: ${String(response.status)} ${response.statusText}`,
-      },
-      { status: response.status },
-    );
-  }
-
-  const data = (await response.json()) as unknown[] | { items?: unknown[] };
-  const results = Array.isArray(data) ? data : data.items ?? [];
-
-  return NextResponse.json({ results });
+  return dataApiRowsResponse(url, token, "genome search");
 });
-

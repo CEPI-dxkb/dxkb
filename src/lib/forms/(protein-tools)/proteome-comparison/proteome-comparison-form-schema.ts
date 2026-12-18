@@ -10,7 +10,6 @@ export const referenceSourceTypes = [
   "fasta",
   "feature_group",
 ] as const;
-export type ReferenceSourceType = (typeof referenceSourceTypes)[number];
 
 export const comparisonItemTypes = [
   "genome",

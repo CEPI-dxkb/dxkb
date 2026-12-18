@@ -64,11 +64,11 @@ empty one.
 
 | File | Purpose |
 |---|---|
-| `gate.ts` | Block/warn classifier — single source of truth for severity rules |
+| `gate.ts` | Block/warn classifier and the axe tag tiers (`allAxeTags`) — single source of truth for severity rules, also read by `src/test-helpers/render-with-theme.tsx` |
 | `baseline.ts` + `baseline.generated.ts` | Per-route baseline suppression (ticketed, maxNodes) |
-| `axe-scan.ts` | AxeBuilder factory: tag set, vendor exclusions, formatters |
+| `axe-scan.ts` | AxeBuilder factory: vendor exclusions, formatters (tag set from `gate.ts`) |
 | `settle.ts` | `awaitSettled()` — networkidle + fonts.ready + zero-skeleton + resizable panel layout committed |
-| `theme.ts` | `forEachTheme()` — light/dark in-test loop |
+| `theme.ts` | `forEachTheme()` — light/dark in-test loop; `Theme` and `allThemes` are shared with `render-with-theme.tsx` |
 | `routes.ts` | Route entry types + the route table, plus the `coveredPageFiles` and `scanTargets` views derived from it |
 | `scan-keys.ts` | The set of valid baseline/`reflowSkip` keys + the stale-key guard `coverage.meta.spec.ts` runs |
 | `report.ts` | `recordScan()` + the artifact paths; writes one uniquely named JSON record per scan under the current run id |

@@ -4,6 +4,8 @@
  * change the scroll range mid-animation and get clamped.
  */
 
+import { prefersReducedMotion } from "@/lib/reduced-motion";
+
 const duration = 180;
 const easing = "cubic-bezier(0.33, 1, 0.68, 1)";
 const timing: KeyframeAnimationOptions = { duration, easing };
@@ -69,10 +71,6 @@ export function captureColumns({
       },
     ),
   };
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function playColumnTransition({

@@ -50,7 +50,7 @@ vi.mock("@/components/forms/required-form-components", () => ({
 }));
 
 vi.mock("@/components/services/service-output-fields", () => ({
-  ServiceOutputFields: () => null,
+  ServiceFormOutputFields: () => null,
 }));
 
 vi.mock("@/components/workspace/workspace-object-selector", () => ({

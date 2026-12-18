@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import type { MSAViewerProps } from "react-msaview";
 
-import { useAppliedTheme } from "@/components/genome-browser/use-applied-theme";
+import { useAppliedTheme } from "@/hooks/use-applied-theme";
 
 import type { MsaControls } from "../msa-controls";
 import MsaPanel from "../msa-panel";
@@ -59,7 +59,7 @@ vi.mock("react-msaview", async () => {
   };
 });
 
-vi.mock("@/components/genome-browser/use-applied-theme", () => ({
+vi.mock("@/hooks/use-applied-theme", () => ({
   useAppliedTheme: vi.fn(),
 }));
 

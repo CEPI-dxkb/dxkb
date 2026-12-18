@@ -1,5 +1,5 @@
-import { plural } from "@/lib/interactions/node-insight";
 import type { GEdge, GNode, GraphSelection } from "@/lib/interactions/types";
+import { formatCountOf } from "@/lib/number-format";
 
 import { GraphEdgePanel } from "./graph-edge-panel";
 import {
@@ -129,8 +129,8 @@ export function GraphDetailPanel({
         <div>
           <p className="font-medium text-foreground">Multiple selection</p>
           <p className="mt-1 text-muted-foreground">
-            {plural(selection.nodes.length, "protein", "proteins")} and{" "}
-            {plural(selection.edges.length, "interaction", "interactions")} selected.
+            {formatCountOf(selection.nodes.length, "protein", "proteins")} and{" "}
+            {formatCountOf(selection.edges.length, "interaction", "interactions")} selected.
           </p>
         </div>
         {shownNodes.length > 0 && (

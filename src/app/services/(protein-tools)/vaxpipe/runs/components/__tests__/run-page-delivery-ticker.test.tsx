@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
 import { useNow } from "@/hooks/use-now";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness } from "@/test-helpers/react";
 
 import { RunPageClient } from "../run-page-client";
 import { deliveredSnapshot, runId, runUrl, snapshot } from "./run-test-data";
@@ -16,9 +17,7 @@ vi.mock("@/hooks/use-now", async (importOriginal) => {
 });
 
 function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

@@ -15,7 +15,6 @@ import {
   countryBounds,
   fitTransform,
   mainLandmassBounds,
-  prefersReducedMotion,
   zoomTransformAt,
   type Bounds,
   type RingBox,
@@ -300,28 +299,5 @@ describe("animateTransform", () => {
     cancel();
     clock.advance(100);
     expect(apply).toHaveBeenCalledTimes(callsBeforeCancel);
-  });
-});
-
-describe("prefersReducedMotion", () => {
-  afterEach(() => {
-    Reflect.deleteProperty(window, "matchMedia");
-  });
-
-  it("is false when the browser has no matchMedia", () => {
-    Reflect.deleteProperty(window, "matchMedia");
-    expect(prefersReducedMotion()).toBe(false);
-  });
-
-  it("follows the prefers-reduced-motion media query", () => {
-    const matchMedia = vi.fn((query: string) => ({
-      matches: query === "(prefers-reduced-motion: reduce)",
-    }));
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      value: matchMedia,
-    });
-    expect(prefersReducedMotion()).toBe(true);
-    expect(matchMedia).toHaveBeenCalledWith("(prefers-reduced-motion: reduce)");
   });
 });

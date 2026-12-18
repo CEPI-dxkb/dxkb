@@ -32,6 +32,7 @@ import type { CopilotCardActions } from "./copilot-card-actions";
 import type { CopilotPlanActions } from "./copilot-plan-card";
 import type { useCopilot } from "./copilot-provider";
 import { copilotName } from "@/lib/copilot/name";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 export type CopilotTurnExtra = Omit<
   CopilotSendOptions,
@@ -62,10 +63,6 @@ const copilotBusyMessage =
 export interface CopilotQuestionResult {
   sent: boolean;
   message: string | null;
-}
-
-function errorText(error: unknown): string | undefined {
-  return error instanceof Error ? error.message : undefined;
 }
 
 export function useCopilotActions({
@@ -130,7 +127,9 @@ export function useCopilotActions({
     try {
       await saveCopilotPlan(sessionId, plan.planId, copilotPlanObject(plan, changes));
     } catch (error) {
-      toast.error("Could not save the plan", { description: errorText(error) });
+      toast.error("Could not save the plan", {
+        description: formatUserFacingErrorMessage(error, "") || undefined,
+      });
       reloadInBackground();
       return false;
     }
@@ -383,7 +382,9 @@ export function useCopilotActions({
         markAnswered(messageId, { answer: "no" });
         return true;
       } catch (error) {
-        toast.error("Could not record your answer", { description: errorText(error) });
+        toast.error("Could not record your answer", {
+          description: formatUserFacingErrorMessage(error, "") || undefined,
+        });
         reloadInBackground();
         return false;
       }

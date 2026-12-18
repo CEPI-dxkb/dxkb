@@ -30,6 +30,11 @@ export function formatInteger(value: unknown): string {
     : asText(value);
 }
 
+/** A count with its noun: (10000, "value", "values") → "10,000 values". */
+export function formatCountOf(count: number, one: string, many: string): string {
+  return `${formatInteger(count)} ${count === 1 ? one : many}`;
+}
+
 /** GC content (a percentage) to 2 decimals: 43.078133 → "43.08". */
 export function formatGcContent(value: unknown): string {
   const number = asNumber(value);

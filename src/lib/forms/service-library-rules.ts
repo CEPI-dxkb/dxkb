@@ -4,6 +4,7 @@ import {
   findNewSraLibraries,
 } from "@/lib/forms/tanstack-library-selection";
 import type { Library } from "@/types/services";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export interface SraLibraryWithSampleId {
   srr_accession: string;
@@ -12,7 +13,7 @@ export interface SraLibraryWithSampleId {
 }
 
 export function extractSampleIdFromPath(path: string, fallback = ""): string {
-  const filename = path.split("/").pop() ?? "";
+  const filename = lastSegment(path);
   return filename.split(".")[0] || fallback;
 }
 

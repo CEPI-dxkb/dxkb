@@ -6,6 +6,7 @@ import {
   fetchGenomesByIds,
   type GenomeSummary,
 } from "@/lib/services/genome";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 interface UseGenomeGroupOptionsReturn {
   options: GenomeSummary[];
@@ -35,6 +36,8 @@ export function useGenomeGroupOptions(
   return {
     options: data,
     isLoading: shouldFetch && isFetching,
-    error: error instanceof Error ? error.message : null,
+    error: error
+      ? formatUserFacingErrorMessage(error, "Genome group could not be loaded")
+      : null,
   };
 }

@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import type { MockInstance } from "vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
@@ -11,7 +11,10 @@ import {
   codeMirrorView,
   findCodeMirrorText,
 } from "@/test-helpers/codemirror-text";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
   JobLogTail,
@@ -437,9 +440,7 @@ describe("JobLogTail", () => {
 
   it("refreshes an output cached before the page opened on an already finished job", async () => {
     // The Jobs panel (or an earlier visit) cached the output for 60 s, without the lines written last.
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     queryClient.setQueryData(["job-output", "123", "stdout"], "cached line");
     const requests = serveStdout(() => "fresh line");
     render(

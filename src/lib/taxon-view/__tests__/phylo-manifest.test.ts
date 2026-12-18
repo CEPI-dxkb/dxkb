@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { connectTimeout } from "@/test-helpers/upstream-failures";
-import { fetchPhyloManifest, getSharedPhyloManifest } from "../phylo-manifest";
+import { getSharedPhyloManifest } from "../phylo-manifest";
 
 const defaultManifestUrl = "https://www.bv-brc.org/api/content/phyloxml_trees/manifest.json";
 const manifestUrl = "https://example.test/phylo/manifest.json";
@@ -13,7 +13,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("fetchPhyloManifest", () => {
+describe("reading the manifest", () => {
   it("uses the published manifest when the env var is unset", async () => {
     server.use(
       http.get(defaultManifestUrl, () =>
@@ -21,7 +21,7 @@ describe("fetchPhyloManifest", () => {
       ),
     );
 
-    expect(await fetchPhyloManifest()).toEqual({
+    expect(await getSharedPhyloManifest()).toEqual({
       trees: { "2955291": "Influenza A virus" },
     });
   });
@@ -33,14 +33,14 @@ describe("fetchPhyloManifest", () => {
         HttpResponse.json({ trees: { "2955291": { url: "/trees/flu.xml" } } }),
       ),
     );
-    const result = await fetchPhyloManifest();
+    const result = await getSharedPhyloManifest();
     expect(result?.trees["2955291"]).toBeDefined();
   });
 
   it("fails open (null) on a non-OK response", async () => {
     process.env.PHYLO_MANIFEST_URL = manifestUrl;
     server.use(http.get(manifestUrl, () => new HttpResponse(null, { status: 503 })));
-    expect(await fetchPhyloManifest()).toBeNull();
+    expect(await getSharedPhyloManifest()).toBeNull();
   });
 
   it("logs which host did not respond rather than undici's bare \"fetch failed\"", async () => {
@@ -52,7 +52,7 @@ describe("fetchPhyloManifest", () => {
     );
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    expect(await fetchPhyloManifest()).toBeNull();
+    expect(await getSharedPhyloManifest()).toBeNull();
     expect(logged).toHaveBeenCalledWith(
       "phylo-manifest (example.test): The BV-BRC phylogeny manifest did not respond (connection timed out after 10 s).",
     );
@@ -62,7 +62,7 @@ describe("fetchPhyloManifest", () => {
   it("fails open (null) when the body is the wrong shape", async () => {
     process.env.PHYLO_MANIFEST_URL = manifestUrl;
     server.use(http.get(manifestUrl, () => HttpResponse.json({ notTrees: 1 })));
-    expect(await fetchPhyloManifest()).toBeNull();
+    expect(await getSharedPhyloManifest()).toBeNull();
   });
 });
 

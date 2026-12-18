@@ -62,6 +62,10 @@ export const workspaceQueryKeys = {
 export const workspaceFileTextKey = (path: string) =>
   ["workspace-file-text", path] as const;
 
+/** The CSV viewer's parsed preview of a file (its first 5 MB), keyed by object id so a file re-created at the same path reads again. */
+export const workspaceCsvPreviewKey = (path: string, objectId: string) =>
+  [...workspaceFileTextKey(path), "csv-preview", objectId] as const;
+
 /**
  * Invalidates everything under the workspace root; pass a more specific key for
  * narrow invalidations.

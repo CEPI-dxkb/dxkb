@@ -61,11 +61,9 @@ describe("ServiceFormFooter", () => {
   });
 
   it("shows the spinner and disables Submit while submitting", () => {
-    renderFooter({ isSubmitting: true, spinnerClassName: "mr-2 size-4" });
+    renderFooter({ isSubmitting: true });
     expect(screen.getByRole("button", { name: /Submit/ })).toBeDisabled();
-    expect(screen.getByRole("status", { name: "Loading" })).toHaveClass(
-      "mr-2",
-    );
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
   });
 
   it("shows no spinner when idle", () => {

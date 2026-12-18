@@ -1,6 +1,5 @@
 import { LazyResourceChildCollection } from "./lazy-tab-roots";
-import { genomesChildRql } from "@/lib/views/child-resources";
-import { taxonGenomesClause, type TaxonViewScope } from "./scope";
+import { taxonGenomesChildRql, type TaxonViewScope } from "./scope";
 
 export function makeAmrPhenotypesView({ scope }: { scope: TaxonViewScope }) {
   function AmrPhenotypesView() {
@@ -12,7 +11,7 @@ export function makeAmrPhenotypesView({ scope }: { scope: TaxonViewScope }) {
         resource="genome_amr"
         label="AMR Phenotypes"
         idField="id"
-        rql={genomesChildRql(taxonGenomesClause(scope))}
+        rql={taxonGenomesChildRql(scope)}
         defaultSort="unsorted"
       />
     );

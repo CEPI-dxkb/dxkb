@@ -25,13 +25,6 @@ const genomeSequenceMetadata = deriveFieldMetadata(genomeSequenceFields, {
       ? { ...column, valueHref: field.link }
       : column,
 });
-export const genomeSequenceColumns = genomeSequenceMetadata.columns;
-
-/**
- * Columns a single genome's grid repeats on every row: the page's own genome.
- * Hidden by default there (still under Columns), shown on every other grid.
- */
-export const genomeScopedHiddenColumns = ["genome_id", "genome_name"] as const;
 
 /**
  * Legacy SequenceGridContainer: genome_sequence rows faceted on every field
@@ -181,10 +174,6 @@ export function genomeSequenceRql(genomeId: string): string {
 
 export function genomeAmrRql(genomeId: string): string {
   return eq("genome_amr", "genome_id", genomeId);
-}
-
-export function taxonomySequenceRql(lineageClause: string): string {
-  return `and(eq(genome_id,*),genome(and(${lineageClause},ne(genome_status,Deprecated))))`;
 }
 
 export function genomesChildRql(genomeRql: string, extra?: string): string {

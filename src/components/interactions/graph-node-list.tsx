@@ -26,11 +26,11 @@ import {
   nodeLabel,
   nodeProduct,
   nodeSearchText,
-  plural,
   rankByLinks,
   statsOf,
 } from "@/lib/interactions/node-insight";
 import type { GEdge, GNode } from "@/lib/interactions/types";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 
 import { GraphNodeDot } from "./graph-node-dot";
 
@@ -306,7 +306,7 @@ export function GraphNodeList({
                   aria-label={label}
                   title={[
                     product || "No product annotation",
-                    `${plural(degree, "interaction", "interactions")}, ${String(experimental)} verified`,
+                    `${formatCountOf(degree, "interaction", "interactions")}, ${formatInteger(experimental)} verified`,
                   ].join(" · ")}
                   data-node-id={node.id}
                   data-app-selected={isSelected}

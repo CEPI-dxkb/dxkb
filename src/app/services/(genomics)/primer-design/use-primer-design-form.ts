@@ -57,10 +57,6 @@ export function usePrimerDesignForm() {
     form.store,
     (state) => state.values.sequence_input,
   );
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const sequenceValidation =
     inputType === "workspace_fasta" || !sequenceInput
@@ -257,7 +253,6 @@ export function usePrimerDesignForm() {
     form,
     runtime,
     inputType,
-    outputPath,
     canSubmit,
     sequenceValidation,
     showAdvanced,

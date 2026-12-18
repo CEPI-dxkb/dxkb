@@ -5,7 +5,6 @@ import {
   createContext,
   Suspense,
   useContext,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -27,13 +26,12 @@ import { normalizeLegacyKeyword } from "@/app/search/legacy-keyword-normalizatio
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
 import { cn } from "@/lib/utils";
 import { AdvancedSearchDropdown } from "@/components/search/advanced-search-dropdown";
+import { usePendingOpenDismissal } from "@/components/search/lazy-popup-trigger";
 
 interface SearchBarProps {
   initialValue?: string;
   className?: string;
-  placeholder?: string;
   size?: "default" | "lg";
-  showIcon?: boolean;
   showAdvanced?: boolean;
   collapseAdvanced?: boolean;
 }
@@ -132,51 +130,7 @@ function SearchScopeLoadingButton({
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!pendingOpen) return;
-
-    if (
-      document.activeElement === null ||
-      document.activeElement === document.body
-    ) {
-      buttonRef.current?.focus({ preventScroll: true });
-    }
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onCancel();
-      }
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        buttonRef.current &&
-        event.target instanceof Node &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        onCancel();
-      }
-    };
-
-    const handleFocusIn = (event: FocusEvent) => {
-      if (
-        buttonRef.current &&
-        event.target instanceof Node &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        onCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("focusin", handleFocusIn);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("focusin", handleFocusIn);
-    };
-  }, [pendingOpen, onCancel]);
+  usePendingOpenDismissal(buttonRef, pendingOpen, onCancel);
 
   return (
     <SearchScopeTriggerButton
@@ -232,9 +186,7 @@ function SearchBarForm({
   initialValue = "",
   initialType = "everything",
   className = "",
-  placeholder = "Search by virus name, protein, gene, or taxonomy...",
   size = "default",
-  showIcon = true,
   showAdvanced = false,
   collapseAdvanced = false,
 }: SearchBarProps & { initialType?: string }) {
@@ -309,9 +261,9 @@ function SearchBarForm({
         <div className="relative min-w-0 flex-1">
           <Input
             type="text"
-            placeholder={placeholder}
+            placeholder="Search by virus name, protein, gene, or taxonomy..."
             variant={size === "lg" ? "segment-end-lg" : "segment-end"}
-            inset={showIcon ? "start" : "none"}
+            inset="start"
             className="w-full"
             value={inputValue}
             onFocus={pendingScopeOpen ? cancelPendingScopeOpen : undefined}
@@ -319,15 +271,13 @@ function SearchBarForm({
               setInputValue(e.target.value);
             }}
           />
-          {showIcon && (
-            <button
-              type="submit"
-              className="absolute top-1/2 left-2.5 flex size-6 -translate-y-1/2 transform cursor-pointer items-center justify-center text-primary transition-colors hover:text-primary/80 dark:text-link dark:hover:text-foreground"
-              aria-label="Search"
-            >
-              <Search size={18} />
-            </button>
-          )}
+          <button
+            type="submit"
+            className="absolute top-1/2 left-2.5 flex size-6 -translate-y-1/2 transform cursor-pointer items-center justify-center text-primary transition-colors hover:text-primary/80 dark:text-link dark:hover:text-foreground"
+            aria-label="Search"
+          >
+            <Search size={18} />
+          </button>
         </div>
       </div>
       {showAdvanced && (

@@ -13,20 +13,10 @@ export interface TaxonomyItem {
   division?: string;
 }
 
-export interface TaxonomySearchParams {
-  query?: string;
-  includeEukaryotes?: boolean;
-  includeBacteria?: boolean;
-  includeViruses?: boolean;
-  setBacteriophage?: boolean;
-  pageSize?: number;
-}
-
 export interface TaxonomySelectorProps {
   value?: TaxonomyItem | null;
   onChange?: (item: TaxonomyItem | null) => void;
   placeholder?: string;
   required?: boolean;
-  disabled?: boolean;
   className?: string;
 }

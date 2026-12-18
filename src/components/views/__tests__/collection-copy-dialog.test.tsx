@@ -49,6 +49,26 @@ describe("CollectionCopyDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the failure when the copy error has no message", async () => {
+    render(
+      <CollectionCopyDialog
+        open
+        onOpenChange={vi.fn()}
+        label="Strains"
+        selectedCount={1}
+        onCopy={vi.fn().mockRejectedValue(new Error(""))}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "All Columns (with headers)" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to copy selected strains",
+    );
+  });
+
   it("keeps the dialog open and displays the original copy error", async () => {
     const onOpenChange = vi.fn();
     render(

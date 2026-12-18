@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { mapAssemblyLibrary } from "@/lib/forms/assembly-params";
 import type { LibraryWithAssemblyOptions } from "@/lib/forms/shared-schemas";
 import {
-  getPairedLibraryName,
-  getSingleLibraryName,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 import type { AssemblyAction, AssemblyUiState } from "./assembly-ui-state";
@@ -43,16 +43,10 @@ export function useAssemblyLibraries({
     addPairedLibrary({
       read1: state.pairedRead1,
       read2: state.pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-          platform: "infer",
-          interleaved: false,
-          read_orientation_outward: false,
-        },
+      buildLibrary: pairedLibraryBuilder({
+        platform: "infer",
+        interleaved: false,
+        read_orientation_outward: false,
       }),
       onError: toast.error,
       onAfterAdd: () => {
@@ -63,15 +57,7 @@ export function useAssemblyLibraries({
   const addSingle = () => {
     addSingleLibrary({
       read: state.singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-          platform: "infer",
-        },
-      }),
+      buildLibrary: singleLibraryBuilder({ platform: "infer" }),
       onError: toast.error,
       onAfterAdd: () => {
         dispatch({ type: "set-read", read: "singleRead", value: null });

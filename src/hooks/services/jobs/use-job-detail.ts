@@ -4,16 +4,9 @@ import { ApiCallError } from "@/lib/api/types";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
 import type { JobListItem } from "@/types/workspace";
 import { activeJobStatuses } from "@/lib/jobs/constants";
+import { terminalJobStatuses } from "@/lib/jobs/status-groups";
 
 const livePollIntervalMs = 5_000;
-
-const terminalJobStatuses = new Set<string>([
-  "completed",
-  "failed",
-  "deleted",
-  "cancelled",
-  "error",
-]);
 
 /**
  * The job id comes from the page URL (decoded), so it is encoded to stay one path segment: unencoded, an id like
@@ -47,7 +40,7 @@ export function useJobDetail(jobId: string | null) {
     enabled: !!jobId,
     staleTime: (query) => {
       const status = query.state.data?.status;
-      return status && terminalJobStatuses.has(status) ? Infinity : 0;
+      return status && terminalJobStatuses.includes(status) ? Infinity : 0;
     },
     refetchInterval: (query) =>
       errorBackoffPollInterval(query) ??

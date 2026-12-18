@@ -5,12 +5,13 @@
 import { createHash } from "node:crypto";
 import { DataApiError, type ServerDataRepository } from "@/lib/data-api/repository";
 import { DataApiValidationError } from "@/lib/data-api/resources";
+import { parseGenomeIdParam, requiredParam } from "@/lib/data-api/operation-params";
+import { rowInteger, rowText } from "@/lib/data-api/row-values";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
-import { isGenomeId } from "@/lib/genome-view/schema";
+import { formatInteger } from "@/lib/number-format";
 import { escapeRqlValue } from "@/lib/views/rql";
 import { BoundedCache } from "./bounded-cache";
 import {
-  asInteger,
   genomeBrowserAnnotations,
   isGenomeBrowserAnnotation,
   maxFeatureRows,
@@ -38,24 +39,6 @@ export interface GenomeBrowserFeaturesQuery extends GenomeBrowserSpanQuery {
 /** No whitespace, delimiters, quotes, `*` or `%`: `*` is a live wildcard in RQL `eq`, and the Data API percent-decodes values, so `%2A` and `%29` would smuggle a wildcard or a `)`. */
 const refNamePattern = /^[^\s(),&=*%"'\\]{1,200}$/;
 
-function requiredParam(params: URLSearchParams, name: string): string {
-  const value = params.get(name);
-  if (value === null || value === "") {
-    throw new DataApiValidationError(`${name} is required.`);
-  }
-  return value;
-}
-
-function parseGenomeId(params: URLSearchParams): string {
-  const value = requiredParam(params, "genomeId");
-  if (!isGenomeId(value)) {
-    throw new DataApiValidationError(
-      "genomeId must be a genome id such as 83332.12.",
-    );
-  }
-  return value;
-}
-
 function parseRefName(params: URLSearchParams): string {
   const value = requiredParam(params, "refName");
   if (!refNamePattern.test(value)) {
@@ -78,7 +61,7 @@ function parseSpan(
   params: URLSearchParams,
   maxSpan: number,
 ): GenomeBrowserSpanQuery {
-  const genomeId = parseGenomeId(params);
+  const genomeId = parseGenomeIdParam(params);
   const refName = parseRefName(params);
   const start = parseCoordinate(params, "start");
   const end = parseCoordinate(params, "end");
@@ -87,7 +70,7 @@ function parseSpan(
   }
   if (end - start > maxSpan) {
     throw new DataApiValidationError(
-      `A request may span at most ${maxSpan.toLocaleString("en-US")} bp.`,
+      `A request may span at most ${formatInteger(maxSpan)} bp.`,
     );
   }
   return { genomeId, refName, start, end };
@@ -96,7 +79,7 @@ function parseSpan(
 export function parseRegionsQuery(params: URLSearchParams): {
   genomeId: string;
 } {
-  return { genomeId: parseGenomeId(params) };
+  return { genomeId: parseGenomeIdParam(params) };
 }
 
 export function parseFeaturesQuery(
@@ -155,10 +138,6 @@ export function sequenceClause(genomeId: string, refName: string): string {
   return `and(eq(genome_id,${genomeId}),eq(accession,${escapeRqlValue(refName)}))&select(sequence_id,accession,sequence)`;
 }
 
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() !== "" ? value : undefined;
-}
-
 function strandOf(value: unknown): -1 | 0 | 1 {
   if (value === "+") return 1;
   if (value === "-") return -1;
@@ -185,18 +164,18 @@ export function toGenomeBrowserFeature(
   row: Record<string, unknown>,
   refName: string,
 ): GenomeBrowserFeature | null {
-  const featureId = text(row.feature_id);
-  const start = asInteger(row.start);
-  const end = asInteger(row.end);
+  const featureId = rowText(row.feature_id);
+  const start = rowInteger(row.start);
+  const end = rowInteger(row.end);
   if (featureId === undefined || start === undefined || end === undefined) {
     return null;
   }
   if (start < 1 || end < start) return null;
   const strand = strandOf(row.strand);
-  const type = text(row.feature_type) ?? "feature";
-  const patricId = text(row.patric_id);
-  const gene = text(row.gene);
-  const refseqLocusTag = text(row.refseq_locus_tag);
+  const type = rowText(row.feature_type) ?? "feature";
+  const patricId = rowText(row.patric_id);
+  const gene = rowText(row.gene);
+  const refseqLocusTag = rowText(row.refseq_locus_tag);
   const feature: GenomeBrowserFeature = {
     uniqueId: featureId,
     refName,
@@ -210,12 +189,12 @@ export function toGenomeBrowserFeature(
   const optional = {
     patric_id: patricId,
     refseq_locus_tag: refseqLocusTag,
-    alt_locus_tag: text(row.alt_locus_tag),
+    alt_locus_tag: rowText(row.alt_locus_tag),
     gene,
     product: cleanFeatureProduct(row.product, row.feature_type) || undefined,
-    protein_id: text(row.protein_id),
-    na_length: asInteger(row.na_length),
-    aa_length: asInteger(row.aa_length),
+    protein_id: rowText(row.protein_id),
+    na_length: rowInteger(row.na_length),
+    aa_length: rowInteger(row.aa_length),
   };
   for (const [key, value] of Object.entries(optional)) {
     if (value !== undefined) Object.assign(feature, { [key]: value });
@@ -247,15 +226,15 @@ export async function readRegions(
   );
   if (rows.length > maxRegions) {
     throw new DataApiError(
-      `Genome ${genomeId} has more than ${maxRegions.toLocaleString("en-US")} sequences, more than the Genome Browser can open.`,
+      `Genome ${genomeId} has more than ${formatInteger(maxRegions)} sequences, more than the Genome Browser can open.`,
       422,
       "too_many_sequences",
     );
   }
   return {
     regions: rows.flatMap((row) => {
-      const refName = text(row.accession);
-      const length = asInteger(row.length);
+      const refName = rowText(row.accession);
+      const length = rowInteger(row.length);
       return refName && length !== undefined && length > 0
         ? [{ refName, start: 0, end: length }]
         : [];
@@ -399,7 +378,7 @@ function sequenceTooLong(
   limit: number,
 ): DataApiError {
   return new DataApiError(
-    `Sequence ${query.refName} of genome ${query.genomeId} is ${length.toLocaleString("en-US")} bp long, more than the ${limit.toLocaleString("en-US")} bp the Genome Browser can open.`,
+    `Sequence ${query.refName} of genome ${query.genomeId} is ${formatInteger(length)} bp long, more than the ${formatInteger(limit)} bp the Genome Browser can open.`,
     422,
     "sequence_too_long",
   );

@@ -7,15 +7,15 @@ import { previewMaxBytes } from "@/components/workspace/file-viewer/file-viewer-
 import { shouldRetryQuery } from "@/lib/api/query-retry";
 import { invalidateWorkspace } from "@/lib/services/workspace/workspace-query-keys";
 import { server } from "@/test-helpers/msw-server";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useWorkspaceFileText } from "../use-workspace-file-text";
 
 const path = "/u@bvbrc/home/Vaxpipe/3ft7/3ft7_esm_frequency.csv";
-
-function newQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
-}
 
 function createWrapper(queryClient: QueryClient) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -38,10 +38,10 @@ describe("useWorkspaceFileText", () => {
         return new HttpResponse("Position,WildType\n2,N\n");
       }),
     );
-    const queryClient = newQueryClient();
+    const { queryClient, wrapper } = createQueryClientHarness();
 
     const { result } = renderHook(() => useWorkspaceFileText(path), {
-      wrapper: createWrapper(queryClient),
+      wrapper,
     });
 
     await waitFor(() => {
@@ -71,7 +71,7 @@ describe("useWorkspaceFileText", () => {
     );
 
     const { result } = renderHook(() => useWorkspaceFileText(path), {
-      wrapper: createWrapper(newQueryClient()),
+      wrapper: createQueryClientWrapper(),
     });
 
     await waitFor(() => {
@@ -121,7 +121,7 @@ describe("useWorkspaceFileText", () => {
     );
 
     const { result } = renderHook(() => useWorkspaceFileText(path), {
-      wrapper: createWrapper(newQueryClient()),
+      wrapper: createQueryClientWrapper(),
     });
 
     await waitFor(() => {
@@ -140,9 +140,9 @@ describe("useWorkspaceFileText", () => {
         return new HttpResponse("text");
       }),
     );
-    const queryClient = newQueryClient();
+    const { queryClient, wrapper } = createQueryClientHarness();
     const { result } = renderHook(() => useWorkspaceFileText(path), {
-      wrapper: createWrapper(queryClient),
+      wrapper,
     });
     await waitFor(() => {
       expect(result.current.data).toBe("text");
@@ -167,7 +167,7 @@ describe("useWorkspaceFileText", () => {
     );
 
     const { result } = renderHook(() => useWorkspaceFileText(null), {
-      wrapper: createWrapper(newQueryClient()),
+      wrapper: createQueryClientWrapper(),
     });
 
     expect(result.current.fetchStatus).toBe("idle");
@@ -189,7 +189,7 @@ describe("useWorkspaceFileText", () => {
         useWorkspaceFileText(path, enabled),
       {
         initialProps: { enabled: false },
-        wrapper: createWrapper(newQueryClient()),
+        wrapper: createQueryClientWrapper(),
       },
     );
     expect(result.current.fetchStatus).toBe("idle");

@@ -5,7 +5,7 @@ export interface FacetCount {
   count: number;
 }
 
-export type GatewayFacets = Record<string, FacetCount[]>;
+type GatewayFacets = Record<string, FacetCount[]>;
 
 export interface GatewayCollectionEnvelope<T> {
   rows: T[];
@@ -52,11 +52,11 @@ export function buildGatewayExportEnvelope<T>(
   };
 }
 
-export interface SolrFacetFields {
+interface SolrFacetFields {
   facet_fields: Record<string, (string | number)[]>;
 }
 
-export interface LoopbackSolrEnvelope<T> {
+interface LoopbackSolrEnvelope<T> {
   response: { numFound: number; docs: T[] };
   facet_counts?: SolrFacetFields;
 }
@@ -74,18 +74,18 @@ export function buildLoopbackSolrEnvelope<T>(
 
 /** Loopback RPC builders emit the full wire shape (`id` + `jsonrpc`); browser-side builders emit the payload only, since `JsonRpcClient` reads just `result`/`error`. */
 
-export interface JsonRpcSuccessEnvelope<T> {
+interface JsonRpcSuccessEnvelope<T> {
   id: number;
   jsonrpc: "2.0";
   result: T;
 }
 
-export interface JsonRpcErrorBody {
+interface JsonRpcErrorBody {
   code: number;
   message: string;
 }
 
-export interface JsonRpcErrorEnvelope {
+interface JsonRpcErrorEnvelope {
   id: number;
   jsonrpc: "2.0";
   error: JsonRpcErrorBody;
@@ -107,11 +107,4 @@ export function buildLoopbackRpcError(
 
 export function buildBrowserRpcSuccess<T>(result: T): { result: T } {
   return { result };
-}
-
-export function buildBrowserRpcError(
-  code: number,
-  message: string,
-): { error: JsonRpcErrorBody } {
-  return { error: { code, message } };
 }

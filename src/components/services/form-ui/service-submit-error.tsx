@@ -44,12 +44,13 @@ export function ServiceSubmitError({ form }: { form: AnyFormApi }) {
 
   // Reset sets `submissionAttempts` to 0; hiding on 0 would not do, since a
   // Submit stopped by validation counts an attempt and the old failure would
-  // return.
+  // return. A submission still pending is not acknowledged, so its failure
+  // still shows.
   if (tracked.attempts !== attempts) {
     setTracked({
       attempts,
       ignoreBefore:
-        attempts === 0 && latest
+        attempts === 0 && latest && latest.status !== "pending"
           ? latest.submittedAt + 1
           : tracked.ignoreBefore,
     });

@@ -1,13 +1,13 @@
 import { screen, waitFor } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { server } from "@/test-helpers/msw-server";
-import { testAuthUser } from "@/test-helpers/react";
+import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
 export const defaultJobFolder = "/testuser@bvbrc/home/Jobs";
@@ -85,9 +85,7 @@ export function StandInWorkspaceSelector({
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return (
     <QueryClientProvider client={queryClient}>
       <AuthBoundary user={{ ...testAuthUser, defaultJobFolder }}>

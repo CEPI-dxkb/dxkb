@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import OutputFolder from "@/components/services/output-folder";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 interface TestUser {
@@ -32,14 +33,10 @@ vi.mock("@/hooks/services/workspace/use-workspace-object-search", () => ({
 }));
 
 Element.prototype.scrollIntoView = vi.fn();
-// jsdom has no element scrolling; reduced motion skips the picker's animations.
+// jsdom has no element scrolling.
 Element.prototype.scrollTo = vi.fn();
 Element.prototype.setPointerCapture = vi.fn();
 Element.prototype.releasePointerCapture = vi.fn();
-Object.defineProperty(window, "matchMedia", {
-  configurable: true,
-  value: () => ({ matches: true }),
-});
 
 const home = "/alice@bvbrc/home";
 
@@ -77,6 +74,8 @@ function renderOutputFolder(
 }
 
 beforeEach(() => {
+  // Reduced motion skips the picker's animations.
+  stubMatchMedia(true);
   authState.user = { id: "alice", realm: "bvbrc" };
 });
 

@@ -1,4 +1,4 @@
-import type { ValidWorkspaceObjectTypes } from "./types";
+import { editTypeOptions, type ValidWorkspaceObjectTypes } from "./types";
 import { normalizeWorkspaceObjectType } from "./utils";
 
 /**
@@ -106,4 +106,28 @@ export function workspaceTypeName(type: string): string {
 /** A type's colour family; `neutral` for one the app does not list. */
 export function workspaceTypeKind(type: string): WorkspaceTypeKind {
   return infoOf(type)?.kind ?? "neutral";
+}
+
+export interface WorkspaceTypeOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * The types an item can be set to, plus the item's own when it is not one, by plain name. Two
+ * types that share a name (doc and docx, "Word document") add their ids to tell them apart.
+ */
+export function workspaceTypeOptions(current: string): WorkspaceTypeOption[] {
+  const ids =
+    current && !editTypeOptions.includes(current)
+      ? [current, ...editTypeOptions]
+      : editTypeOptions;
+  const names = ids.map(workspaceTypeName);
+  return ids
+    .map((id, index) => {
+      const name = names[index];
+      const shared = names.filter((other) => other === name).length > 1;
+      return { value: id, label: shared ? `${name} (${id})` : name };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
 }

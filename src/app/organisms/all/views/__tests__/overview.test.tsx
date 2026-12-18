@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { Suspense } from "react";
+import { Suspense, type ComponentProps, type ReactElement } from "react";
 import { vi } from "vitest";
 
 // The charts navigate on a slice click and the section error's Retry refreshes
@@ -18,12 +18,14 @@ vi.mock("@/components/organisms/metadata-distributions/lazy-charts", async () =>
   return { LazyBarChart: bar.BarChart, LazyDonutChart: donut.DonutChart };
 });
 
-import { server } from "@/test-helpers/msw-server";
-
 import {
   DataSummaryBoundary,
+  LandingOverview,
   MetadataDistributionsBoundary,
-} from "../overview";
+} from "@/components/organisms/landing-shell/landing-overview";
+import { server } from "@/test-helpers/msw-server";
+
+import { OverviewView } from "../overview";
 
 const baseUrl = "https://bvbrc.test/api-for-website";
 
@@ -63,6 +65,30 @@ afterEach(() => {
   delete process.env.BVBRC_WEBSITE_API_URL;
   vi.restoreAllMocks();
 });
+
+// The props the All overview hands the shared landing overview, so the sections render with its real wiring.
+function allOverviewProps() {
+  return (OverviewView() as ReactElement<ComponentProps<typeof LandingOverview>>)
+    .props;
+}
+
+function renderDataSummary() {
+  const { summaryTaxonIds, pathname } = allOverviewProps();
+  return renderServer(
+    DataSummaryBoundary({ taxonIds: summaryTaxonIds, pathname }),
+  );
+}
+
+function renderMetadataDistributions() {
+  const { metadataScope, metadataFields, pathname } = allOverviewProps();
+  return renderServer(
+    MetadataDistributionsBoundary({
+      scope: metadataScope,
+      fields: metadataFields,
+      pathname,
+    }),
+  );
+}
 
 // The PDB tile's `use` retries after its promise settles, so render in an async act.
 async function renderServer(node: Promise<React.ReactElement>) {
@@ -127,7 +153,7 @@ describe("All Organisms Overview", () => {
       serveSummaries();
       serveGenomeCounts();
 
-      await renderServer(DataSummaryBoundary());
+      await renderDataSummary();
 
       const genomes = screen.getByTestId("organism-kpi-count");
       expect(genomes).toHaveTextContent("16,360,000");
@@ -142,7 +168,7 @@ describe("All Organisms Overview", () => {
       serveSummaries();
       serveGenomeCounts();
 
-      await renderServer(DataSummaryBoundary());
+      await renderDataSummary();
 
       // By accessible name, so a tile whose link lost its label fails here.
       const hrefOf = (name: RegExp) =>
@@ -166,7 +192,7 @@ describe("All Organisms Overview", () => {
         ),
       );
 
-      await renderServer(DataSummaryBoundary());
+      await renderDataSummary();
 
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Data summary could not be loaded",
@@ -200,7 +226,7 @@ describe("All Organisms Overview", () => {
         }),
       );
 
-      await renderServer(MetadataDistributionsBoundary());
+      await renderMetadataDistributions();
 
       // A chart whose slices link to the Genomes tab is a group, not an img.
       expect(

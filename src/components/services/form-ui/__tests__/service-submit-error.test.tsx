@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
 import { useServiceFormSubmission } from "@/hooks/services/use-service-form-submission";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness } from "@/test-helpers/react";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -54,12 +55,6 @@ function renderWithClient(ui: ReactNode, queryClient: QueryClient) {
   );
 }
 
-function newClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-}
-
 describe("ServiceSubmitError", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -86,7 +81,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Submit" }));
@@ -121,7 +117,8 @@ describe("ServiceSubmitError", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("bad params 1");
@@ -144,6 +141,75 @@ describe("ServiceSubmitError", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("bad params 2");
   });
 
+  it("keeps a failure that arrives after a Reset pressed while the submission was pending", async () => {
+    let releaseSubmit!: () => void;
+    const submitHeld = new Promise<void>((resolve) => {
+      releaseSubmit = resolve;
+    });
+    server.use(
+      http.post(submitUrl, async () => {
+        await submitHeld;
+        return HttpResponse.json(
+          { error: "The job service did not respond", code: "upstream" },
+          { status: 504 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    });
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    releaseSubmit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The job service did not respond",
+    );
+  });
+
+  it("keeps that failure through a second Reset until the next Submit", async () => {
+    let attempt = 0;
+    let releaseFirst!: () => void;
+    const firstHeld = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    server.use(
+      http.post(submitUrl, async () => {
+        attempt += 1;
+        if (attempt === 1) await firstHeld;
+        return HttpResponse.json(
+          { error: `bad params ${String(attempt)}` },
+          { status: 400 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    });
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    releaseFirst();
+    expect(await screen.findByRole("alert")).toHaveTextContent("bad params 1");
+
+    // Attempts were already 0 when the failure arrived, so Reset sees no change.
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("bad params 1");
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("bad params 2");
+    });
+  });
+
   it("offers a way to check Jobs when the job service timed out", async () => {
     const message =
       "The BV-BRC job service did not respond within 30 s. Your job may still have been queued: check Jobs before you submit it again.";
@@ -153,7 +219,8 @@ describe("ServiceSubmitError", () => {
       ),
     );
     const user = userEvent.setup();
-    renderWithClient(<ServiceForm serviceName="BLAST" />, newClient());
+    const { queryClient } = createQueryClientHarness();
+    renderWithClient(<ServiceForm serviceName="BLAST" />, queryClient);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
 
@@ -176,7 +243,7 @@ describe("ServiceSubmitError", () => {
     );
     const user = userEvent.setup();
     // One client for the whole session: the mutation cache outlives navigation.
-    const queryClient = newClient();
+    const { queryClient } = createQueryClientHarness();
 
     const firstVisit = renderWithClient(
       <ServiceForm serviceName="BLAST" />,

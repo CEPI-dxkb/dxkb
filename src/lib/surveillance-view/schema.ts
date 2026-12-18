@@ -25,9 +25,3 @@ export const surveillanceViewRecordSchema = z.looseObject({
 export type SurveillanceViewRecord = z.infer<
   typeof surveillanceViewRecordSchema
 >;
-
-export {
-  formatCoordinates,
-  formatSourceDate,
-  isSurveillanceSampleId,
-} from "./helpers";

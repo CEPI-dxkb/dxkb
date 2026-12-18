@@ -8,7 +8,6 @@ const { mockAuth, exitImpersonation, suLoginDialogRender } = vi.hoisted(() => ({
     user: null as AuthUser | null,
     isAdmin: false,
     isImpersonating: false,
-    originalUsername: null as string | null,
   },
 }));
 

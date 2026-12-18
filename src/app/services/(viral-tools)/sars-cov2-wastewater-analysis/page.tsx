@@ -25,10 +25,6 @@ import {
   type SrrLibItem,
 } from "@/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/sars-cov2-wastewater-analysis-form-schema";
 import {
-  handleLibraryError as handleLibraryErrorUtil,
-  getPairedLibraryBuildFn,
-  getSingleLibraryBuildFn,
-  singleLibraryDuplicateMatcher,
   findNewSraLibraries,
   resolveSampleIdAndDate,
   getDefaultSampleIdFromPath,
@@ -37,6 +33,10 @@ import {
 import { sarsCov2WastewaterAnalysisService } from "@/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/sars-cov2-wastewater-analysis-service";
 import {
   buildBaseLibraryItem,
+  libraryErrorToast,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
+  singleLibraryDuplicateMatcher,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 import type { Library } from "@/types/services";
@@ -65,7 +65,6 @@ export default function SarsCov2WastewaterAnalysisPage() {
   >(() => Promise.resolve());
   const form = useWastewaterForm((value) => submitRef.current(value));
 
-  const outputPath = useSelector(form.store, (s) => s.values.output_path);
   const canSubmit = useSelector(form.store, (s) => s.canSubmit);
 
   const [pageState, setPageState] = useServicePageState({
@@ -167,17 +166,14 @@ export default function SarsCov2WastewaterAnalysisPage() {
   };
 
   const handlePairedLibraryAdd = () => {
-    const { sampleId, sampleLevelDate } = resolveSampleIdAndDate(
-      currentSampleId,
-      currentSampleDate,
-      pairedRead1 ?? undefined,
-    );
     addPairedLibrary({
       read1: pairedRead1,
       read2: pairedRead2,
-      buildLibrary: getPairedLibraryBuildFn(sampleId, sampleLevelDate),
+      buildLibrary: pairedLibraryBuilder(
+        resolveSampleIdAndDate(currentSampleId, currentSampleDate, pairedRead1),
+      ),
       onError: (msg) => {
-        handleLibraryErrorUtil(msg, toast);
+        libraryErrorToast(msg, toast);
       },
       onAfterAdd: () => {
         setPairedRead1(null);
@@ -188,17 +184,14 @@ export default function SarsCov2WastewaterAnalysisPage() {
   };
 
   const handleSingleLibraryAdd = () => {
-    const { sampleId, sampleLevelDate } = resolveSampleIdAndDate(
-      currentSampleId,
-      currentSampleDate,
-      singleRead ?? undefined,
-    );
     addSingleLibrary({
       read: singleRead,
-      buildLibrary: getSingleLibraryBuildFn(sampleId, sampleLevelDate),
+      buildLibrary: singleLibraryBuilder(
+        resolveSampleIdAndDate(currentSampleId, currentSampleDate, singleRead),
+      ),
       duplicateMatcher: singleLibraryDuplicateMatcher,
       onError: (msg) => {
-        handleLibraryErrorUtil(msg, toast);
+        libraryErrorToast(msg, toast);
       },
       onAfterAdd: () => {
         setSingleRead(null);
@@ -310,7 +303,6 @@ export default function SarsCov2WastewaterAnalysisPage() {
         <div className="md:col-span-12">
           <WastewaterParameters
             form={form}
-            outputPath={outputPath}
             onValidationChange={setIsOutputNameValid}
           />
         </div>
@@ -321,7 +313,6 @@ export default function SarsCov2WastewaterAnalysisPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit || !isOutputNameValid}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

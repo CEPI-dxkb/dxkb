@@ -7,10 +7,10 @@
  * `maintenance`: an immediate 503 with BV-BRC's HTML maintenance page.
  * `hang`: the connection is accepted and never answered, so the caller's own budget ends the wait.
  */
-export const outageShapes = ["maintenance", "hang"] as const;
+const outageShapes = ["maintenance", "hang"] as const;
 export type OutageShape = (typeof outageShapes)[number];
 
-export const outageServiceNamespaces = {
+const outageServiceNamespaces = {
   user: [
     "user",
     "user-auth",
@@ -44,7 +44,7 @@ export function outageSessionToken(
   return `un=${userId}|${directiveField}${entries.join(entrySeparator)}|e2e-outage-token`;
 }
 
-export type OutageDirective =
+type OutageDirective =
   | { kind: "none" }
   | { kind: "outages"; outages: SessionOutages }
   | { kind: "invalid"; reason: string };

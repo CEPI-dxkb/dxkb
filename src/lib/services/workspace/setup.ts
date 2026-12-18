@@ -6,6 +6,7 @@
  */
 
 import { UpstreamError } from "@/lib/api/upstream-failure";
+import { errorMessageOf } from "@/lib/utils";
 import { isWorkspaceHomeMissing } from "./workspace-errors";
 
 export const expectedHomeSubfolders = [
@@ -88,8 +89,7 @@ export async function ensureUserWorkspace(
     } catch (cause) {
       // The service stopped answering mid-run: stop writing.
       if (cause instanceof UpstreamError) throw cause;
-      failures[homePath] =
-        cause instanceof Error ? cause.message : String(cause);
+      failures[homePath] = errorMessageOf(cause);
     }
   }
 
@@ -108,7 +108,7 @@ export async function ensureUserWorkspace(
     created.push(...subfolderPaths);
   } catch (cause) {
     if (cause instanceof UpstreamError) throw cause;
-    const message = cause instanceof Error ? cause.message : String(cause);
+    const message = errorMessageOf(cause);
     for (const path of subfolderPaths) failures[path] = message;
   }
 

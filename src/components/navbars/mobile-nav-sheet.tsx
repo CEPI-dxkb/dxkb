@@ -7,8 +7,7 @@ import { MobileSheetNavigation } from "@/components/navbars/mobile-sheet-navigat
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useRecentWorkspaceFolders } from "@/hooks/use-recent-workspace-folders";
-import { loadFavorites } from "@/lib/services/workspace/favorites";
-import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
+import { workspaceFavoritesQuery } from "@/lib/services/workspace/favorites-query";
 
 interface MobileNavSheetProps {
   open: boolean;
@@ -31,10 +30,8 @@ export function MobileNavSheet({
   finalFocus,
 }: MobileNavSheetProps) {
   const favorites = useQuery({
-    queryKey: workspaceQueryKeys.favorites(wsUsername),
-    queryFn: () => loadFavorites(wsUsername),
+    ...workspaceFavoritesQuery(wsUsername),
     enabled: isAuthenticated && !!wsUsername && open,
-    staleTime: 2 * 60 * 1000,
   });
   const favoritesRetry = useRetryKeepingError(favorites, wsUsername);
 

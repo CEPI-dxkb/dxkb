@@ -1,3 +1,4 @@
+import { formatInteger } from "@/lib/number-format";
 import {
   fastaAcceptTypes,
   fastaContentType,
@@ -263,10 +264,6 @@ export function resolveCollectionDownloadSpec(
   };
 }
 
-function count(value: number): string {
-  return value.toLocaleString("en-US");
-}
-
 /**
  * The tile and the gateway share this reason so they cannot disagree about a
  * limit.
@@ -283,17 +280,17 @@ export function downloadUnavailableReason({
   if (rows === 0)
     return scope === "selected" ? "Select rows first" : "No matching rows";
   if (scope === "selected" && rows > maxSelectionDownloadRows)
-    return `Selections: ${count(maxSelectionDownloadRows)} rows at most`;
+    return `Selections: ${formatInteger(maxSelectionDownloadRows)} rows at most`;
   if (scope === "all" && rows > maxQueryDownloadRows)
-    return `Over ${count(maxQueryDownloadRows)} rows: narrow the filters`;
+    return `Over ${formatInteger(maxQueryDownloadRows)} rows: narrow the filters`;
   if (format === "xlsx" && rows > maxExcelRows)
-    return `Over Excel's ${count(maxExcelRows + 1)}-row limit`;
+    return `Over Excel's ${formatInteger(maxExcelRows + 1)}-row limit`;
   if (
     isSequenceDownloadFormat(format) &&
     scope === "all" &&
     rows > maxSequenceQueryRows
   )
-    return `Sequences: ${count(maxSequenceQueryRows)} rows at most`;
+    return `Sequences: ${formatInteger(maxSequenceQueryRows)} rows at most`;
   return null;
 }
 

@@ -1,9 +1,12 @@
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { noop } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { DataRepository } from "../client";
 import {
   collectionQueryOptions,
@@ -81,9 +84,7 @@ describe("facetCountQueryOptions", () => {
 
   it("aborts a shared read only once every facet waiting on it is cancelled", async () => {
     const { repository, collection } = pendingRepository();
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient: client } = createQueryClientHarness();
     const [status, host] = ["genome_status", "host_name"].map((field) =>
       facetCountQueryOptions(repository, "genome", scope, field),
     );
@@ -103,9 +104,7 @@ describe("facetCountQueryOptions", () => {
 
   it("sends nothing when every facet is cancelled before the read goes out", async () => {
     const { repository, collection } = pendingRepository();
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient: client } = createQueryClientHarness();
     const status = facetCountQueryOptions(
       repository,
       "genome",
@@ -136,9 +135,7 @@ describe("facetCountQueryOptions", () => {
         host_name: [{ value: "Human", count: 4 }],
       },
     });
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient: client } = createQueryClientHarness();
 
     const [status, host] = await Promise.all(
       ["genome_status", "host_name"].map((field) =>

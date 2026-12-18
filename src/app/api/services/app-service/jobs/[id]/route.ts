@@ -11,13 +11,6 @@ export const GET = withAuth<RouteParams>(
   async (_request: NextRequest, { token, params }) => {
     const { id: jobId } = await params;
 
-    if (!jobId) {
-      return NextResponse.json(
-        { error: "Job ID is required" },
-        { status: 400 },
-      );
-    }
-
     const appService = createAppService(token);
 
     const task = await appService.queryTask(jobId);

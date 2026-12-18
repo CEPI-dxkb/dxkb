@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { DataTableInstance, DataTableProps } from "./data-table";
+import type {
+  DataTableColumn,
+  DataTableInstance,
+  DataTableProps,
+} from "./data-table";
 import { useDataTableDownload } from "./use-data-table-download";
 
 interface DataTableControlsProps {
   table: DataTableInstance;
+  columns: DataTableColumn[];
   resource: string;
   selectedIds?: string[];
   isAllPagesSelected: boolean;
@@ -15,6 +20,7 @@ interface DataTableControlsProps {
 
 export function DataTableControls({
   table,
+  columns,
   resource,
   selectedIds,
   isAllPagesSelected,
@@ -32,6 +38,7 @@ export function DataTableControls({
   const columnMenuRef = useRef<HTMLDivElement>(null);
   const { downloadingButton, handleDownload } = useDataTableDownload({
     table,
+    columns,
     resource,
     selectedIds,
     isAllPagesSelected,

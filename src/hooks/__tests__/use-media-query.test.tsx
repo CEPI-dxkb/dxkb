@@ -78,20 +78,19 @@ describe("useMediaQuery", () => {
     vi.unstubAllGlobals();
   });
 
-  it("answers the caller's fallback on the server", () => {
-    stubQueryList(false);
-    function Probe({ serverMatches }: { serverMatches?: boolean }) {
-      return <span>{String(useMediaQuery(query, serverMatches))}</span>;
+  it("is false on the server", () => {
+    stubQueryList(true);
+    function Probe() {
+      return <span>{String(useMediaQuery(query))}</span>;
     }
 
-    expect(renderToString(<Probe serverMatches />)).toContain(">true<");
     expect(renderToString(<Probe />)).toContain(">false<");
   });
 
-  it("answers the real query in the browser, whatever the fallback", () => {
-    stubQueryList(false);
-    const { result } = renderHook(() => useMediaQuery(query, true));
+  it("answers the real query in the browser", () => {
+    stubQueryList(true);
+    const { result } = renderHook(() => useMediaQuery(query));
 
-    expect(result.current).toBe(false);
+    expect(result.current).toBe(true);
   });
 });

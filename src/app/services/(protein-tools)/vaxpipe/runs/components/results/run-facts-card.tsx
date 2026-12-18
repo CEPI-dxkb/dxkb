@@ -2,17 +2,17 @@
 
 import { useId, type ReactNode } from "react";
 
+import { CopyTextButton } from "@/components/shared/copy-text-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
 import { rowMedianDelta } from "@/lib/vaxpipe/results/box-plot";
-import { formatCount } from "@/lib/vaxpipe/results/format";
+import { formatInteger } from "@/lib/number-format";
 import {
   branchLabels,
   type ResultsManifest,
 } from "@/lib/vaxpipe/results/types";
 
-import { CopyTextButton } from "../copy-text-button";
 import { RunFact } from "../run-header";
 import { DeltaReuValue } from "./delta-reu-value";
 import type { SelectedMutation } from "./results-selection";
@@ -53,7 +53,7 @@ function SelectedMutationFacts({ selected }: { selected: SelectedMutation }) {
     <FactGroup title="Selected mutation">
       <RunFact label="Mutation">{row.label}</RunFact>
       <RunFact label="Branch">{branchLabels[branch]}</RunFact>
-      <RunFact label="Count">{formatCount(row.count)}</RunFact>
+      <RunFact label="Count">{formatInteger(row.count)}</RunFact>
       <RunFact label="Median ΔREU">
         <DeltaReuValue value={rowMedianDelta(row)} />
       </RunFact>
@@ -62,7 +62,7 @@ function SelectedMutationFacts({ selected }: { selected: SelectedMutation }) {
       </RunFact>
       <RunFact label="n">
         <span className="tabular-nums">
-          {sampleCount === null ? emDash : formatCount(sampleCount)}
+          {sampleCount === null ? emDash : formatInteger(sampleCount)}
         </span>
       </RunFact>
     </FactGroup>

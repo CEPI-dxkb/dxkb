@@ -2,6 +2,7 @@ import { Info, TriangleAlert } from "lucide-react";
 
 import { SectionRetryButton } from "@/components/organisms/shared/section-retry-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { formatCountOf } from "@/lib/number-format";
 import type { OrganismGeoDistribution } from "@/lib/services/organisms/types";
 
 import type { GeoMapState } from "./types";
@@ -12,8 +13,6 @@ export interface MapEmptyMessage {
   /** The county query failed: drawn as a destructive alert with Retry, not as a neutral notice. */
   failed?: boolean;
 }
-
-const countFormatter = new Intl.NumberFormat("en-US");
 
 /** What to tell the user about a view whose regions have no genomes. */
 export function describeEmptyView(
@@ -43,7 +42,7 @@ export function describeEmptyView(
   }
   return {
     title: "No county-level data for this taxon.",
-    description: `${name} has ${countFormatter.format(genomes)} ${genomes === 1 ? "genome" : "genomes"}, but county-level data is unavailable.`,
+    description: `${name} has ${formatCountOf(genomes, "genome", "genomes")}, but county-level data is unavailable.`,
   };
 }
 

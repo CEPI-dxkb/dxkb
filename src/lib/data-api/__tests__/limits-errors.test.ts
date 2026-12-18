@@ -10,10 +10,12 @@ import {
   isDataResource,
 } from "../errors";
 import {
+  isDataApiIdentifier,
   maxFields,
   maxIdentifierLength,
   maxSelectedRows,
   pageSize,
+  positiveIntegerIdPattern,
 } from "../limits";
 
 const srcRoot = resolve(__dirname, "../../..");
@@ -24,6 +26,22 @@ describe("data-api/limits and data-api/errors", () => {
     expect(maxSelectedRows).toBe(500);
     expect(maxFields).toBe(200);
     expect(maxIdentifierLength).toBe(1_000);
+  });
+
+  it("accepts an identifier of 1 to maxIdentifierLength characters", () => {
+    expect(isDataApiIdentifier("sample/1")).toBe(true);
+    expect(isDataApiIdentifier("x".repeat(maxIdentifierLength))).toBe(true);
+    expect(isDataApiIdentifier("")).toBe(false);
+    expect(isDataApiIdentifier("x".repeat(maxIdentifierLength + 1))).toBe(false);
+  });
+
+  it("matches only digit strings with a non-zero digit as a positive integer id", () => {
+    expect(positiveIntegerIdPattern.test("00042")).toBe(true);
+    expect(positiveIntegerIdPattern.test("562")).toBe(true);
+    expect(positiveIntegerIdPattern.test("0")).toBe(false);
+    expect(positiveIntegerIdPattern.test("1.5")).toBe(false);
+    expect(positiveIntegerIdPattern.test("-1")).toBe(false);
+    expect(positiveIntegerIdPattern.test("")).toBe(false);
   });
 
   it("constructs DataApiValidationError with status 400", () => {

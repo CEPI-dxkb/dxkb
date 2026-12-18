@@ -2,8 +2,9 @@ import "server-only";
 
 import { upstreamCauseCode, UpstreamError } from "@/lib/api/upstream-failure";
 import type { VaxpipeRunParams } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
+import { property } from "@/lib/utils";
 
-import { goweCall, goweFailure, property } from "./gowe-http";
+import { goweCall, goweFailure } from "./gowe-http";
 import {
   buildVaxpipeGoweSubmission,
   vaxpipeFixtures,

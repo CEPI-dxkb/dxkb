@@ -64,73 +64,46 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const searchRequest = () =>
-  mockNextRequest({
-    url: "http://localhost:3019/api/services/genome/search",
-    searchParams: { q: "Escherichia" },
-  });
-
-describe("genome search and lookup on an upstream outage", () => {
-  it("search answers a connect timeout with 504 instead of a bare 'fetch failed'", async () => {
-    server.use(
-      http.get(`${dataApi}/genome/`, () => {
-        throw connectTimeout();
-      }),
-    );
-
-    const response = await genomeSearch(searchRequest(), {});
-    expect(response.status).toBe(504);
-    await expect(response.json()).resolves.toEqual({
-      error:
-        "The BV-BRC data service did not respond (connection timed out after 10 s).",
-      code: "upstream",
-    });
-  });
-
-  it("search gives up after its budget", async () => {
-    shortenTimeouts();
-    server.use(http.get(`${dataApi}/genome/`, neverRespond));
-
-    const response = await genomeSearch(searchRequest(), {});
-    expect(response.status).toBe(504);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "The BV-BRC data service did not respond (timed out after 20 s).",
-    });
-  });
-
-  it("by-ids keeps the upstream status for a 503 page without forwarding HTML", async () => {
-    server.use(http.get(`${dataApi}/genome/`, () => maintenancePage()));
-
-    const response = await genomeByIds(
-      mockNextRequest({ method: "POST", body: { genome_ids: ["83332.12"] } }),
-      {},
-    );
-    expect(response.status).toBe(503);
-    const text = await response.text();
-    expect(JSON.parse(text)).toEqual({
-      error: "BV-BRC genome lookup failed: 503 Service Unavailable",
-    });
-    expect(text).not.toContain("<");
-  });
-});
+const postRequest = (body: unknown) => () =>
+  mockNextRequest({ method: "POST", body });
 
 describe.each([
   {
     name: "feature from-group",
     handler: featureFromGroup,
     upstreamUrl: `${websiteApi}/genome_feature/`,
-    body: { feature_group_path: "/user@bvbrc/home/Feature Groups/g" },
+    request: postRequest({
+      feature_group_path: "/user@bvbrc/home/Feature Groups/g",
+    }),
     rejection: "BV-BRC feature lookup failed: 400 Bad Request",
   },
   {
     name: "genome validate-viral",
     handler: genomeValidateViral,
     upstreamUrl: `${dataApi}/genome/`,
-    body: { genome_ids: ["83332.12"] },
+    request: postRequest({ genome_ids: ["83332.12"] }),
     rejection: "BV-BRC genome validation failed: 400 Bad Request",
   },
-])("$name on an upstream outage", ({ handler, upstreamUrl, body, rejection }) => {
-  const call = () => handler(mockNextRequest({ method: "POST", body }), {});
+  {
+    name: "genome by-ids",
+    handler: genomeByIds,
+    upstreamUrl: `${dataApi}/genome/`,
+    request: postRequest({ genome_ids: ["83332.12"] }),
+    rejection: "BV-BRC genome lookup failed: 400 Bad Request",
+  },
+  {
+    name: "genome search",
+    handler: genomeSearch,
+    upstreamUrl: `${dataApi}/genome/`,
+    request: () =>
+      mockNextRequest({
+        url: "http://localhost:3019/api/services/genome/search",
+        searchParams: { q: "Escherichia" },
+      }),
+    rejection: "BV-BRC genome search failed: 400 Bad Request",
+  },
+])("$name on an upstream outage", ({ handler, upstreamUrl, request, rejection }) => {
+  const call = () => handler(request(), {});
 
   it("answers a connect timeout with 504 instead of a bare 'fetch failed'", async () => {
     server.use(

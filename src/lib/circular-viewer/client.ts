@@ -2,12 +2,10 @@
  * Answers are cached only by TanStack Query, so `queryClient.clear()` on an
  * account change drops them; nothing registers with `account-caches.ts`.
  */
-import { httpFailure } from "@/lib/data-api/route-failure-client";
-import { toQueryString } from "@/lib/url";
+import { getOperationJson } from "@/lib/data-api/route-failure-client";
 import type {
   CircularContigsResult,
   CircularTrackResult,
-  CircularViewerOperation,
   CustomTrackQuery,
   GcResult,
   PresetTrackId,
@@ -34,22 +32,9 @@ export const circularViewerQueryKeys = {
     [...circularViewerQueryKeys.all, "gc", genomeId] as const,
 };
 
-async function getJson<T>(
-  operation: CircularViewerOperation,
-  query: Record<string, string>,
-  subject: string,
-  signal?: AbortSignal,
-): Promise<T> {
-  const response = await fetch(
-    `${basePath}/${operation}?${toQueryString(new URLSearchParams(query))}`,
-    { credentials: "include", signal },
-  );
-  if (!response.ok) throw await httpFailure(response, subject);
-  return (await response.json()) as T;
-}
-
 export function loadContigs(genomeId: string, signal?: AbortSignal) {
-  return getJson<CircularContigsResult>(
+  return getOperationJson<CircularContigsResult>(
+    basePath,
     "contigs",
     { genomeId },
     `sequences of genome ${genomeId}`,
@@ -62,7 +47,8 @@ export function loadPresetTrack(
   preset: PresetTrackId,
   signal?: AbortSignal,
 ) {
-  return getJson<CircularTrackResult>(
+  return getOperationJson<CircularTrackResult>(
+    basePath,
     "track",
     { genomeId, preset },
     `${preset} features of genome ${genomeId}`,
@@ -75,7 +61,8 @@ export function loadCustomTrack(
   query: CustomTrackQuery,
   signal?: AbortSignal,
 ) {
-  return getJson<CircularTrackResult>(
+  return getOperationJson<CircularTrackResult>(
+    basePath,
     "custom",
     {
       genomeId,
@@ -89,7 +76,8 @@ export function loadCustomTrack(
 }
 
 export function loadGc(genomeId: string, signal?: AbortSignal) {
-  return getJson<GcResult>(
+  return getOperationJson<GcResult>(
+    basePath,
     "gc",
     { genomeId },
     `GC content of genome ${genomeId}`,

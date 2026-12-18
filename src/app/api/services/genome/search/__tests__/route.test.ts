@@ -194,7 +194,7 @@ describe("GET /api/services/genome/search", () => {
     expect(await json(res)).toEqual({ results: genomes });
   });
 
-  it("returns upstream error status on non-ok response", async () => {
+  it("answers an upstream 5xx with the outage wording and its status", async () => {
     server.use(
       http.get("http://mock-api/genome/", () => {
         return new HttpResponse("error", {
@@ -212,7 +212,9 @@ describe("GET /api/services/genome/search", () => {
 
     expect(res.status).toBe(503);
     expect(await json(res)).toEqual({
-      error: "BV-BRC genome search failed: 503 Service Unavailable",
+      error:
+        "The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: error).",
+      code: "upstream",
     });
   });
 });

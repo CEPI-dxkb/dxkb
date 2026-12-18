@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
@@ -261,5 +261,64 @@ describe("RatingButtons", () => {
       expect(toastError).toHaveBeenCalledTimes(2);
     });
     expect(ratingOf(queryClient, "A")).toBeNull();
+  });
+});
+
+describe("copy button", () => {
+  const clipboardDescriptor = Object.getOwnPropertyDescriptor(
+    navigator,
+    "clipboard",
+  );
+
+  function setClipboard(value: unknown) {
+    Object.defineProperty(navigator, "clipboard", {
+      value,
+      configurable: true,
+    });
+  }
+
+  function renderMessage() {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CopilotAssistantMessage sessionId="s1" message={message("A")} />
+      </QueryClientProvider>,
+    );
+  }
+
+  afterEach(() => {
+    if (clipboardDescriptor) {
+      Object.defineProperty(navigator, "clipboard", clipboardDescriptor);
+    } else {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("copies the answer and names the button Copied", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setClipboard({ writeText });
+    renderMessage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
+
+    expect(writeText).toHaveBeenCalledWith("Answer A");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
+  });
+
+  it("toasts the reason, and does not throw, when the page has no clipboard", async () => {
+    const toastError = vi.spyOn(toast, "error");
+    onTestFinished(() => {
+      toastError.mockRestore();
+    });
+    setClipboard(undefined);
+    renderMessage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "Could not copy to the clipboard: the page has no clipboard access (it needs a secure connection)",
+      );
+    });
+    expect(screen.getByRole("button", { name: "Copy message" })).toBeVisible();
   });
 });

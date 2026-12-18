@@ -30,5 +30,3 @@ export const strainViewRecordSchema = z.extend(strainRecordSchema, {
 });
 
 export type StrainViewRecord = z.infer<typeof strainViewRecordSchema>;
-
-export { isStrainId } from "./id";

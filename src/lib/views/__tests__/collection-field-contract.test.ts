@@ -31,12 +31,13 @@ import { strainFields } from "@/constants/datafields/strain";
 import { surveillanceFields } from "@/constants/datafields/surveillance";
 import { taxonomyFields } from "@/constants/datafields/taxonomy";
 import type { DataField, DataFieldMap } from "@/constants/datafields/types";
-import { resourceRegistry, type DataResource } from "@/lib/data-api";
+import { resourceRegistry } from "@/lib/data-api/resources";
+import type { DataResource } from "@/lib/data-api";
 import { validateDataApiRequest } from "@/lib/data-api/validation";
 import { isChildCollectionParam } from "../child-collection-state";
 import type { DerivedFieldMetadata } from "../field-metadata";
 import {
-  genomeSequenceColumns,
+  genomeSequenceCollectionProfile,
   interactionCollectionOptions,
   interactionColumns,
   sequenceFeatureColumns,
@@ -450,7 +451,7 @@ describe("profile column adapters", () => {
   it("links Genome Name to the genome page in Feature, Sequences and Domains grids", () => {
     const grids = {
       feature: featureMetadata.columns,
-      sequences: genomeSequenceColumns,
+      sequences: genomeSequenceCollectionProfile.columns,
       domains: proteinFeatureMetadata.columns,
     };
     for (const [grid, columns] of Object.entries(grids)) {
@@ -464,7 +465,10 @@ describe("profile column adapters", () => {
       featureMetadata.columns.map((column) => [column.id, column]),
     );
     const sequences = new Map(
-      genomeSequenceColumns.map((column) => [column.id, column]),
+      genomeSequenceCollectionProfile.columns.map((column) => [
+        column.id,
+        column,
+      ]),
     );
 
     // A missing column would also read as an undefined valueHref, so each one must exist first.
@@ -516,7 +520,7 @@ describe("interactions table links", () => {
 describe("child-resource columns", () => {
   const childCases: [string, DataResource, readonly { id: string; sortable?: boolean }[]][] =
     [
-      ["genome sequence", "genome_sequence", genomeSequenceColumns],
+      ["genome sequence", "genome_sequence", genomeSequenceCollectionProfile.columns],
       ["interaction", "ppi", interactionColumns],
       ["sequence feature", "sequence_feature", sequenceFeatureColumns],
     ];

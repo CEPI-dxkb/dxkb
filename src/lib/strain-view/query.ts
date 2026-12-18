@@ -1,9 +1,9 @@
-import { booleanFilterValues, validateRql } from "@/lib/data-api";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import { booleanFilterValues } from "@/lib/data-api";
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import {
   structuralFilterRql,
@@ -23,9 +23,11 @@ export const strainCollectionOptions: CollectionStateOptions = {
 export function parseStrainCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, strainCollectionOptions);
-  if (state.rql) state.rql = validateRql("strain", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "strain",
+    params,
+    strainCollectionOptions,
+  );
 }
 
 export function strainStructuralRql(

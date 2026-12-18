@@ -23,11 +23,6 @@ import type {
 } from "@/lib/vaxpipe/results/types";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 
-export type {
-  BranchResult,
-  BranchResultStatus,
-} from "@/lib/vaxpipe/results/branch";
-
 /** The size is in the key because the read is checked against it: a file rewritten to another size is a different read. */
 const resultFileKey = (file: ResultFile) =>
   ["vaxpipe", "results-file", file.path, file.sizeBytes] as const;

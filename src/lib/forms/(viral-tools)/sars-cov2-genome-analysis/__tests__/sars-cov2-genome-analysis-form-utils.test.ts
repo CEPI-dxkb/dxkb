@@ -1,48 +1,11 @@
-vi.mock("@/lib/forms/tanstack-library-selection", () => ({
-  getPairedLibraryName: vi.fn((r1: string, r2: string) => r1 + " & " + r2),
-  getSingleLibraryName: vi.fn((r: string) => r),
-}));
 vi.mock("@/types/services", () => ({}));
 
 import {
-  handleLibraryError,
-  getPairedLibraryBuildFn,
-  getSingleLibraryBuildFn,
-  singleLibraryDuplicateMatcher,
+  singleLibraryBuilderForPlatform,
   sanitizeTaxonomyForOutputName,
   computeOutputName,
   transformSarsCov2GenomeAnalysisParams,
 } from "../sars-cov2-genome-analysis-form-utils";
-
-describe("handleLibraryError", () => {
-  it("shows duplicate library toast for paired duplicate message", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError(
-      "This paired library has already been added",
-      toast,
-    );
-    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
-      description: "This paired library has already been added",
-    });
-  });
-
-  it("shows duplicate library toast for single duplicate message", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError(
-      "This single library has already been added",
-      toast,
-    );
-    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
-      description: "This single library has already been added",
-    });
-  });
-
-  it("shows generic error toast for other messages", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError("File not found", toast);
-    expect(toast.error).toHaveBeenCalledWith("File not found");
-  });
-});
 
 describe("sanitizeTaxonomyForOutputName", () => {
   it("removes pipes", () => {
@@ -225,26 +188,9 @@ describe("transformSarsCov2GenomeAnalysisParams", () => {
   });
 });
 
-describe("getPairedLibraryBuildFn", () => {
-  it("returns a function that builds a paired library with platform", () => {
-    const buildFn = getPairedLibraryBuildFn("illumina");
-    const result = buildFn("/ws/r1.fq", "/ws/r2.fq", "p1");
-
-    expect(result.library).toEqual(
-      expect.objectContaining({
-        id: "p1",
-        type: "paired",
-        files: ["/ws/r1.fq", "/ws/r2.fq"],
-        platform: "illumina",
-      }),
-    );
-  });
-});
-
-describe("getSingleLibraryBuildFn", () => {
+describe("singleLibraryBuilderForPlatform", () => {
   it("returns a library with platform when platform is provided", () => {
-    const buildFn = getSingleLibraryBuildFn("nanopore");
-    const result = buildFn("/ws/reads.fq");
+    const result = singleLibraryBuilderForPlatform("nanopore")("/ws/reads.fq");
 
     expect(result.library).toEqual(
       expect.objectContaining({
@@ -256,27 +202,9 @@ describe("getSingleLibraryBuildFn", () => {
   });
 
   it("returns error when platform is null", () => {
-    const buildFn = getSingleLibraryBuildFn(null);
-    const result = buildFn("/ws/reads.fq");
+    const result = singleLibraryBuilderForPlatform(null)("/ws/reads.fq");
 
     expect(result.library).toBeUndefined();
     expect(result.error).toBe("Platform must be selected for single read library");
-  });
-});
-
-describe("singleLibraryDuplicateMatcher", () => {
-  it("returns true when id and type match", () => {
-    const library = { id: "/ws/reads.fq", type: "single" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(true);
-  });
-
-  it("returns false when id matches but type is not single", () => {
-    const library = { id: "/ws/reads.fq", type: "paired" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
-  });
-
-  it("returns false when type matches but id differs", () => {
-    const library = { id: "/ws/other.fq", type: "single" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
   });
 });

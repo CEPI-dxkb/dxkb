@@ -1,4 +1,4 @@
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 interface YAxisTicksProps {
   ticks: number[];
@@ -28,7 +28,7 @@ export function YAxisTicks({ ticks, yScale, innerWidth, tickClassName }: YAxisTi
             fontSize={11}
             className="fill-muted-foreground tabular-nums"
           >
-            {numberFormatter.format(tick)}
+            {formatInteger(tick)}
           </text>
         </g>
       ))}

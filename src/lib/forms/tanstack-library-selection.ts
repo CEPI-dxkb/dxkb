@@ -1,13 +1,34 @@
 import { useState, useEffect, useRef } from "react";
 import type { AnyFormApi } from "@tanstack/react-form";
+import type { toast as sonnerToast } from "sonner";
+import type { BaseLibraryItem } from "@/lib/forms/shared-schemas";
 import type { Library } from "@/types/services";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
-export interface BaseLibraryItem {
-  _id: string;
-  _type: "paired" | "single" | "srr_accession";
-  read?: string;
-  read1?: string;
-  read2?: string;
+export const duplicatePairedLibraryMessage =
+  "This paired library has already been added";
+export const duplicateSingleLibraryMessage =
+  "This single library has already been added";
+
+export function libraryErrorToast(
+  message: string,
+  toast: Pick<typeof sonnerToast, "error">,
+): void {
+  if (
+    message === duplicatePairedLibraryMessage ||
+    message === duplicateSingleLibraryMessage
+  ) {
+    toast.error("Duplicate library", { description: message });
+    return;
+  }
+  toast.error(message);
+}
+
+export function singleLibraryDuplicateMatcher(
+  library: Library,
+  read: string,
+): boolean {
+  return library.id === read && library.type === "single";
 }
 
 export interface BuildLibraryResult {
@@ -25,9 +46,6 @@ export interface AddPairedLibraryOptions {
   ) => BuildLibraryResult;
   onError?: (message: string) => void;
   onAfterAdd?: (library: Library) => void;
-  missingMessage?: string;
-  sameFileMessage?: string;
-  duplicateMessage?: string;
 }
 
 export interface AddSingleLibraryOptions {
@@ -35,8 +53,6 @@ export interface AddSingleLibraryOptions {
   buildLibrary: (read: string) => BuildLibraryResult;
   onError?: (message: string) => void;
   onAfterAdd?: (library: Library) => void;
-  missingMessage?: string;
-  duplicateMessage?: string;
   duplicateMatcher?: (library: Library, read: string) => boolean;
 }
 
@@ -66,11 +82,50 @@ export function getPairedLibraryId(read1: string, read2: string): string {
 }
 
 export function getPairedLibraryName(read1: string, read2: string): string {
-  return `P(${read1.split("/").pop() ?? ""}, ${read2.split("/").pop() ?? ""})`;
+  return `P(${lastSegment(read1)}, ${lastSegment(read2)})`;
 }
 
 export function getSingleLibraryName(read: string): string {
-  return `S(${read.split("/").pop() ?? ""})`;
+  return `S(${lastSegment(read)})`;
+}
+
+export function pairedLibrary(
+  read1: string,
+  read2: string,
+  extra?: Partial<Library>,
+): Library {
+  return {
+    id: getPairedLibraryId(read1, read2),
+    name: getPairedLibraryName(read1, read2),
+    type: "paired",
+    files: [read1, read2],
+    ...extra,
+  };
+}
+
+export function singleLibrary(
+  read: string,
+  extra?: Partial<Library>,
+): Library {
+  return {
+    id: read,
+    name: getSingleLibraryName(read),
+    type: "single",
+    files: [read],
+    ...extra,
+  };
+}
+
+export function pairedLibraryBuilder(
+  extra?: Partial<Library>,
+): AddPairedLibraryOptions["buildLibrary"] {
+  return (read1, read2) => ({ library: pairedLibrary(read1, read2, extra) });
+}
+
+export function singleLibraryBuilder(
+  extra?: Partial<Library>,
+): AddSingleLibraryOptions["buildLibrary"] {
+  return (read) => ({ library: singleLibrary(read, extra) });
 }
 
 export function findNewSraLibraries(
@@ -149,28 +204,19 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
 
   const addPairedLibrary = (options: AddPairedLibraryOptions) => {
     if (!options.read1 || !options.read2) {
-      options.onError?.(
-        options.missingMessage ??
-          "Both read files must be selected for paired library",
-      );
+      options.onError?.("Both read files must be selected for paired library");
       return;
     }
 
     if (options.read1 === options.read2) {
-      options.onError?.(
-        options.sameFileMessage ??
-          "READ FILE 1 and READ FILE 2 cannot be the same",
-      );
+      options.onError?.("READ FILE 1 and READ FILE 2 cannot be the same");
       return;
     }
 
     const libraryId = getPairedLibraryId(options.read1, options.read2);
     const isDuplicate = selectedLibraries.some((lib) => lib.id === libraryId);
     if (isDuplicate) {
-      options.onError?.(
-        options.duplicateMessage ??
-          "This paired library has already been added",
-      );
+      options.onError?.(duplicatePairedLibraryMessage);
       return;
     }
 
@@ -190,7 +236,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
 
   const addSingleLibrary = (options: AddSingleLibraryOptions) => {
     if (!options.read) {
-      options.onError?.(options.missingMessage ?? "Read file must be selected");
+      options.onError?.("Read file must be selected");
       return;
     }
 
@@ -200,10 +246,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
         : lib.id === options.read,
     );
     if (isDuplicate) {
-      options.onError?.(
-        options.duplicateMessage ??
-          "This single library has already been added",
-      );
+      options.onError?.(duplicateSingleLibraryMessage);
       return;
     }
 

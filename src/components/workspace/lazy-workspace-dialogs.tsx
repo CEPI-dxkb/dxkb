@@ -3,8 +3,7 @@
 import { LazyDialog, useDialogModulePending } from "@/components/shared/lazy-dialog";
 import { lazyModule } from "@/lib/lazy-module";
 import type { CopyToDialogProps } from "./copy-to-dialog";
-import type { CreateFolderDialogProps } from "./create-folder-dialog";
-import type { CreateWorkspaceDialogProps } from "./create-workspace-dialog";
+import type { CreateNamedDialogProps } from "./create-named-dialog";
 import type { DeleteConfirmDialogProps } from "./delete-confirm-dialog";
 import type { DownloadOptionsDialogProps } from "./download-options-dialog";
 import type { EditTypeDialogProps } from "./edit-type-dialog";
@@ -12,11 +11,13 @@ import type { UploadDialogProps } from "./upload-dialog";
 
 // The Workspace's dialogs load on first open: a static import would put them in the route's
 // first-load chunk. `WorkspaceDialogs` keeps each mounted after its first open, so a close still plays its exit.
+const createNamedDialog = lazyModule(() => import("./create-named-dialog"));
+
 const dialogs = {
   copy: lazyModule(() => import("./copy-to-dialog")),
   editType: lazyModule(() => import("./edit-type-dialog")),
-  createFolder: lazyModule(() => import("./create-folder-dialog")),
-  createWorkspace: lazyModule(() => import("./create-workspace-dialog")),
+  createFolder: createNamedDialog,
+  createWorkspace: createNamedDialog,
   upload: lazyModule(() => import("./upload-dialog")),
   downloadOptions: lazyModule(() => import("./download-options-dialog")),
   delete: lazyModule(() => import("./delete-confirm-dialog")),
@@ -52,28 +53,15 @@ export function LazyEditTypeDialog(props: EditTypeDialogProps) {
   );
 }
 
-export function LazyCreateFolderDialog(props: CreateFolderDialogProps) {
+export function LazyCreateNamedDialog(props: CreateNamedDialogProps) {
   return (
     <LazyDialog
-      dialog={dialogs.createFolder}
+      dialog={createNamedDialog}
       open={props.open}
       onOpenChange={props.onOpenChange}
-      name="New folder"
+      name={`New ${props.noun.toLowerCase()}`}
     >
-      {(module) => <module.CreateFolderDialog {...props} />}
-    </LazyDialog>
-  );
-}
-
-export function LazyCreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
-  return (
-    <LazyDialog
-      dialog={dialogs.createWorkspace}
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      name="New workspace"
-    >
-      {(module) => <module.CreateWorkspaceDialog {...props} />}
+      {(module) => <module.CreateNamedDialog {...props} />}
     </LazyDialog>
   );
 }

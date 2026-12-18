@@ -3,10 +3,10 @@
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, FolderOpen } from "lucide-react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
 import {
@@ -25,9 +25,9 @@ import {
 } from "@/lib/jobs/formatting";
 import { getJobResultView, type JobResultLayout } from "@/lib/jobs/result-views";
 import { serviceDisplayName } from "@/lib/services/service-names";
-import { cn, formatUserFacingErrorMessage, noop } from "@/lib/utils";
+import { cn, noop } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
-import { JobLogTail, lineNumberAt } from "./job-log-tail";
+import { JobLogTail, JobOutputError, lineNumberAt } from "./job-log-tail";
 import { JobStatusAnnouncement, JobStatusBadge } from "./job-status-badge";
 
 /** How many of the last lines of error output a failed job's excerpt shows; the full log stays in the logs below. */
@@ -230,21 +230,7 @@ function FailureStderr({ jobId }: { jobId: string }) {
   let body: ReactNode;
   if (stderrRetry.error) {
     body = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load the error output</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              stderrRetry.error,
-              "The job service did not return this output.",
-            )}
-          </p>
-          <QueryRetryButton
-            retrying={stderrRetry.retrying}
-            onRetry={stderrRetry.retry}
-          />
-        </AlertDescription>
-      </Alert>
+      <JobOutputError outputType="stderr" retry={stderrRetry} />
     );
   } else if (stderr.data === undefined) {
     body = <p className="text-muted-foreground">Loading the error output…</p>;
@@ -333,17 +319,15 @@ function JobLoadFailure({
 }) {
   const notFound = error instanceof ApiCallError && error.status === 404;
   return (
-    <Alert variant="destructive">
-      <AlertTitle>{notFound ? "Job not found" : `Could not load job ${jobId}`}</AlertTitle>
-      <AlertDescription>
-        <p>{formatUserFacingErrorMessage(error, taskErrorFallback)}</p>
-        {notFound ? (
-          <BackToJobsLink />
-        ) : (
-          <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-        )}
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title={notFound ? "Job not found" : `Could not load job ${jobId}`}
+      error={error}
+      fallback={taskErrorFallback}
+      retrying={!notFound && retrying}
+      onRetry={notFound ? undefined : onRetry}
+    >
+      {notFound && <BackToJobsLink />}
+    </RetryAlert>
   );
 }
 
@@ -357,14 +341,15 @@ function StatusRefreshFailure({
   onRetry: () => void;
 }) {
   return (
-    <Alert variant="destructive">
-      <AlertTitle>Could not refresh the job status</AlertTitle>
-      <AlertDescription>
-        <p>{formatUserFacingErrorMessage(error, taskErrorFallback)}</p>
-        <p>The page shows the last status it received.</p>
-        <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title="Could not refresh the job status"
+      error={error}
+      fallback={taskErrorFallback}
+      retrying={retrying}
+      onRetry={onRetry}
+    >
+      <p>The page shows the last status it received.</p>
+    </RetryAlert>
   );
 }
 

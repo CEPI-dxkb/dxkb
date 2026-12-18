@@ -1,3 +1,5 @@
+import type { jobStatuses } from "@/lib/jobs/status-groups";
+
 export interface JsonRpcRequest {
   id: number;
   method: string;
@@ -16,17 +18,7 @@ export interface JsonRpcResponse<T = unknown> {
   jsonrpc: "2.0";
 }
 
-export type JobStatus =
-  | "pending"
-  | "queued"
-  | "init"
-  | "running"
-  | "in-progress"
-  | "completed"
-  | "failed"
-  | "cancelled"
-  | "error"
-  | "deleted";
+export type JobStatus = (typeof jobStatuses)[number];
 
 export interface JobBase {
   id: string;
@@ -57,18 +49,6 @@ export interface JobListItem extends JobBase {
    * run): `href` is the service's own page for it. A BV-BRC row never has it.
    */
   externalRun?: { href: string };
-}
-
-export interface JobSummary extends JobBase {
-  stdout_shock_node?: string;
-  stderr_shock_node?: string;
-  hostname?: string;
-  pid?: number;
-  exitcode?: number;
-  maxrss?: number;
-  user_cpu?: number;
-  sys_cpu?: number;
-  wall_clock?: number;
 }
 
 export interface KillJobParams {
@@ -138,9 +118,3 @@ export interface QueryAppSummaryFilteredParams {
   include_archived?: boolean;
 }
 export type QueryAppSummaryFilteredResponse = Record<string, number>;
-
-export interface WorkspaceError {
-  code: number;
-  message: string;
-  details?: string;
-}

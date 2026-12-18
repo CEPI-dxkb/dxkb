@@ -1,5 +1,6 @@
 import { toQueryString } from "@/lib/url";
 import type { SearchParamsRecord } from "@/lib/views/rql";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export const maxProteinStructureAccessions = 10;
 
@@ -141,7 +142,7 @@ const maxTitledAccessions = 3;
  */
 export function proteinStructurePageTitle(mode: ProteinStructureMode): string {
   if (mode.kind === "path") {
-    const fileName = mode.path.split("/").filter(Boolean).at(-1) ?? mode.path;
+    const fileName = lastSegment(mode.path) || mode.path;
     return `${fileName} | Protein Structure`;
   }
   if (mode.kind !== "accession" || mode.accessions.length === 0) {

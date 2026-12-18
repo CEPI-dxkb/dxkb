@@ -1,4 +1,5 @@
 import {
+  assemblyRecipeOptions,
   rerunAssemblyAdvancedOptions,
   rerunNumber,
   transformAssemblyAdvanced,
@@ -13,18 +14,9 @@ import {
   type MobileElementDetectionFormData,
 } from "./mobile-element-detection-form-schema";
 
-export const mobileElementRecipes = [
-  { value: "auto", label: "Auto" },
-  { value: "unicycler", label: "Unicycler" },
-  { value: "spades", label: "SPAdes" },
-  { value: "canu", label: "Canu" },
-  { value: "meta-spades", label: "metaSPAdes" },
-  { value: "plasmid-spades", label: "plasmidSPAdes" },
-  { value: "single-cell", label: "MDA (single-cell)" },
-  { value: "flye", label: "Flye" },
-  { value: "meta-flye", label: "metaFlye" },
-  { value: "megahit", label: "MegaHit" },
-];
+export const mobileElementRecipes = assemblyRecipeOptions(
+  mobileElementRecipeValues,
+);
 
 const genomadFilteringPresetLabels: Record<
   (typeof genomadFilteringPresetValues)[number],

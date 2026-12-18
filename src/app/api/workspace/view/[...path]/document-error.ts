@@ -26,7 +26,7 @@ function folderHref(segments: string[]): string {
     : "/workspace";
 }
 
-async function errorMessageOf(response: NextResponse): Promise<string> {
+async function documentErrorText(response: NextResponse): Promise<string> {
   const body = (await response
     .clone()
     .json()
@@ -44,7 +44,7 @@ export async function documentErrorResponse(
 ): Promise<NextResponse> {
   const filename = segments.at(-1) ?? "this file";
   const title = `Couldn't open ${filename}`;
-  const message = await errorMessageOf(response);
+  const message = await documentErrorText(response);
   const html = `<!doctype html>
 <html lang="en">
 <head>

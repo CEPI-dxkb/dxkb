@@ -26,7 +26,7 @@ import {
   isCompareRegionGroupFilter,
   pickOption,
 } from "@/lib/compare-region/contract";
-import { lastSegment } from "@/lib/services/workspace/picker-views";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 import { cn } from "@/lib/utils";
 import { GroupPicker, SourceMenu } from "./compare-region-source-picker";
 import { ZoomCluster, type ZoomControls } from "./compare-region-zoom-controls";

@@ -1,18 +1,15 @@
 import { z } from "zod";
 
-import { baseLibrarySchema, type BaseLibraryItem } from "@/lib/forms/shared-schemas";
+import { baseLibrarySchema, hasReadLibrary, missingLibraryMessage } from "@/lib/forms/shared-schemas";
 
 export const geneSetTypeSchema = z.enum(["predefined_list", "fasta_file", "feature_group"]);
 
 export const predefinedGeneSetNameSchema = z.enum(["CARD", "VFDB"]);
 
-export const librarySchema = baseLibrarySchema;
-export type LibraryItem = BaseLibraryItem;
-
 export const metagenomicReadMappingFormSchema = z
   .object({
-    paired_end_libs: z.array(librarySchema).optional(),
-    single_end_libs: z.array(librarySchema).optional(),
+    paired_end_libs: z.array(baseLibrarySchema).optional(),
+    single_end_libs: z.array(baseLibrarySchema).optional(),
     srr_ids: z.array(z.string()).optional(),
 
     gene_set_type: geneSetTypeSchema,
@@ -24,14 +21,10 @@ export const metagenomicReadMappingFormSchema = z
     output_file: z.string().min(1, "Output name is required"),
   })
   .superRefine((data, ctx) => {
-    const hasPaired = data.paired_end_libs && data.paired_end_libs.length > 0;
-    const hasSingle = data.single_end_libs && data.single_end_libs.length > 0;
-    const hasSrr = data.srr_ids && data.srr_ids.length > 0;
-
-    if (!hasPaired && !hasSingle && !hasSrr) {
+    if (!hasReadLibrary(data)) {
       ctx.addIssue({
         code: "custom",
-        message: "At least one library (paired, single, or SRA) must be provided",
+        message: missingLibraryMessage,
         path: ["paired_end_libs"],
       });
     }

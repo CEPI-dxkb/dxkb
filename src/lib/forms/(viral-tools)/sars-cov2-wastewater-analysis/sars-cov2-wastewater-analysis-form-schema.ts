@@ -1,15 +1,17 @@
 import { z } from "zod";
 
-import { baseLibrarySchema } from "@/lib/forms/shared-schemas";
+import {
+  baseLibrarySchema,
+  hasReadLibrary,
+  missingLibraryMessage,
+} from "@/lib/forms/shared-schemas";
 import {
   primersSchema,
   primerOptions,
   primerVersionOptions,
   defaultPrimerVersion,
-  type Primers,
 } from "@/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-form-schema";
 
-export type { Primers };
 export { primerOptions, primerVersionOptions, defaultPrimerVersion };
 
 // Library with sample_id and optional sample_level_date for wastewater (no platform — legacy has no platform selector)
@@ -92,13 +94,10 @@ export const sarsCov2WastewaterAnalysisFormSchema = z
     output_file: z.string().min(1, "Output name is required"),
   })
   .superRefine((data, ctx) => {
-    const hasPaired = data.paired_end_libs && data.paired_end_libs.length > 0;
-    const hasSingle = data.single_end_libs && data.single_end_libs.length > 0;
-    const hasSrr = data.srr_libs && data.srr_libs.length > 0;
-    if (!hasPaired && !hasSingle && !hasSrr) {
+    if (!hasReadLibrary(data)) {
       ctx.addIssue({
         code: "custom",
-        message: "At least one library (paired, single, or SRA) must be provided",
+        message: missingLibraryMessage,
         path: ["paired_end_libs"],
       });
     }

@@ -14,12 +14,36 @@ export const jobStatusGroups = [
 
 export type JobStatusGroup = (typeof jobStatusGroups)[number];
 
+/** Every status the backend gives a job (`service_status`). */
+export const jobStatuses = [
+  "pending",
+  "queued",
+  "init",
+  "running",
+  "in-progress",
+  "completed",
+  "failed",
+  "cancelled",
+  "error",
+  "deleted",
+] as const;
+
 /** Waiting to start. Legacy BV-BRC-Web counts `queued + pending + init`. */
 export const queuedJobStatuses = ["queued", "pending", "init"] as const;
 
 export const runningJobStatuses = ["running", "in-progress"] as const;
 
 export const failedJobStatuses = ["failed", "error"] as const;
+
+export const activeJobStatuses: readonly string[] = [
+  ...queuedJobStatuses,
+  ...runningJobStatuses,
+];
+
+/** The statuses a job never leaves: every status that is not queued or running. */
+export const terminalJobStatuses = jobStatuses.filter(
+  (status) => !activeJobStatuses.includes(status),
+);
 
 const groupStatuses: Record<JobStatusGroup, readonly string[]> = {
   queued: queuedJobStatuses,

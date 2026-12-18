@@ -1,4 +1,5 @@
 import { maxRqlInValues } from "@/lib/data-api/limits";
+import { isTaxonId } from "@/lib/taxonomy-view/id";
 import {
   encodePathSegment,
   encodeQueryComponent,
@@ -23,7 +24,7 @@ function idListRql(
 
 export function taxonomyHref(taxonId: number | string): string {
   const id = String(taxonId);
-  if (!/^(?=.*[1-9])\d+$/.test(id)) throw new Error(`Invalid Taxon ID: ${id}`);
+  if (!isTaxonId(id)) throw new Error(`Invalid Taxon ID: ${String(taxonId)}`);
   return `/taxonomy/${encodePathSegment(id)}`;
 }
 
@@ -56,21 +57,27 @@ export function genomesHrefFromIds(
   return rql ? genomeListHref({ rql }) : null;
 }
 
+export function listHref(
+  path: string,
+  opts?: { keyword?: string; rql?: string; filter?: string },
+): string {
+  const params: string[] = [];
+  if (opts?.rql) params.push(`rql=${encodeQueryComponent(opts.rql)}`);
+  if (opts?.keyword) params.push(`keyword=${encodeQueryComponent(opts.keyword)}`);
+  if (opts?.filter) params.push(`filter=${encodeQueryComponent(opts.filter)}`);
+  return params.length ? `${path}?${params.join("&")}` : path;
+}
+
 export function genomeListHref(opts?: {
   keyword?: string;
   rql?: string;
 }): string {
-  const params: string[] = [];
-  if (opts?.rql) params.push(`rql=${encodeQueryComponent(opts.rql)}`);
-  if (opts?.keyword) params.push(`keyword=${encodeQueryComponent(opts.keyword)}`);
-  return params.length ? `/genome?${params.join("&")}` : "/genome";
+  return listHref("/genome", opts);
 }
 
 /** The Experiment search, optionally scoped by `rql` (a taxon lineage clause). */
 export function experimentListHref(opts?: { rql?: string }): string {
-  return opts?.rql
-    ? `/experiment?rql=${encodeQueryComponent(opts.rql)}`
-    : "/experiment";
+  return listHref("/experiment", opts);
 }
 
 export function featureIdFromRow(
@@ -98,11 +105,7 @@ export function featureListHref(opts?: {
   rql?: string;
   filter?: string;
 }): string {
-  const params: string[] = [];
-  if (opts?.rql) params.push(`rql=${encodeQueryComponent(opts.rql)}`);
-  if (opts?.keyword) params.push(`keyword=${encodeQueryComponent(opts.keyword)}`);
-  if (opts?.filter) params.push(`filter=${encodeQueryComponent(opts.filter)}`);
-  return params.length ? `/feature?${params.join("&")}` : "/feature";
+  return listHref("/feature", opts);
 }
 
 export function epitopeIdFromRow(

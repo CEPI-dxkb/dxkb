@@ -8,13 +8,15 @@ import { AnchoredSuggestionPortal } from "@/components/shared/anchored-suggestio
 import { GenomeSuggestionList } from "@/components/services/genome-suggestion-list";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
-import { cn, formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
 import { toast } from "sonner";
 import {
   useGenomeTypeahead,
   shouldSearch,
 } from "@/hooks/services/use-genome-typeahead";
+
+const minQueryLength = 0;
 
 interface SingleGenomeSelectorProps {
   id?: string;
@@ -24,8 +26,6 @@ interface SingleGenomeSelectorProps {
   value: string;
   onChange: (genomeId: string) => void;
   disabled?: boolean;
-  className?: string;
-  minQueryLength?: number;
 }
 
 function isGenomeId(str: string): boolean {
@@ -40,8 +40,6 @@ function useSingleGenomeSelector({
   value,
   onChange,
   disabled = false,
-  className,
-  minQueryLength = 0,
 }: SingleGenomeSelectorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -215,11 +213,7 @@ function useSingleGenomeSelector({
       (error: unknown) => ({ error }),
     );
     if ("error" in result) {
-      const message =
-        result.error instanceof Error
-          ? result.error.message
-          : "Failed to add genome";
-      toast.error(message);
+      toast.error(formatUserFacingErrorMessage(result.error, "Failed to add genome"));
     } else if (result.results.length === 0) {
       toast.error("Genome not found", {
         description: `${trimmed} was not found in BV-BRC`,
@@ -260,7 +254,7 @@ function useSingleGenomeSelector({
     suggestions.length === 0;
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className="space-y-2">
       {title && <ServiceLabel>{title}</ServiceLabel>}
       <div ref={containerRef} className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

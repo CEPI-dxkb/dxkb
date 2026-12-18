@@ -6,17 +6,12 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import {
-  AlertCircle,
-  ChevronDown,
-  FolderOpen,
-  Loader2,
-  Search,
-} from "lucide-react";
+import { AlertCircle, ChevronDown, FolderOpen, Search } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { AnchoredSuggestionPortal } from "@/components/shared/anchored-suggestion-portal";
+import { SuggestionListStatus } from "@/components/shared/suggestion-list-status";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +26,7 @@ export function WorkspaceObjectSelectorView({
   objects,
   loading,
   error,
+  onRetry,
   showDropdown,
   highlightedIndex,
   listboxId,
@@ -120,6 +116,7 @@ export function WorkspaceObjectSelectorView({
               objects={objects}
               loading={loading}
               error={error}
+              onRetry={onRetry}
               searchQuery={searchQuery}
               highlightedIndex={highlightedIndex}
               itemRefs={itemRefs}
@@ -160,6 +157,7 @@ interface WorkspaceObjectSelectorViewProps {
   objects: WorkspaceObject[];
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
   showDropdown: boolean;
   highlightedIndex: number;
   listboxId?: string;
@@ -187,6 +185,7 @@ function WorkspaceObjectDropdown({
   objects,
   loading,
   error,
+  onRetry,
   searchQuery,
   highlightedIndex,
   itemRefs,
@@ -198,6 +197,7 @@ function WorkspaceObjectDropdown({
   | "objects"
   | "loading"
   | "error"
+  | "onRetry"
   | "searchQuery"
   | "highlightedIndex"
   | "itemRefs"
@@ -205,73 +205,62 @@ function WorkspaceObjectDropdown({
   | "onObjectHighlight"
 > & { listboxId: string }) {
   return (
-    <>
-      {error ? (
-        <div className="p-4">
-          <Alert variant="destructive">
-            <AlertCircle className="size-4" />
-            <AlertDescription>
-              Failed to load workspace objects: {error}
-            </AlertDescription>
-          </Alert>
-        </div>
-      ) : loading ? (
-        <div className="flex items-center justify-center p-4">
-          <Loader2 className="mr-2 size-4 animate-spin" />
-          <span className="text-sm text-muted-foreground">Loading...</span>
-        </div>
-      ) : objects.length > 0 ? (
-        objects.map((object, index) => {
-          const cleanPath =
-            object.path.replace(/^\/[^/]+@[^/]+/, "") ||
-            object.path ||
-            object.name ||
-            "Unnamed Object";
-          return (
-            <button
-              id={`${listboxId}-option-${String(index)}`}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={highlightedIndex === index}
-              key={object.path}
-              ref={(element) => {
-                itemRefs.current[index] = element;
-              }}
-              className={cn(
-                "group/option flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent",
-                highlightedIndex === index && "bg-accent",
-              )}
-              onClick={() => {
-                onObjectClick(object);
-              }}
-              onMouseEnter={() => {
-                onObjectHighlight(index);
-              }}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {object.name}
-                </span>
-                <span
-                  className={cn(
-                    "block truncate text-xs text-muted-foreground group-hover/option:text-accent-foreground",
-                    highlightedIndex === index && "text-accent-foreground",
-                  )}
-                >
-                  {cleanPath}
-                </span>
+    <SuggestionListStatus
+      loading={loading}
+      error={error === null ? null : `Failed to load workspace objects: ${error}`}
+      onRetry={onRetry}
+      empty={objects.length === 0}
+      emptyMessage={
+        searchQuery
+          ? "No objects found matching your search"
+          : "No objects found"
+      }
+      loadingLabel="Loading..."
+    >
+      {objects.map((object, index) => {
+        const cleanPath =
+          object.path.replace(/^\/[^/]+@[^/]+/, "") ||
+          object.path ||
+          object.name ||
+          "Unnamed Object";
+        return (
+          <button
+            id={`${listboxId}-option-${String(index)}`}
+            type="button"
+            role="option"
+            tabIndex={-1}
+            aria-selected={highlightedIndex === index}
+            key={object.path}
+            ref={(element) => {
+              itemRefs.current[index] = element;
+            }}
+            className={cn(
+              "group/option flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent",
+              highlightedIndex === index && "bg-accent",
+            )}
+            onClick={() => {
+              onObjectClick(object);
+            }}
+            onMouseEnter={() => {
+              onObjectHighlight(index);
+            }}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                {object.name}
               </span>
-            </button>
-          );
-        })
-      ) : (
-        <p className="py-4 text-center text-sm text-muted-foreground">
-          {searchQuery
-            ? "No objects found matching your search"
-            : "No objects found"}
-        </p>
-      )}
-    </>
+              <span
+                className={cn(
+                  "block truncate text-xs text-muted-foreground group-hover/option:text-accent-foreground",
+                  highlightedIndex === index && "text-accent-foreground",
+                )}
+              >
+                {cleanPath}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </SuggestionListStatus>
   );
 }

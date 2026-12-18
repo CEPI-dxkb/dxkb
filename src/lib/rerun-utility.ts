@@ -1,9 +1,8 @@
 import type { Library } from "@/types/services";
 import { navigateReservedTab } from "@/lib/reserved-tab-navigation";
 import {
-  getPairedLibraryId,
-  getPairedLibraryName,
-  getSingleLibraryName,
+  pairedLibrary,
+  singleLibrary,
 } from "@/lib/forms/tanstack-library-selection";
 
 const serviceRouteMap: Record<string, string> = {
@@ -143,15 +142,7 @@ export function buildPairedLibraries(
     rerunData.paired_end_libs,
   ).flatMap((lib) =>
     lib.read1 && lib.read2
-      ? [
-          {
-            id: getPairedLibraryId(lib.read1, lib.read2),
-            name: getPairedLibraryName(lib.read1, lib.read2),
-            type: "paired" as const,
-            files: [lib.read1, lib.read2],
-            ...getExtra?.(lib),
-          },
-        ]
+      ? [pairedLibrary(lib.read1, lib.read2, getExtra?.(lib))]
       : [],
   );
 }
@@ -163,17 +154,7 @@ export function buildSingleLibraries(
   return normalizeToArray<Record<string, string>>(
     rerunData.single_end_libs,
   ).flatMap((lib) =>
-    lib.read
-      ? [
-          {
-            id: lib.read,
-            name: getSingleLibraryName(lib.read),
-            type: "single" as const,
-            files: [lib.read],
-            ...getExtra?.(lib),
-          },
-        ]
-      : [],
+    lib.read ? [singleLibrary(lib.read, getExtra?.(lib))] : [],
   );
 }
 

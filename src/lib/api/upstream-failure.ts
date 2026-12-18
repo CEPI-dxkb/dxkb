@@ -4,7 +4,8 @@
  */
 
 import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
-import { noop } from "@/lib/utils";
+import { isE2eMockEnabled } from "@/lib/env";
+import { capitalize, noop, property } from "@/lib/utils";
 
 export type UpstreamFailureCode =
   | "upstream_timeout"
@@ -125,12 +126,6 @@ function isDecodeErrorCode(code: string | undefined): boolean {
 const maxDetailLength = 200;
 const maxScannedBodyLength = 20_000;
 
-function property(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null && key in value
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
-
 // Matched by name: an abort's DOMException can come from another realm (jsdom), where instanceof fails.
 function errorName(error: unknown): string | undefined {
   const name = property(error, "name");
@@ -170,10 +165,6 @@ export function upstreamCauseCode(error: unknown): string | undefined {
   let start: unknown = error;
   while (start instanceof UpstreamError) start = start.cause;
   return firstCode(causeChain(start));
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function seconds(ms: number): string {
@@ -461,7 +452,7 @@ export interface FetchUpstreamOptions {
 
 /** Capped by `E2E_UPSTREAM_BUDGET_MS` only when `E2E_MOCK_ENABLED=1`, so a hang outage does not sit out a production budget. */
 function e2eBudgetMs(timeoutMs: number): number {
-  if (process.env.E2E_MOCK_ENABLED !== "1") return timeoutMs;
+  if (!isE2eMockEnabled()) return timeoutMs;
   const cap = Number(process.env.E2E_UPSTREAM_BUDGET_MS);
   return Number.isFinite(cap) && cap > 0 ? Math.min(timeoutMs, cap) : timeoutMs;
 }

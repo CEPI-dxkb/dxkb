@@ -4,11 +4,13 @@ describe("formatRunDuration", () => {
   it.each([
     [0, "0s"],
     [5, "5s"],
-    [59.9, "59s"],
+    [59.9, "1m"],
     [65, "1m 5s"],
+    [120, "2m"],
+    [3600, "1h"],
     [3700, "1h 1m"],
     [90000, "1d 1h"],
-  ])("formats %s seconds as %s", (seconds, expected) => {
+  ])("formats %s seconds as %s, as the Jobs page does", (seconds, expected) => {
     expect(formatRunDuration(seconds)).toBe(expected);
   });
 

@@ -2,15 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import {
+  JobOutputError,
   outputLabels,
   refetchFinalOutput,
   tailLog,
@@ -43,18 +41,7 @@ function LogBody({
   if (retry.error) {
     return (
       <div className="p-4">
-        <Alert variant="destructive">
-          <AlertTitle>Could not load the {label.toLowerCase()}</AlertTitle>
-          <AlertDescription>
-            <p>
-              {formatUserFacingErrorMessage(
-                retry.error,
-                "The job service did not return this output.",
-              )}
-            </p>
-            <QueryRetryButton retrying={retry.retrying} onRetry={retry.retry} />
-          </AlertDescription>
-        </Alert>
+        <JobOutputError outputType={outputType} retry={retry} />
       </div>
     );
   }

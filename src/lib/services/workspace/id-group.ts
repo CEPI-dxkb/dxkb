@@ -1,12 +1,10 @@
+import { isRecord } from "@/lib/utils";
+
 type IdList = Record<string, string[]>;
 
 export interface IdGroupContent extends Record<string, unknown> {
   name?: string;
   id_list: IdList;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function uniqueIds(ids: readonly string[]): string[] {

@@ -1,6 +1,6 @@
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
-export function normalizePath(p: string | undefined): string {
+export function selectionPathKey(p: string | undefined): string {
   return (p ?? "").replace(/\/+/g, "/").replace(/^\//, "").replace(/\/$/, "") || "/";
 }
 
@@ -23,7 +23,7 @@ export function computeNextSelection(
   clickedItem: WorkspaceItem,
   modifiers: SelectionModifiers,
 ): SelectionResult {
-  const clickedPath = normalizePath(clickedItem.path);
+  const clickedPath = selectionPathKey(clickedItem.path);
 
   if (!modifiers.ctrlOrMeta && !modifiers.shift) {
     return {
@@ -34,13 +34,13 @@ export function computeNextSelection(
 
   if (modifiers.ctrlOrMeta) {
     const currentPaths = new Set(
-      currentSelection.map((s) => normalizePath(s.path)),
+      currentSelection.map((s) => selectionPathKey(s.path)),
     );
     const isSelected = currentPaths.has(clickedPath);
     let nextSelection: WorkspaceItem[];
     if (isSelected) {
       nextSelection = currentSelection.filter(
-        (s) => normalizePath(s.path) !== clickedPath,
+        (s) => selectionPathKey(s.path) !== clickedPath,
       );
     } else {
       nextSelection = [...currentSelection, clickedItem];
@@ -52,7 +52,7 @@ export function computeNextSelection(
   }
 
   const indexOfPath = (path: string) =>
-    orderedItems.findIndex((i) => normalizePath(i.path) === normalizePath(path));
+    orderedItems.findIndex((i) => selectionPathKey(i.path) === selectionPathKey(path));
   let rangeStartPath = anchorPath;
   let anchorIndex = indexOfPath(anchorPath ?? "");
   if (anchorIndex < 0 && modifiers.fallbackAnchorPath) {
@@ -60,7 +60,7 @@ export function computeNextSelection(
     rangeStartPath = modifiers.fallbackAnchorPath;
   }
   const clickedIndex = orderedItems.findIndex(
-    (i) => normalizePath(i.path) === clickedPath,
+    (i) => selectionPathKey(i.path) === clickedPath,
   );
 
   if (anchorIndex < 0 || clickedIndex < 0) {

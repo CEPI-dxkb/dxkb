@@ -1,5 +1,6 @@
 import { searchTypeIcon } from "@/components/search/all-types/search-type-icon";
-import { formatCount, type TypeResults } from "@/lib/search/all-types-search";
+import { formatCountOf } from "@/lib/number-format";
+import type { TypeResults } from "@/lib/search/all-types-search";
 import { cn } from "@/lib/utils";
 
 export type NodeState = "passed" | "current" | "upcoming" | "empty";
@@ -25,7 +26,7 @@ export function nodeState(
 
 export function matchesText(count: number): string {
   if (count === 0) return "No matches";
-  return `${formatCount(count)} ${count === 1 ? "match" : "matches"}`;
+  return formatCountOf(count, "match", "matches");
 }
 
 /** A node's accessible name: "Genomes, 12 matches". */

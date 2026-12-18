@@ -179,6 +179,27 @@ describe("useCopilotDraft", () => {
     expect(result.current.reading).toBe(false);
   });
 
+  it.each([
+    ["keeps a real read failure's message", new Error("disk gone"), "disk gone"],
+    [
+      "condenses a very long read failure",
+      new Error("x".repeat(500)),
+      `${"x".repeat(300)}…`,
+    ],
+    ["names a failure without a message", new Error(""), "could not be read."],
+    ["names a failure that is not an Error", "denied", "could not be read."],
+  ])("when a read rejects, %s", async (_name, failure, reason) => {
+    vi.mocked(readCopilotAttachment).mockRejectedValueOnce(failure);
+    const { result } = renderDraft("s1");
+
+    await act(async () => {
+      await result.current.attach([textFile("big.txt")]);
+    });
+
+    expect(toastError).toHaveBeenCalledWith(`big.txt: ${reason}`);
+    expect(result.current.attachments).toEqual([]);
+  });
+
   it("drops a read that finishes after the account changed, without a toast (C47)", async () => {
     const reads = deferReads();
     const notes = textFile("notes.txt");

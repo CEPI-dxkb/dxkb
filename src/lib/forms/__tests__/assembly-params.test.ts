@@ -3,9 +3,9 @@ import {
   assemblyAdvancedShape,
   assemblyLibrariesShape,
   assemblyLibraryExtra,
+  assemblyRecipeOptions,
   calculateGenomeSize,
   genomeSizeDisplay,
-  hasReadLibrary,
   mapAssemblyLibrary,
   needsCanuGenomeSize,
   rerunAssemblyAdvancedOptions,
@@ -22,12 +22,13 @@ describe("assembly shapes", () => {
   });
 });
 
-describe("hasReadLibrary", () => {
-  it("is false for empty data and true for each library kind", () => {
-    expect(hasReadLibrary({})).toBe(false);
-    expect(hasReadLibrary({ srr_ids: ["SRR1"] })).toBe(true);
-    expect(hasReadLibrary({ single_end_libs: [{ _id: "a", _type: "single", read: "/a" }] })).toBe(true);
-    expect(hasReadLibrary({ paired_end_libs: [{ _id: "a", _type: "paired", read1: "/a", read2: "/b" }] })).toBe(true);
+describe("assemblyRecipeOptions", () => {
+  it("pairs each recipe value with its label, in the order given", () => {
+    expect(assemblyRecipeOptions(["auto", "meta-flye", "single-cell"])).toEqual([
+      { value: "auto", label: "Auto" },
+      { value: "meta-flye", label: "metaFlye" },
+      { value: "single-cell", label: "MDA (single-cell)" },
+    ]);
   });
 });
 
@@ -85,6 +86,35 @@ describe("rerunAssemblyAdvancedOptions", () => {
   });
   it("ignores blank strings and a non-positive size", () => {
     expect(rerunAssemblyAdvancedOptions({ racon_iter: "  ", genome_size: 0 })).toEqual({ values: {} });
+  });
+  it("restores every advanced option the job ran with", () => {
+    const options = {
+      genome_size: 4600000,
+      target_depth: 250,
+      trim: false,
+      normalize: true,
+      filtlong: false,
+      racon_iter: 3,
+      pilon_iter: 1,
+      min_contig_len: 500,
+      min_contig_cov: 10,
+    };
+    expect(rerunAssemblyAdvancedOptions(options)).toEqual({
+      values: options,
+      genomeSize: { count: 4600, unit: "K" },
+    });
+  });
+  it("leaves out options the job did not set or set to nonsense", () => {
+    expect(
+      rerunAssemblyAdvancedOptions({
+        output_file: "x",
+        genome_size: 0,
+        target_depth: "lots",
+        min_contig_len: null,
+        racon_iter: "",
+        pilon_iter: "  ",
+      }),
+    ).toEqual({ values: {} });
   });
 });
 

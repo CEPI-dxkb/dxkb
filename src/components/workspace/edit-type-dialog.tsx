@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Select,
   SelectContent,
@@ -17,15 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { editTypeOptions } from "@/lib/services/workspace/types";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { workspaceTypeOptions } from "@/lib/services/workspace/type-names";
 
 export interface EditTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   item: WorkspaceItem | null;
-  onConfirm: (newType: string) => Promise<void>;
+  onConfirm: (newType: string) => void;
   isUpdating: boolean;
   /** Where focus goes when it closes: the rail tile that opened it. */
   finalFocus?: RefObject<HTMLElement | null>;
@@ -40,33 +40,19 @@ function EditTypeForm({
 }: {
   item: WorkspaceItem;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (newType: string) => Promise<void>;
+  onConfirm: (newType: string) => void;
   isUpdating: boolean;
 }) {
-  const currentType = item.type;
-  const [selectedType, setSelectedType] = React.useState(currentType);
+  const [selectedType, setSelectedType] = React.useState(item.type);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!selectedType.trim()) return;
-    try {
-      await onConfirm(selectedType.trim());
-      onOpenChange(false);
-    } catch (err) {
-      console.error("[EditTypeDialog] onConfirm failed:", err);
-    }
+    onConfirm(selectedType.trim());
+    onOpenChange(false);
   };
 
   const canSave = selectedType.trim().length > 0 && !isUpdating;
-
-  const options = (() => {
-    const set = new Set(editTypeOptions);
-    if (currentType && !set.has(currentType)) {
-      return [currentType, ...editTypeOptions].sort((a, b) =>
-        a.localeCompare(b),
-      );
-    }
-    return editTypeOptions;
-  })();
+  const options = workspaceTypeOptions(item.type);
 
   return (
     <>
@@ -79,6 +65,7 @@ function EditTypeForm({
           Select a new type…
         </label>
         <Select
+          items={options}
           value={selectedType}
           onValueChange={(value) => {
             setSelectedType(value ?? "");
@@ -90,9 +77,13 @@ function EditTypeForm({
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {options.map((typeId) => (
-                <SelectItem key={typeId} value={typeId}>
-                  {typeId}
+              {options.map((option) => (
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                  title={option.value}
+                >
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -112,12 +103,7 @@ function EditTypeForm({
         >
           Cancel
         </Button>
-        <Button
-          onClick={() => {
-            void handleSave();
-          }}
-          disabled={!canSave}
-        >
+        <Button onClick={handleSave} disabled={!canSave}>
           {isUpdating ? (
             <>
               <Spinner className="mr-2 size-3.5 shrink-0" />

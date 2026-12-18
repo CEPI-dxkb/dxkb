@@ -12,9 +12,7 @@ const arbitraryValueAllow = [
   "transition-[grid-template-rows]",
   // Single-use sizes kept for exact parity. Promote to a token in
   // globals.css if a second use appears.
-  "text-[9px]",
   "text-[13px]",
-  "tracking-[0.18em]",
 ];
 
 export default defineConfig({
@@ -201,12 +199,7 @@ export default defineConfig({
             pattern: "^TableHead$",
             allow: ["layout", "spacing", "opacity-*"],
           },
-          { pattern: "^Card(Content)?$", allow: ["layout", "spacing"] },
-          // card.tsx keys the header's bottom padding off `[.border-b]`.
-          {
-            pattern: "^CardHeader$",
-            allow: ["layout", "spacing", "border-b"],
-          },
+          { pattern: "^Card(Content|Header)?$", allow: ["layout", "spacing"] },
           { pattern: "^Skeleton$", allow: ["layout", "shape", "spacing"] },
           // Opacity hides and reveals a button in place; `shadow-sm` lifts
           // controls floating over a map canvas.
@@ -214,7 +207,6 @@ export default defineConfig({
             pattern: "^Button$",
             allow: ["layout", "opacity-*", "shadow-sm"],
           },
-          { pattern: "^ResizableHandle$", allow: ["layout", "opacity-*"] },
           // The unstyled Base UI collapsible parts take callers' classes.
           {
             pattern: "^Collapsible(Trigger|Content)?$",
@@ -233,15 +225,7 @@ export default defineConfig({
     ],
     "shadcn/no-raw-colors": "error",
     "shadcn/no-arbitrary-values": ["error", { allow: arbitraryValueAllow }],
-    "shadcn/no-inline-styles": [
-      "error",
-      {
-        contracts: [
-          // dnd-kit's runtime transition shorthand has no utility.
-          { pattern: "^TableHead$", allow: ["transition"] },
-        ],
-      },
-    ],
+    "shadcn/no-inline-styles": "error",
     "shadcn/require-static-classes": "error",
     "shadcn/no-unknown-classes": [
       "error",

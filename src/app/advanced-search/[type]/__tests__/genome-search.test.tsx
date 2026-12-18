@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { GenomeSearch } from "../genome-search";
+import { AdvancedSearchForm } from "../advanced-search-form";
+import { advancedSearchSpecs } from "../advanced-search-specs";
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -20,11 +21,17 @@ function pushedSearch() {
   };
 }
 
+function GenomeSearch() {
+  const spec = advancedSearchSpecs.genome;
+  if (!spec) throw new Error("No genome search spec");
+  return <AdvancedSearchForm spec={spec} />;
+}
+
 beforeEach(() => {
   mockPush.mockClear();
 });
 
-describe("GenomeSearch", () => {
+describe("Genome advanced search", () => {
   it("sends every filled field to the genome list as one RQL query, with the keyword beside it", async () => {
     const user = userEvent.setup();
     render(<GenomeSearch />);
@@ -77,6 +84,21 @@ describe("GenomeSearch", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(pushedSearch().rql).toBe("le(genome_length,50000)");
+  });
+
+  it("keeps both endpoints of a range whose bounds are equal", async () => {
+    const user = userEvent.setup();
+    render(<GenomeSearch />);
+
+    await user.type(screen.getByLabelText("From"), "2013");
+    await user.type(screen.getByLabelText("To"), "2013");
+    await user.type(screen.getByLabelText("From (bp)"), "13500");
+    await user.type(screen.getByLabelText("To (bp)"), "13500");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(pushedSearch().rql).toBe(
+      "and(and(ge(collection_date,2013),le(collection_date,2013)),and(ge(genome_length,13500),le(genome_length,13500)))",
+    );
   });
 
   it("opens the whole genome list for an empty search, and after Reset", async () => {

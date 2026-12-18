@@ -1,5 +1,5 @@
 import { formatInteger } from "@/lib/number-format";
-import { sanitizePathSegment } from "./path-utils";
+import { lastSegment, sanitizePathSegment } from "./path-utils";
 import {
   ValidWorkspaceObjectTypes,
   knownUploadTypes,
@@ -67,7 +67,7 @@ export function getJobResultDotPath(
   const fullPath = resolved.path.replace(/\/+$/, "");
   const name = resolved.name.replace(/^\/+|\/+$/g, "");
 
-  const fallbackName = fullPath.split("/").filter(Boolean).pop() ?? "";
+  const fallbackName = lastSegment(fullPath);
   const dotName = name || fallbackName;
 
   let parent = "";
@@ -279,10 +279,7 @@ export function expandDownloadPaths(
 
     const type = item.type.toLowerCase();
     if (type === "job_result") {
-      const name =
-        item.name.trim() ||
-        p.split("/").filter(Boolean).pop() ||
-        "";
+      const name = item.name.trim() || lastSegment(p);
       const dotPath = normalizeWsPath(getJobResultDotPath({ path: p, name }));
       return [dotPath, p].filter(Boolean);
     }

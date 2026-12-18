@@ -1,4 +1,4 @@
-import { isProtectedPagePath } from "../routes";
+import { isProtectedPagePath, signInHref } from "../routes";
 
 describe("isProtectedPagePath", () => {
   it("leaves every /services path public (service layouts gate the form)", () => {
@@ -65,5 +65,22 @@ describe("isProtectedPagePath", () => {
     expect(isProtectedPagePath("/search")).toBe(false);
     expect(isProtectedPagePath("/sign-in")).toBe(false);
     expect(isProtectedPagePath("/about")).toBe(false);
+  });
+});
+
+describe("signInHref", () => {
+  it("keeps a plain path readable", () => {
+    expect(signInHref("/workspace/public")).toBe(
+      "/sign-in?redirect=/workspace/public",
+    );
+  });
+
+  it("escapes a query and a percent sign inside the destination", () => {
+    expect(signInHref("/search?q=flu&page=2")).toBe(
+      "/sign-in?redirect=/search?q%3Dflu%26page%3D2",
+    );
+    expect(signInHref("/workspace/home/Genome%20Groups")).toBe(
+      "/sign-in?redirect=/workspace/home/Genome%2520Groups",
+    );
   });
 });

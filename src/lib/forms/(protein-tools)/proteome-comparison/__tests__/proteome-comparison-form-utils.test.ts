@@ -1,9 +1,6 @@
 import {
-  getProteomeComparisonDisplayName,
   createGenomeComparisonItem,
-  createFastaComparisonItem,
-  createFeatureGroupComparisonItem,
-  createGenomeGroupComparisonItem,
+  createPathComparisonItem,
   isDuplicateComparisonItem,
   getComparisonItemTypeLabel,
   countTotalComparisonGenomes,
@@ -11,21 +8,6 @@ import {
   validateGenomeGroupAddition,
   removeComparisonItemById,
 } from "../proteome-comparison-form-utils";
-
-describe("getProteomeComparisonDisplayName", () => {
-  it("returns a name exactly at maxLength unchanged", () => {
-    const name = "a".repeat(36);
-    expect(getProteomeComparisonDisplayName(name)).toBe(name);
-  });
-
-  it("keeps the exact start and end of a truncated name, joined by an ellipsis, within maxLength", () => {
-    // Every character differs, so an off-by-one at either end shows.
-    const name = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghij";
-    const result = getProteomeComparisonDisplayName(name);
-    expect(result).toBe("ABCDEFGHIJKLMNOP...456789abcdefghij");
-    expect(result.length).toBeLessThanOrEqual(36);
-  });
-});
 
 describe("createGenomeComparisonItem", () => {
   it("returns an item with genome type and correct fields", () => {
@@ -47,38 +29,32 @@ describe("createGenomeComparisonItem", () => {
   });
 });
 
-describe("createFastaComparisonItem", () => {
-  it("returns an item with fasta type and name from last path segment", () => {
-    const item = createFastaComparisonItem("/workspace/user/my-file.fasta");
-    expect(item).toEqual(
-      expect.objectContaining({
-        id: expect.any(String) as string,
-        name: "my-file.fasta",
-        path: "/workspace/user/my-file.fasta",
-        type: "fasta",
-      }),
-    );
-  });
-});
+describe("createPathComparisonItem", () => {
+  it.each([
+    ["fasta", "/workspace/user/my-file.fasta", "my-file.fasta"],
+    ["feature_group", "/workspace/user/my-group", "my-group"],
+  ] as const)(
+    "returns a %s item named after the last path segment",
+    (type, path, name) => {
+      const item = createPathComparisonItem(path, type);
+      expect(item).toEqual(
+        expect.objectContaining({
+          id: expect.any(String) as string,
+          name,
+          path,
+          type,
+        }),
+      );
+      expect(item).not.toHaveProperty("genome_ids");
+    },
+  );
 
-describe("createFeatureGroupComparisonItem", () => {
-  it("returns an item with feature_group type and name from last path segment", () => {
-    const item = createFeatureGroupComparisonItem("/workspace/user/my-group");
-    expect(item).toEqual(
-      expect.objectContaining({
-        id: expect.any(String) as string,
-        name: "my-group",
-        path: "/workspace/user/my-group",
-        type: "feature_group",
-      }),
+  it("carries the genome ids of a genome group", () => {
+    const item = createPathComparisonItem(
+      "/workspace/user/group1",
+      "genome_group",
+      ["g1", "g2", "g3"],
     );
-  });
-});
-
-describe("createGenomeGroupComparisonItem", () => {
-  it("returns an item with genome_group type, name, and genome_ids", () => {
-    const ids = ["g1", "g2", "g3"];
-    const item = createGenomeGroupComparisonItem("/workspace/user/group1", ids);
     expect(item).toEqual(
       expect.objectContaining({
         id: expect.any(String) as string,

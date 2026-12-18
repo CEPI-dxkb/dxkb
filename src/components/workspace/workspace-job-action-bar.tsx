@@ -1,5 +1,6 @@
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export const reportAppIds = new Set([
   "ComprehensiveGenomeAnalysis",
@@ -39,7 +40,7 @@ export function findReportPath(meta: ResolvedPathObject): string | null {
     for (const entry of outputFiles) {
       const filePath = entry[0];
       if (typeof filePath !== "string") continue;
-      const filename = filePath.split("/").pop() ?? "";
+      const filename = lastSegment(filePath);
       if (matcher(filename)) return filePath;
     }
   }
@@ -86,7 +87,7 @@ export function extractAnnotationGenomeId(
   for (const entry of meta.jobSysMeta?.output_files ?? []) {
     const filePath = entry[0];
     if (typeof filePath !== "string") continue;
-    const stem = filePath.split("/").pop() ?? "";
+    const stem = lastSegment(filePath);
     const match = genomeIdPrefix.exec(stem);
     if (match?.[1]) return match[1];
   }

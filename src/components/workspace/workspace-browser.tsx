@@ -9,7 +9,7 @@ import type {
   ListPermissionsResult,
   WorkspaceItem,
 } from "@/lib/services/workspace/domain";
-import { normalizePath } from "@/lib/workspace/table-selection";
+import { selectionPathKey } from "@/lib/workspace/table-selection";
 import { useAuth } from "@/lib/auth/provider";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { useWorkspacePanel } from "@/contexts/workspace-panel-context";
@@ -315,7 +315,7 @@ function useWorkspaceBrowser({
   const previewItem = (item: WorkspaceItem, source: WorkspaceOpenSource) => {
     const alreadyAlone =
       selectedPaths.length === 1 &&
-      selectedPaths[0] === normalizePath(item.path);
+      selectedPaths[0] === selectionPathKey(item.path);
     if (!alreadyAlone) handleSelectItem(item);
     setPanelManuallyHidden(false);
     setPanelExpanded(true);

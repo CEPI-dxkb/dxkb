@@ -1,10 +1,10 @@
+import { signInHref } from "@/lib/auth/routes";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 import { workshopBrowserHref } from "@/lib/services/workspace/workshop";
 import {
   geneTreeDisplayNames,
   serviceDisplayNames,
 } from "@/lib/services/service-names";
-import { encodeQueryComponent } from "@/lib/url";
 
 const resourcesItems: {
   title: string;
@@ -340,19 +340,19 @@ const workspaceNavItems: Record<string, WorkspaceNavSection> = {
         title: "My Workspaces",
         href: (u) => `/workspace/${u}`,
         requiresAuth: true,
-        signInRedirect: `/sign-in?redirect=${encodeQueryComponent("/workspace/shared")}`,
+        signInRedirect: signInHref("/workspace/shared"),
       },
       {
         title: publicWorkspacesLabel,
         href: "/workspace/public",
         requiresAuth: true,
-        signInRedirect: "/sign-in?redirect=/workspace/public",
+        signInRedirect: signInHref("/workspace/public"),
       },
       {
         title: "BV-BRC Workshop",
         href: workshopBrowserHref,
         requiresAuth: true,
-        signInRedirect: "/sign-in?redirect=/workspace/workshop",
+        signInRedirect: signInHref("/workspace/workshop"),
       },
     ],
   },
@@ -363,25 +363,25 @@ const workspaceNavItems: Record<string, WorkspaceNavSection> = {
         title: "My Jobs",
         href: "/jobs",
         requiresAuth: true,
-        signInRedirect: "/sign-in?redirect=/jobs",
+        signInRedirect: signInHref("/jobs"),
       },
       {
         title: "My Genomes",
         href: myGenomesHref,
         requiresAuth: true,
-        signInRedirect: `/sign-in?redirect=${encodeQueryComponent(myGenomesHref)}`,
+        signInRedirect: signInHref(myGenomesHref),
       },
       {
         title: "My Genome Groups",
         href: (u) => `/workspace/${u}/home/Genome%20Groups`,
         requiresAuth: true,
-        signInRedirect: `/sign-in?redirect=${encodeQueryComponent("/workspace/home/Genome%20Groups")}`,
+        signInRedirect: signInHref("/workspace/home/Genome%20Groups"),
       },
       {
         title: "My Feature Groups",
         href: (u) => `/workspace/${u}/home/Feature%20Groups`,
         requiresAuth: true,
-        signInRedirect: `/sign-in?redirect=${encodeQueryComponent("/workspace/home/Feature%20Groups")}`,
+        signInRedirect: signInHref("/workspace/home/Feature%20Groups"),
       },
     ],
   },

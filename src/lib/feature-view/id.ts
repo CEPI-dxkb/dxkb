@@ -1,6 +1,6 @@
-export function isFeatureId(value: string): boolean {
-  return value.length > 0 && value.length <= 1_000;
-}
+import { isDataApiIdentifier } from "@/lib/data-api/limits";
+
+export const isFeatureId = isDataApiIdentifier;
 
 export function isPatricFeatureId(value: string): boolean {
   return /^fig\|.+/.test(value);

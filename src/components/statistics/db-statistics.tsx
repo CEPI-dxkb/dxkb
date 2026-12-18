@@ -1,11 +1,10 @@
 import DBStatisticsShell from "@/components/statistics/db-statistics-shell";
+import { formatInteger } from "@/lib/number-format";
 import {
   dbStatisticsDefinitions,
   getDbStatistics,
   type StatisticDefinition,
 } from "@/lib/services/statistics";
-
-const numberFormatter = new Intl.NumberFormat("en-US");
 
 interface StatisticCardProps {
   definition: StatisticDefinition;
@@ -13,7 +12,7 @@ interface StatisticCardProps {
 }
 
 const StatisticCard = ({ definition, count }: StatisticCardProps) => {
-  const displayValue = count === null ? "—" : numberFormatter.format(count);
+  const displayValue = count === null ? "—" : formatInteger(count);
   return (
     <div>
       <div className="mb-2 text-4xl font-bold">{displayValue}</div>

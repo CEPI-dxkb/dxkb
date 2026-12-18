@@ -6,6 +6,7 @@ import {
   type VaxpipeRunListItem,
 } from "./gowe-types";
 import { wsLocationToPath } from "./results/ws-location";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /** "user@patricbrc.org" and "User" are the same person: GoWe and BV-BRC disagree on the realm. */
 function bareName(name: string): string {
@@ -15,7 +16,7 @@ function bareName(name: string): string {
 /** The last segment of the row's `output_destination` folder: the output name the user typed. */
 function outputNameOf(row: Record<string, unknown>): string | null {
   const path = wsLocationToPath(row.output_destination);
-  return path?.split("/").filter(Boolean).pop() ?? null;
+  return path ? lastSegment(path) || null : null;
 }
 
 function createdMs(item: VaxpipeRunListItem): number | null {

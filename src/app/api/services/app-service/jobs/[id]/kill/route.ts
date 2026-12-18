@@ -10,13 +10,6 @@ export const POST = withAuth<RouteParams>(
   async (request: NextRequest, { token, params }) => {
     const { id: jobId } = await params;
 
-    if (!jobId) {
-      return NextResponse.json(
-        { error: "Job ID is required" },
-        { status: 400 },
-      );
-    }
-
     const appService = createAppService(token);
 
     const result = await appService.killJob({ job_id: jobId });

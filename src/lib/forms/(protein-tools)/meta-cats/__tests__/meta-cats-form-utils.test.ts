@@ -2,7 +2,6 @@ import {
   parseYearRanges,
   getYearGroupLabels,
   getYearGroupForValue,
-  countUniqueGroups,
   getUniqueGroupNames,
   groupNamesSourceText,
   transformMetaCatsParams,
@@ -128,17 +127,6 @@ describe("getYearGroupForValue", () => {
 
   it("matches an exact plain number group", () => {
     expect(getYearGroupForValue(2000, [[2000]], ["2000"])).toBe("2000");
-  });
-});
-
-describe("countUniqueGroups", () => {
-  it("counts distinct group names", () => {
-    const items = [
-      makeAutoGroupItem({ group: "A" }),
-      makeAutoGroupItem({ group: "B" }),
-      makeAutoGroupItem({ group: "A" }),
-    ];
-    expect(countUniqueGroups(items)).toBe(2);
   });
 });
 

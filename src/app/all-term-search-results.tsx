@@ -4,6 +4,7 @@ import { useCallback, useRef, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { normalizeLegacyKeyword } from "@/app/search/legacy-keyword-normalization";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import Footer from "@/components/footers/footer";
 import { moveResultFocus } from "@/components/search/all-types/result-focus";
 import {
@@ -20,20 +21,17 @@ import {
   TypeResultsCardSkeleton,
 } from "@/components/search/all-types/type-results-card";
 import { useReadingPosition } from "@/components/search/all-types/use-reading-position";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { useAuth } from "@/lib/auth/provider";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
+import { formatInteger } from "@/lib/number-format";
 import { isSearchableKeyword } from "@/lib/search/all-types-query";
 import {
   allTypesSearchQueryOptions,
-  formatCount,
   toAllTypesResults,
   type TypeResults,
 } from "@/lib/search/all-types-search";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const genericSearchErrorMessage =
   "The search could not be completed. Please try again.";
@@ -54,7 +52,7 @@ function summaryText({
   if (isLoading) return "Searching every DXKB data type…";
   if (error) return busy ? "Retrying the search…" : "Search unavailable";
   if (found.length === 0) return "No records in any DXKB data type";
-  return `${formatCount(total)} records across ${String(found.length)} data type${found.length === 1 ? "" : "s"}`;
+  return `${formatInteger(total)} records across ${String(found.length)} data type${found.length === 1 ? "" : "s"}`;
 }
 
 /** "Epitopes, Serology or Strains". */
@@ -126,13 +124,13 @@ export function SearchResults({ query, displayQuery }: SearchResultsProps) {
       <TypeResultsCardSkeleton />
     </>
   ) : error ? (
-    <Alert variant="destructive" aria-busy={busy || undefined}>
-      <AlertTitle>Search results could not be loaded</AlertTitle>
-      <AlertDescription>
-        <p>{formatUserFacingErrorMessage(error, genericSearchErrorMessage)}</p>
-        <QueryRetryButton retrying={busy} onRetry={retry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title="Search results could not be loaded"
+      error={error}
+      fallback={genericSearchErrorMessage}
+      retrying={busy}
+      onRetry={retry}
+    />
   ) : found.length === 0 ? (
     <div className="rounded-lg border bg-card px-6 py-12 text-center shadow-sm">
       <h2 className="text-lg font-semibold">No results found</h2>

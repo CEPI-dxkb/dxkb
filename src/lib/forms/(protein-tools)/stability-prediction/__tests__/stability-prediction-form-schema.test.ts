@@ -80,7 +80,7 @@ describe("stabilityPredictionFormSchema", () => {
     expect(result.error?.issues).toEqual([
       expect.objectContaining({
         path: ["pdb_id"],
-        message: "Enter a 4-character PDB ID",
+        message: "PDB ID is required",
       }),
     ]);
   });
@@ -95,7 +95,8 @@ describe("stabilityPredictionFormSchema", () => {
       expect(result.error?.issues).toEqual([
         expect.objectContaining({
           path: ["pdb_id"],
-          message: "Invalid PDB ID",
+          message:
+            "PDB ID must be 4 characters: a digit followed by 3 letters or digits, for example 1UBQ",
         }),
       ]);
     },
@@ -118,7 +119,7 @@ describe("stabilityPredictionFormSchema", () => {
     expect(result.error?.issues).toEqual([
       expect.objectContaining({
         path: ["pdb_file"],
-        message: "Select a PDB file from your workspace",
+        message: "PDB file is required",
       }),
     ]);
   });

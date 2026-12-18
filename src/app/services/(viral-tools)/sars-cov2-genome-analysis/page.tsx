@@ -37,14 +37,14 @@ import {
 } from "@/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-form-schema";
 import {
   computeOutputName,
-  getPairedLibraryBuildFn,
-  getSingleLibraryBuildFn,
-  handleLibraryError,
-  singleLibraryDuplicateMatcher,
+  singleLibraryBuilderForPlatform,
 } from "@/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-form-utils";
 import { sarsCov2GenomeAnalysisService } from "@/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-service";
 import {
   buildBaseLibraryItem,
+  libraryErrorToast,
+  pairedLibraryBuilder,
+  singleLibraryDuplicateMatcher,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 import { toast } from "sonner";
@@ -98,10 +98,6 @@ export default function SarsCov2GenomeAnalysisPage() {
     (value) => value.values.scientific_name,
   );
   const myLabel = useSelector(form.store, (value) => value.values.my_label);
-  const outputPath = useSelector(
-    form.store,
-    (value) => value.values.output_path,
-  );
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
   const selection = useTanstackLibrarySelection<SarsCov2LibraryItem>({
     form,
@@ -167,9 +163,11 @@ export default function SarsCov2GenomeAnalysisPage() {
       selection.addPairedLibrary({
         read1: state.pairedRead1,
         read2: state.pairedRead2,
-        buildLibrary: getPairedLibraryBuildFn(state.pairedPlatform),
+        buildLibrary: pairedLibraryBuilder({
+          platform: state.pairedPlatform,
+        }),
         onError: (message) => {
-          handleLibraryError(message, toast);
+          libraryErrorToast(message, toast);
         },
         onAfterAdd: () => {
           setState("pairedRead1")(null);
@@ -180,10 +178,10 @@ export default function SarsCov2GenomeAnalysisPage() {
     handleSingleLibraryAdd: () => {
       selection.addSingleLibrary({
         read: state.singleRead,
-        buildLibrary: getSingleLibraryBuildFn(state.singlePlatform),
+        buildLibrary: singleLibraryBuilderForPlatform(state.singlePlatform),
         duplicateMatcher: singleLibraryDuplicateMatcher,
         onError: (message) => {
-          handleLibraryError(message, toast);
+          libraryErrorToast(message, toast);
         },
         onAfterAdd: () => {
           setState("singleRead")(null);
@@ -282,7 +280,6 @@ export default function SarsCov2GenomeAnalysisPage() {
             inputType={inputType}
             showPrimers={recipe === "onecodex"}
             primerVersions={primerVersionOptions[primers]}
-            outputPath={outputPath}
             onValidationChange={setState("isOutputNameValid")}
           />
         </div>
@@ -292,7 +289,6 @@ export default function SarsCov2GenomeAnalysisPage() {
           isSubmitting={runtime.isSubmitting}
           submitDisabled={!canSubmit || !state.isOutputNameValid}
           className="col-span-full"
-          spinnerClassName="mr-2 size-4"
         />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />

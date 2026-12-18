@@ -11,19 +11,9 @@ import {
   type CollectionState,
   type CollectionStateOptions,
 } from "@/lib/views/collection-state";
-import { toQueryString } from "@/lib/url";
+import { sameQuery, toQueryString } from "@/lib/url";
 
 let pushedThisTask = false;
-
-// Same params in any order. Only for comparing addresses, never for building one.
-function sameQuery(left: string, right: string): boolean {
-  const canonical = (query: string) => {
-    const params = new URLSearchParams(query);
-    params.sort();
-    return params.toString();
-  };
-  return canonical(left) === canonical(right);
-}
 
 /**
  * A nested table's state under `<urlKey>.` params, written with the History API; the hash is kept (legacy links use it).

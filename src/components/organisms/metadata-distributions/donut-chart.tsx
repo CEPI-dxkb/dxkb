@@ -14,13 +14,13 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { cn } from "@/lib/utils";
 import {
   chartColors as sharedChartColors,
-  chartTooltipStyle,
   donutFallbackColor,
 } from "@/lib/services/organisms/chart-utils";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import { ChartLegendPill } from "./_shared/chart-legend-pill";
 import { ChartStatusMessage } from "./_shared/chart-status-message";
+import { ChartTooltip } from "./_shared/chart-tooltip";
 import { useChartLink } from "./_shared/use-chart-link";
 
 export interface DonutDatum {
@@ -603,7 +603,7 @@ function DonutChartLegend({
             ariaPressed={!isHidden}
             ariaLabel={
               !isSide && hasData
-                ? `${slice.label}: ${numberFormatter.format(slice.value)}`
+                ? `${slice.label}: ${formatInteger(slice.value)}`
                 : undefined
             }
             onActivate={activate}
@@ -617,7 +617,7 @@ function DonutChartLegend({
                 </span>
                 {hasData && (
                   <span className="tabular-nums">
-                    {numberFormatter.format(slice.value)}
+                    {formatInteger(slice.value)}
                   </span>
                 )}
               </>
@@ -885,22 +885,6 @@ function useDonutChart({
     }
   };
 
-  // Kept as left/right/top so the style is a literal object with static keys, which the lint rule can check.
-  const tooltipPosition: { left?: number; right?: number; top: number } =
-    activationSource === "legend"
-      ? {
-          left: tooltipLeft ?? 0,
-          top: (tooltipTop ?? 0) - tooltipEstimatedHeight - 4,
-        }
-      : chartTooltipStyle(
-          tooltipLeft ?? 0,
-          tooltipTop ?? 0,
-          tooltipEstimatedWidth,
-          tooltipEstimatedHeight,
-          12,
-          -36,
-        );
-
   return (
     <Card variant="panel" className="relative" size="sm">
       <CardContent className="flex flex-1 flex-col">
@@ -944,7 +928,7 @@ function useDonutChart({
                 {displayedArcs.map((arc) => {
                   const isActive = activeId === arc.slice.id;
                   const accessibleLabel = hasData
-                    ? `${arc.slice.label}: ${numberFormatter.format(arc.slice.value)}`
+                    ? `${arc.slice.label}: ${formatInteger(arc.slice.value)}`
                     : arc.slice.label;
                   const { href } = arc.slice;
                   return (
@@ -1019,18 +1003,12 @@ function useDonutChart({
         )}
       </CardContent>
       {tooltipData && (
-        <div
-          role="status"
-          className={
-            activationSource === "legend"
-              ? "pointer-events-none fixed z-50 -translate-x-1/2 rounded-md border border-foreground/80 bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
-              : "pointer-events-none fixed z-50 rounded-md border border-foreground/80 bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
-          }
-          style={{
-            left: tooltipPosition.left,
-            right: tooltipPosition.right,
-            top: tooltipPosition.top,
-          }}
+        <ChartTooltip
+          x={tooltipLeft ?? 0}
+          y={tooltipTop ?? 0}
+          width={tooltipEstimatedWidth}
+          height={tooltipEstimatedHeight}
+          centered={activationSource === "legend"}
         >
           {/* ▼ caret; calc(50% + offset) keeps it pointing at the arc when the tooltip is pushed sideways. */}
           {activationSource === "legend" && (
@@ -1042,11 +1020,11 @@ function useDonutChart({
               }}
             />
           )}
-          {tooltipData.label}: {numberFormatter.format(tooltipData.value)}
+          {tooltipData.label}: {formatInteger(tooltipData.value)}
           <span className="ml-1 text-muted-foreground">
             ({tooltipData.pct}%)
           </span>
-        </div>
+        </ChartTooltip>
       )}
     </Card>
   );

@@ -7,7 +7,7 @@ import { readSession } from "@/lib/auth/server/session";
 import { getTaxonGenomeCount } from "@/lib/services/organisms/genome-count";
 import { fetchOrganismSummary } from "@/lib/services/organisms/summary";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { overviewTabHref, taxonomyHref } from "@/lib/views/hrefs";
 
@@ -29,7 +29,7 @@ function settle<T>(promise: Promise<T>) {
 function formatCount(value: number | null | undefined): string {
   return value === null || value === undefined
     ? "-"
-    : numberFormatter.format(value);
+    : formatInteger(value);
 }
 
 type Metric = Omit<StatTileProps, "className" | "valueClassName" | "testId">;

@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { ApiCallError } from "@/lib/api/types";
 import { nextRefetchInterval } from "@/test-helpers/react";
+import { jobStatuses } from "@/lib/jobs/status-groups";
 
 function createWrapper(queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },
@@ -35,7 +36,7 @@ const defaultParams = {
 };
 
 describe("parseJobsResponse", () => {
-  it.each(["init", "deleted"])("parses a %s job", (status) => {
+  it.each(jobStatuses)("parses a %s job", (status) => {
     expect(
       parseJobsResponse({ jobs: [{ ...validJob, status }], totalTasks: 1 }).jobs[0]
         ?.status,

@@ -132,10 +132,6 @@ All colors are defined as CSS custom properties using the `oklch` color space. R
 | `--muted` | `oklch(0.92 0 0)` | Light gray |
 | `--muted-foreground` | `oklch(0.556 0 0)` | Medium gray |
 
-### Sidebar Tokens
-
-Sidebar-specific tokens (`--sidebar`, `--sidebar-foreground`, `--sidebar-primary`, etc.) exist for potential sidebar layouts and are already wired into Tailwind via `@theme inline`. Use `bg-sidebar`, `text-sidebar-foreground`, etc. when building sidebar components.
-
 ### Allowed Hard-coded Colors
 
 The only colors allowed outside the token system are in specific legacy contexts already present in the codebase:
@@ -263,7 +259,6 @@ The preferred approach for one-off biology icons. Add the SVG file to `public/ic
 ```tsx
 import GenomeIcon  from "@public/icons/genome.svg"
 import ProteinIcon from "@public/icons/protein.svg"
-import EnzymeIcon  from "@public/icons/enzyme.svg"
 import SequenceIcon from "@public/icons/sequence.svg"
 import PipelineIcon from "@public/icons/pipeline.svg"
 ```
@@ -282,12 +277,9 @@ Currently committed biology icons:
 | File | Description |
 |---|---|
 | `public/icons/genome.svg` | Double-helix / genome visualization |
-| `public/icons/enzyme.svg` | Enzyme structure |
 | `public/icons/protein.svg` | Protein structure |
-| `public/icons/protein-alt.svg` | Alternate protein representation |
 | `public/icons/sequence.svg` | Sequence / read visualization |
 | `public/icons/pipeline.svg` | Pipeline / workflow diagram |
-| `public/icons/planning.svg` | Planning / tree diagram |
 
 **2. A dedicated third-party biology icon library**
 
@@ -453,7 +445,7 @@ Always pair with a `<Label>` connected via `htmlFor`. Never use a bare checkbox 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 ```
 
-For horizontal options use `.service-radio-group` or `.service-radio-group-horizontal`. For grid layout use `.service-radio-group-grid`. Each item should use `.service-radio-group-item` with its `<label>`.
+For horizontal options use `.service-radio-group-horizontal`. For grid layout use `.service-radio-group-grid`. Each item should use `.service-radio-group-item` with its `<label>`.
 
 ### Collapsible (Advanced Options)
 
@@ -801,7 +793,6 @@ These classes are defined in `src/app/globals.css`. Prefer them over duplicating
 | `.service-collapsible-content` | `w-full space-y-4 px-2 py-2` |
 | `.service-table` | `bg-muted overflow-hidden rounded-md border` |
 | `.service-table-none` | Empty state for service tables |
-| `.service-radio-group` | `flex flex-col gap-4 sm:flex-row` |
 | `.service-radio-group-horizontal` | `flex flex-row flex-wrap gap-4` |
 | `.service-radio-group-grid` | `grid grid-cols-1 gap-4 md:grid-cols-2` |
 | `.service-radio-group-item` | `flex items-center justify-start space-x-2` |

@@ -36,19 +36,31 @@ export const assemblyAdvancedShape = {
   min_contig_cov: z.number().min(0).max(100000).optional(),
 };
 
+const assemblyRecipeLabels = {
+  auto: "Auto",
+  unicycler: "Unicycler",
+  spades: "SPAdes",
+  canu: "Canu",
+  "meta-spades": "metaSPAdes",
+  "plasmid-spades": "plasmidSPAdes",
+  "single-cell": "MDA (single-cell)",
+  flye: "Flye",
+  "meta-flye": "metaFlye",
+  megahit: "MegaHit",
+} as const;
+
+type AssemblyRecipe = keyof typeof assemblyRecipeLabels;
+
+export function assemblyRecipeOptions(values: readonly AssemblyRecipe[]) {
+  return values.map((value) => ({ value, label: assemblyRecipeLabels[value] }));
+}
+
 export type AssemblyLibrariesValues = z.infer<
   z.ZodObject<typeof assemblyLibrariesShape>
 >;
 export type AssemblyAdvancedValues = z.infer<
   z.ZodObject<typeof assemblyAdvancedShape>
 >;
-
-export function hasReadLibrary(data: AssemblyLibrariesValues): boolean {
-  const hasPaired = (data.paired_end_libs?.length ?? 0) > 0;
-  const hasSingle = (data.single_end_libs?.length ?? 0) > 0;
-  const hasSrr = (data.srr_ids?.length ?? 0) > 0;
-  return hasPaired || hasSingle || hasSrr;
-}
 
 /** Canu cannot run without an expected genome size. */
 export function needsCanuGenomeSize(data: {

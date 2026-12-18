@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
 import {
   humanizeKey,
-  isRecord,
   isScalar,
   isStructured,
   otherTaskFields,
@@ -18,7 +17,7 @@ import {
   type ScalarValue,
   type SchedulerRow,
 } from "@/lib/jobs/job-details";
-import { cn } from "@/lib/utils";
+import { cn, isRecord } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import { PathText } from "./job-details-facts";
 import { TextPaneActions } from "./text-pane-actions";

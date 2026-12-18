@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 const siteFooterSelector = "[data-site-footer]";
 
 /** Computed background colors; `footer` is null on a page without one. */
-export interface SiteFills {
+interface SiteFills {
   root: string;
   body: string;
   footer: string | null;

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CircleAlert, Download, Info } from "lucide-react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,11 +11,8 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { applyHitDetails } from "@/lib/blast/hit-details";
 import type { BlastHit, BlastResultSet } from "@/lib/blast/types";
 import { getOutputFile, getOutputPath } from "@/lib/jobs/formatting";
-import {
-  cn,
-  formatPrefixedErrorMessage,
-  formatUserFacingErrorMessage,
-} from "@/lib/utils";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
+import { cn, formatPrefixedErrorMessage } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import { BlastHitsWorkspace } from "./blast-hits-workspace";
 import { BlastResultTooLargeError } from "./load-blast-result";
@@ -27,15 +25,11 @@ const namedQueriesWithoutHits = 10;
 /** `useBlastHitDetails` keys its queries on its hits, so an empty list must be the same list each render. */
 const noHits: BlastHit[] = [];
 
-function countOf(count: number, singular: string, plural: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
-}
-
 function queriesWithoutHitsText(queryIds: string[]): string {
   const named = queryIds.slice(0, namedQueriesWithoutHits).join(", ");
   const rest = queryIds.length - namedQueriesWithoutHits;
   return rest > 0
-    ? `No hits for ${named} and ${String(rest)} more`
+    ? `No hits for ${named} and ${formatInteger(rest)} more`
     : `No hits for ${named}`;
 }
 
@@ -90,19 +84,13 @@ function LoadFailure({
     );
   }
   return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden="true" />
-      <AlertTitle>Could not load the BLAST results</AlertTitle>
-      <AlertDescription>
-        <p>
-          {formatUserFacingErrorMessage(
-            error,
-            "The workspace did not return the BLAST results.",
-          )}
-        </p>
-        <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title="Could not load the BLAST results"
+      error={error}
+      fallback="The workspace did not return the BLAST results."
+      retrying={retrying}
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -139,7 +127,7 @@ function HitsLoaded({
           <AlertTitle>BLAST finished with no hits</AlertTitle>
           <AlertDescription>
             <p>
-              BLAST searched {countOf(result.queryCount, "query", "queries")}{" "}
+              BLAST searched {formatCountOf(result.queryCount, "query", "queries")}{" "}
               and found no hits for any of them.
             </p>
           </AlertDescription>

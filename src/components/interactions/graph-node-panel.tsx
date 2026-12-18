@@ -11,11 +11,11 @@ import {
   nodeLabel,
   nodeProduct,
   partnersOf,
-  plural,
   shortId,
   type Partner,
 } from "@/lib/interactions/node-insight";
 import type { GEdge, GNode } from "@/lib/interactions/types";
+import { formatCountOf, formatInteger } from "@/lib/number-format";
 
 import {
   EvidenceSwatch,
@@ -142,7 +142,7 @@ export function GraphNodePanel({
           viewBox={`0 0 ${String(width)} ${String(height)}`}
           className="mx-auto w-full max-w-sm text-2xs [&_text]:fill-foreground"
           role="group"
-          aria-label={`${nodeLabel(node)} and ${plural(partners.length, "partner", "partners")}`}
+          aria-label={`${nodeLabel(node)} and ${formatCountOf(partners.length, "partner", "partners")}`}
         >
           {onRing.map((partner, index) => {
             const point = ringPoint(index, onRing.length);
@@ -290,7 +290,7 @@ export function GraphNodePanel({
             }}
             className="self-start rounded-sm text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            Show all {filtered.length.toLocaleString()}
+            Show all {formatInteger(filtered.length)}
           </button>
         )}
         {filtered.length === 0 && (

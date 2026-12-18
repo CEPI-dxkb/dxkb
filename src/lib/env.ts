@@ -17,6 +17,11 @@ export function getOptionalEnv(key: string): string | undefined {
   return value ? value : undefined;
 }
 
+/** True only for the Playwright harness, which sets `E2E_MOCK_ENABLED=1`; read at call time. */
+export function isE2eMockEnabled(): boolean {
+  return process.env.E2E_MOCK_ENABLED === "1";
+}
+
 /** The deployment's public origin from `APP_BASE_URL`, which BV-BRC services match exactly; required so one tier cannot pass as another, and normalized to a bare origin. */
 export function getAppBaseUrl(): string {
   const configured = getRequiredEnv("APP_BASE_URL");

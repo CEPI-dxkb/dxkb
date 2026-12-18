@@ -8,8 +8,7 @@ import { useTooltip } from "@visx/tooltip";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import {
   chartMarginLeft,
@@ -20,6 +19,7 @@ import {
   yearInnerWidth,
 } from "./_shared/chart-dimensions";
 import { ChartStatusMessage, EmptyChart } from "./_shared/chart-status-message";
+import { ChartTooltip } from "./_shared/chart-tooltip";
 import { useChartLink } from "./_shared/use-chart-link";
 import { nearestBandIndex } from "./_shared/use-svg-band-pointer";
 import { YAxisTicks } from "./_shared/y-axis-ticks";
@@ -58,12 +58,6 @@ export function BarChart({
 
   const yTicks = yScale.ticks(4);
   const step = labelStep(yearData.length);
-  const tooltipPosition = chartTooltipStyle(
-    tooltipLeft ?? 0,
-    tooltipTop ?? 0,
-    150,
-    28,
-  );
 
   return (
     <Card variant="panel" className="relative" size="sm">
@@ -92,7 +86,7 @@ export function BarChart({
                   const barWidth = xScale.bandwidth();
                   const barY = yScale(d.count);
                   const barHeight = yearInnerHeight - barY;
-                  const label = `${String(d.year)}: ${numberFormatter.format(d.count)}`;
+                  const label = `${String(d.year)}: ${formatInteger(d.count)}`;
 
                   return (
                     <rect
@@ -196,17 +190,14 @@ export function BarChart({
         )}
       </CardContent>
       {tooltipData && (
-        <div
-          role="status"
-          className="pointer-events-none fixed z-50 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
-          style={{
-            left: tooltipPosition.left,
-            right: tooltipPosition.right,
-            top: tooltipPosition.top,
-          }}
+        <ChartTooltip
+          x={tooltipLeft ?? 0}
+          y={tooltipTop ?? 0}
+          width={150}
+          height={28}
         >
-          {tooltipData.year}: {numberFormatter.format(tooltipData.count)}
-        </div>
+          {tooltipData.year}: {formatInteger(tooltipData.count)}
+        </ChartTooltip>
       )}
     </Card>
   );

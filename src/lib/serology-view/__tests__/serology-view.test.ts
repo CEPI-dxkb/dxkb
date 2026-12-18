@@ -2,7 +2,6 @@
 vi.mock("server-only", () => ({}));
 
 import {
-  formatSerologyDate,
   isSerologySampleId,
   parseSerologyCollectionState,
   serologyCollectionProfile,
@@ -41,13 +40,6 @@ describe("Serology view contracts", () => {
         test_type: ["ELISA"],
       }),
     ).toThrow();
-  });
-
-  it("preserves source date precision", () => {
-    expect(formatSerologyDate("2024")).toBe("2024");
-    expect(formatSerologyDate("2024-06")).toBe("2024-06");
-    expect(formatSerologyDate("2024-06-15T14:30:00Z")).toBe("2024-06-15");
-    expect(formatSerologyDate("spring 2024")).toBe("spring 2024");
   });
 
   it("supports repeated facets and field-specific unquoted test types", () => {

@@ -8,7 +8,7 @@ import {
   type OutageShape,
 } from "@/lib/e2e-fixtures/outages";
 
-export type OutageMatch =
+type OutageMatch =
   | { kind: "outage"; service: OutageService; shape: OutageShape }
   | { kind: "invalid"; reason: string };
 

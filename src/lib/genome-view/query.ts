@@ -7,18 +7,17 @@ import {
   keywordClauses,
   parseRql,
   serializeRql,
-  validateRql,
   type RqlExpression,
 } from "@/lib/data-api/rql";
 import {
   nonDeprecatedGenomeClause,
   type GenomeQueryScope,
 } from "@/lib/services/organisms/genome-scope";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import { rqlAnd, type SearchParamsRecord } from "@/lib/views/rql";
 import {
   structuralFilterRql,
@@ -76,9 +75,11 @@ export const genomeCollectionOptions: CollectionStateOptions = {
 export function parseGenomeCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, genomeCollectionOptions);
-  if (state.rql) state.rql = validateRql("genome", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "genome",
+    params,
+    genomeCollectionOptions,
+  );
 }
 
 // Derived from `friendlyFilters` so the lists agree by construction.

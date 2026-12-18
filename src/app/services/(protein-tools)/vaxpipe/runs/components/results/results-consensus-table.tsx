@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCount } from "@/lib/vaxpipe/results/format";
+import { formatInteger } from "@/lib/number-format";
 import {
   branchLabels,
   type ConsensusRow,
@@ -44,8 +44,8 @@ function bannerText(
   branchCount: number,
   sample: string | null,
 ): string {
-  const substitutions = `${formatCount(substitutionCount)} distinct ${substitutionCount === 1 ? "substitution" : "substitutions"}`;
-  const branches = `${formatCount(branchCount)} design ${branchCount === 1 ? "branch" : "branches"}`;
+  const substitutions = `${formatInteger(substitutionCount)} distinct ${substitutionCount === 1 ? "substitution" : "substitutions"}`;
+  const branches = `${formatInteger(branchCount)} design ${branchCount === 1 ? "branch" : "branches"}`;
   const forSample = sample === null || sample === "" ? "" : ` for sample ${sample}`;
   return `${substitutions} proposed across ${branches}${forSample}`;
 }
@@ -68,18 +68,18 @@ function ConsensusTableRow({ row }: { row: ConsensusRow }) {
             <Badge
               key={item.branch}
               variant="secondary"
-              title={`${branchLabels[item.branch]}: rank ${String(item.rank)}, count ${formatCount(item.count)}`}
+              title={`${branchLabels[item.branch]}: rank ${String(item.rank)}, count ${formatInteger(item.count)}`}
             >
               <span>{`${branchLabels[item.branch]} #${String(item.rank)}`}</span>
               <span className="sr-only">
-                {` (rank ${String(item.rank)}, count ${formatCount(item.count)})`}
+                {` (rank ${String(item.rank)}, count ${formatInteger(item.count)})`}
               </span>
             </Badge>
           ))}
         </div>
       </TableCell>
       <TableCell>
-        <span className="tabular-nums">{formatCount(row.totalCount)}</span>
+        <span className="tabular-nums">{formatInteger(row.totalCount)}</span>
       </TableCell>
       <TableCell>
         <DeltaReuValue value={row.bestMedianDelta} />
@@ -122,7 +122,7 @@ export function ResultsConsensusTable({
           <Table aria-label="Consensus substitutions">
             {rows.length > shown.length && (
               <TableCaption variant="sticky-start">
-                {`Showing the top ${String(shown.length)} of ${formatCount(rows.length)}`}
+                {`Showing the top ${String(shown.length)} of ${formatInteger(rows.length)}`}
               </TableCaption>
             )}
             <TableHeader>

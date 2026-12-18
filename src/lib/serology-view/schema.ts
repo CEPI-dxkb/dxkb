@@ -20,5 +20,3 @@ export const serologyViewRecordSchema = z.looseObject({
 });
 
 export type SerologyViewRecord = z.infer<typeof serologyViewRecordSchema>;
-
-export { formatSerologyDate, isSerologySampleId } from "./helpers";

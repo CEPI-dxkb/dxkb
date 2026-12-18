@@ -121,22 +121,13 @@ const useMobileNavbar = () => {
             <>
               <Link
                 href="/sign-in"
-                className={buttonVariants({
-                  variant: "ghost",
-                  size: "sm",
-                  className: "text-primary-foreground hover:bg-white/15",
-                })}
+                className={buttonVariants({ variant: "navbar-ghost", size: "sm" })}
               >
                 Sign In
               </Link>
               <Link
                 href="/sign-up"
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "sm",
-                  className:
-                    "border-primary-foreground text-foreground hover:bg-primary-foreground hover:text-primary",
-                })}
+                className={buttonVariants({ variant: "navbar-solid", size: "sm" })}
               >
                 Sign Up
               </Link>

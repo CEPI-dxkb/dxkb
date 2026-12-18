@@ -257,22 +257,13 @@ const DesktopNavbar = () => {
               <>
                 <Link
                   href="/sign-in"
-                  className={buttonVariants({
-                    variant: "ghost",
-                    size: "sm",
-                    className: "text-white hover:bg-white/10 hover:text-white",
-                  })}
+                  className={buttonVariants({ variant: "navbar-ghost", size: "sm" })}
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/sign-up"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                    className:
-                      "text-foreground hover:text-secondary hover:bg-white",
-                  })}
+                  className={buttonVariants({ variant: "navbar-solid", size: "sm" })}
                 >
                   Sign Up
                 </Link>

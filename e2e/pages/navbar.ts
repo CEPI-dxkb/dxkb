@@ -163,6 +163,66 @@ export class Navbar {
     return this.headerControl("button", /^(open|close) search$/i);
   }
 
+  topLevelTrigger(name: string): Locator {
+    return this.header()
+      .getByRole("button", { name, exact: true })
+      .filter({ visible: true })
+      .first();
+  }
+
+  // `transition-all` is 150ms; getComputedStyle reports an in-between fill until it ends.
+  // A hover that also opens the menu cancels and restarts it, so waits repeat and ignore cancellations.
+  async settle(control: Locator): Promise<void> {
+    const settled = await control.evaluate(async (el) => {
+      const pendingOf = () =>
+        el.getAnimations().filter((animation) => animation.playState !== "finished");
+      for (let round = 0; round < 10 && pendingOf().length > 0; round += 1) {
+        await Promise.allSettled(pendingOf().map((animation) => animation.finished));
+      }
+      return pendingOf().length === 0;
+    });
+    if (!settled) {
+      throw new Error(`${control.toString()} was still animating after 10 rounds`);
+    }
+  }
+
+  // The header's color, the control's fill painted over it, and the control's text, all as sRGB.
+  // A canvas parses whatever color syntax the computed style uses (oklch, color-mix).
+  async paintedColors(control: Locator): Promise<{
+    header: [number, number, number];
+    fill: [number, number, number];
+    text: [number, number, number];
+  }> {
+    return control.evaluate((el) => {
+      const header = el.closest("header");
+      if (!header) throw new Error("control is not inside a header");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("no 2d canvas context");
+      const sentinel = "#12ab34";
+      const paint = (color: string) => {
+        context.fillStyle = sentinel;
+        context.fillStyle = color;
+        if (context.fillStyle === sentinel && color !== sentinel) {
+          throw new Error(`canvas could not parse "${color}"`);
+        }
+        context.fillRect(0, 0, 1, 1);
+      };
+      const read = (): [number, number, number] => {
+        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+        return [red, green, blue];
+      };
+      paint(getComputedStyle(header).backgroundColor);
+      const headerColor = read();
+      paint(getComputedStyle(el).backgroundColor);
+      const fill = read();
+      paint(getComputedStyle(el).color);
+      return { header: headerColor, fill, text: read() };
+    });
+  }
+
   private headerControl(
     role: "link" | "button",
     name: string | RegExp,

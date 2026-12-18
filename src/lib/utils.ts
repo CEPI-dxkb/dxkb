@@ -16,6 +16,11 @@ export function formatUserFacingErrorMessage(
   return `${message.slice(0, maxUserFacingErrorMessageLength).trimEnd()}…`;
 }
 
+/** A caught value as text for a log line or a composed message; text the user reads goes through `formatUserFacingErrorMessage`. */
+export function errorMessageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** `formatUserFacingErrorMessage` behind a prefix naming the failed action; a message already starting with the prefix is not repeated. */
 export function formatPrefixedErrorMessage(
   prefix: string,

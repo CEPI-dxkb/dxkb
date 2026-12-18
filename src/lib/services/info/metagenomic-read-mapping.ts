@@ -1,7 +1,5 @@
 import type { ServiceInfoPopup } from "@/types/services";
 
-export { readInputFileInfo } from "./common";
-
 export const metagenomicReadMappingInfo: ServiceInfoPopup = {
   title: "Metagenomic Read Mapping Overview",
   description:

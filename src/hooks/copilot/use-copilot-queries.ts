@@ -19,6 +19,7 @@ import {
   fetchCopilotSessions,
   fetchCopilotWorkflowWatches,
 } from "@/lib/copilot/client";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const sessionPageSize = 20;
 
@@ -85,7 +86,7 @@ export async function reloadCopilotSession(
     }
     return null;
   } catch (cause) {
-    return cause instanceof Error ? cause.message : "Could not reload the chat.";
+    return formatUserFacingErrorMessage(cause, "Could not reload the chat.");
   } finally {
     unsubscribe();
   }

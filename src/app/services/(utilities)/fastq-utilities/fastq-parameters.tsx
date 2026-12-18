@@ -169,7 +169,6 @@ export function FastqPipelineCard({ page }: { page: Page }) {
               <FieldItem>
                 <SingleGenomeSelector
                   title="Target Genome"
-                  placeholder="e.g. Mycobacterium tuberculosis H37Rv"
                   value={field.state.value || ""}
                   onChange={field.handleChange}
                   disabled={!page.alignSelected}

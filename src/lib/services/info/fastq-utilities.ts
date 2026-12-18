@@ -1,7 +1,5 @@
 import type { ServiceInfoPopup } from "@/types/services";
 
-export { readInputFileInfo } from "./common";
-
 export const fastqUtilitiesInfo: ServiceInfoPopup = {
   title: "Overview",
   description:

@@ -69,6 +69,20 @@ describe("reloadCopilotSession", () => {
     releaseFirst();
   });
 
+  it("condenses a very long failure of the reload", async () => {
+    server.use(
+      http.get("*/api/copilot/sessions/:id", () =>
+        HttpResponse.json({ error: "x".repeat(500), code: "upstream" }, { status: 500 }),
+      ),
+    );
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(copilotQueryKeys.session(sessionId), session(0));
+
+    await expect(reloadCopilotSession(queryClient, sessionId)).resolves.toBe(
+      `${"x".repeat(300)}…`,
+    );
+  });
+
   it("does not report fresh after a rating cancels its fetch and writes the old cache", async () => {
     let releaseFirst: () => void = () => undefined;
     const firstGate = new Promise<void>((resolve) => {

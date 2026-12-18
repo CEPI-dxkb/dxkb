@@ -19,6 +19,7 @@ import {
   type ParsedUserTrack,
   type UserPlotType,
 } from "@/lib/circular-viewer/user-track";
+import { formatInteger } from "@/lib/number-format";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
 
 const plotItems: Record<UserPlotType, string> = {
@@ -60,7 +61,7 @@ async function readUserTrack(
     if (parsed.items.length > maxUserTrackRows) {
       return {
         ok: false,
-        message: `${file.name} has ${parsed.items.length.toLocaleString("en-US")} lines to draw, more than the ${maxUserTrackRows.toLocaleString("en-US")} a track can show. Split the file or keep fewer lines.`,
+        message: `${file.name} has ${formatInteger(parsed.items.length)} lines to draw, more than the ${formatInteger(maxUserTrackRows)} a track can show. Split the file or keep fewer lines.`,
       };
     }
     return { ok: true, parsed, offSequence, pastEnd };

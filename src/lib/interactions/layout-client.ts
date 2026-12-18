@@ -1,3 +1,4 @@
+import { errorMessageOf } from "@/lib/utils";
 import type {
   GraphLayoutRequest,
   GraphLayoutResponse,
@@ -43,10 +44,6 @@ async function layOutOnMainThread(
   return computeLayoutPositions(request);
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function startWorker(
   createWorker: () => GraphLayoutWorker,
 ): { worker: GraphLayoutWorker } | { cause: string } {
@@ -56,7 +53,7 @@ function startWorker(
   try {
     return { worker: createWorker() };
   } catch (error) {
-    return { cause: `the layout worker could not start (${errorMessage(error)})` };
+    return { cause: `the layout worker could not start (${errorMessageOf(error)})` };
   }
 }
 

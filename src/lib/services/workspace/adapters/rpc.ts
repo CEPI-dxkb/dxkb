@@ -3,7 +3,8 @@
  * errors, and unwrapping `{ result, error }`.
  */
 
-import { isRecord } from "@/lib/utils";
+import { errorMessageOf, isRecord } from "@/lib/utils";
+
 import { WorkspaceApiError } from "../domain";
 
 export interface RpcOptions {
@@ -101,7 +102,7 @@ export async function rpc<T = unknown>({
       throw error;
     }
     const apiError = new WorkspaceApiError(
-      error instanceof Error ? error.message : String(error),
+      errorMessageOf(error),
       method,
       undefined,
     );

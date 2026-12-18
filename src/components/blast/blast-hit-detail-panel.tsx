@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
-import { formatEvalue } from "@/lib/blast/parse-blast-output";
+import { formatCountOf, formatEvalue, formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { BlastTableRow } from "./blast-hits-table";
 import { useBlastFeatureDetail } from "./use-blast-feature-detail";
@@ -144,10 +144,6 @@ function SingleHitDetail({
   );
 }
 
-function countOf(count: number, singular: string, plural: string): string {
-  return `${String(count)} ${count === 1 ? singular : plural}`;
-}
-
 /**
  * One selected hit shows its BLAST fields above the subject feature's record; several show only counts. The BLAST hit
  * section never waits for, or hides behind, the feature read.
@@ -171,7 +167,7 @@ export function BlastHitDetailPanel({
   return (
     <PanelColumn>
       <DetailPanel.Header
-        title={`${String(selectedHits.length)} hits selected (${countOf(featureCount, "feature", "features")})`}
+        title={`${formatInteger(selectedHits.length)} hits selected (${formatCountOf(featureCount, "feature", "features")})`}
       />
       <p className="p-3 text-muted-foreground">
         Select a single hit to view its details.

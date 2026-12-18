@@ -20,6 +20,7 @@ import {
   readCapFor,
   readCapRefusal,
 } from "@/lib/jobs/status-groups";
+import { errorMessageOf } from "@/lib/utils";
 import {
   createBvBrcClient,
   JsonRpcError,
@@ -204,7 +205,7 @@ export class AppService {
         );
       }
       throw new Error(
-        `${prefix}: ${error instanceof Error ? error.message : String(error)}`,
+        `${prefix}: ${errorMessageOf(error)}`,
         { cause: error },
       );
     }
@@ -395,7 +396,7 @@ export class AppService {
       } else {
         const reason: unknown = result.reason;
         errors[status] = reason;
-        failures.push(`${status}: ${reason instanceof Error ? reason.message : String(reason)}`);
+        failures.push(`${status}: ${errorMessageOf(reason)}`);
       }
     });
     if (failures.length > 0) {

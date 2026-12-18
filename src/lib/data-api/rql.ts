@@ -1,3 +1,4 @@
+import { formatInteger } from "@/lib/number-format";
 import { rqlAnd } from "@/lib/views/rql";
 import {
   keywordQuery,
@@ -260,7 +261,7 @@ function parseExpression(
       values.some((value) => value === "")
     )
       throw new DataApiValidationError(
-        `in requires 1 to ${maxRqlInValues.toLocaleString()} values.`,
+        `in requires 1 to ${formatInteger(maxRqlInValues)} values.`,
       );
     return {
       operator,
@@ -356,7 +357,7 @@ export function serializeInClause(
   assertFieldOperator(resource, fieldName, field, "in");
   if (values.length === 0 || values.length > maxValues)
     throw new DataApiValidationError(
-      `in requires 1 to ${maxValues.toLocaleString()} values.`,
+      `in requires 1 to ${formatInteger(maxValues)} values.`,
     );
   return `in(${fieldName},(${values.map((value) => serializeValue(value, field)).join(",")}))`;
 }

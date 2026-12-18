@@ -5,6 +5,7 @@ import { http, HttpResponse, type JsonBodyType } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper, testAuthUser } from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
   applyHitDetails,
@@ -597,6 +598,27 @@ describe("BlastResultsView", () => {
         expect(await screen.findByText(text)).toBeInTheDocument();
       },
     );
+
+    it("writes the query count with a comma under another locale", async () => {
+      stubNumberLocale("de-DE");
+      serveResult({
+        json: rawBlastOutput(
+          Array.from({ length: 1_000 }, (_, index) => ({
+            id: `q${String(index + 1)}`,
+            subjects: [],
+          })),
+        ),
+      });
+      serveLookup();
+
+      renderView();
+
+      expect(
+        await screen.findByText(
+          "BLAST searched 1,000 queries and found no hits for any of them.",
+        ),
+      ).toBeInTheDocument();
+    });
 
     it("says BLAST finished with no hits, which is not an error", async () => {
       serveResult({

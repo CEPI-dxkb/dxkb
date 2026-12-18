@@ -858,7 +858,6 @@ export function InfoPanel(props: InfoPanelProps) {
     group: string;
     link?: string;
     linkType?: string;
-    linkText?: string;
   }
   const allowedFieldIds = new Set(allowedFields);
   const displayColumns: DisplayColumn[] = Object.values(fieldFile).map((o) => ({
@@ -872,7 +871,6 @@ export function InfoPanel(props: InfoPanelProps) {
         ? strainAccessionUrlTemplate
         : undefined),
     linkType: o.linkType,
-    linkText: o.linkText,
   }));
 
   const grouped = displayColumns.reduce<
@@ -981,9 +979,7 @@ export function InfoPanel(props: InfoPanelProps) {
                   label: item.label,
                   value: rawValue,
                   render: () => (
-                    <MetadataLinkButton href={href}>
-                      {item.linkText ?? "View"}
-                    </MetadataLinkButton>
+                    <MetadataLinkButton href={href}>View</MetadataLinkButton>
                   ),
                 };
               }

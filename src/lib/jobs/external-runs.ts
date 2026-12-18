@@ -8,9 +8,6 @@ import { toLocalDateParam } from "./jobs-url-state";
  * run on at least one (docs/vaxpipe-gowe-submission.md → On the Jobs page).
  */
 
-// Re-exported from the import-free `job-sort.ts`, which also holds the list route's multi-status comparator.
-export { compareJobsBy, type JobsSort } from "./job-sort";
-
 export interface ExternalRunFilters {
   /** The service filter: "all", or a service name. */
   service: string;

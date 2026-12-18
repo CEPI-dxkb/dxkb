@@ -30,10 +30,8 @@ import {
   predefinedGeneSetOptions,
   type MetagenomicReadMappingFormData,
 } from "@/lib/forms/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-form-schema";
-import {
-  metagenomicReadMappingParameters,
-  readInputFileInfo,
-} from "@/lib/services/info/metagenomic-read-mapping";
+import { readInputFileInfo } from "@/lib/services/info/common";
+import { metagenomicReadMappingParameters } from "@/lib/services/info/metagenomic-read-mapping";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 
 type Controller = MetagenomicReadMappingController;

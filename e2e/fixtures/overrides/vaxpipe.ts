@@ -28,12 +28,18 @@ import {
   buildRunSnapshot,
   summarizeProgress,
 } from "@/lib/vaxpipe/run-progress";
-import type {
-  JsonOverride,
-  JsonOverrideBodyContext,
+import type { Page } from "@playwright/test";
+
+import {
+  applyBackendMocks,
+  type JsonOverride,
+  type JsonOverrideBodyContext,
 } from "../../mocks/backends";
 import { escapeRegExp } from "../../support/regexp";
-import { e2eUsername } from "./workspace";
+import { authSessionOverrides } from "./auth-session";
+import { emptyBackendFallbackOverrides } from "./catchall";
+import { jobsOverrides } from "./jobs";
+import { e2eUsername, workspaceOverrides } from "./workspace";
 
 // Browser-side mocks for the Vaxpipe run pages, which read `/api/vaxpipe/**`
 // from the browser (the loopback's server fetches,
@@ -124,12 +130,12 @@ export function vaxpipeCompletedSnapshot(
 }
 
 /** A failed read as the route answers it: the status and GoWe's own words. */
-export interface VaxpipeReadFailure {
+interface VaxpipeReadFailure {
   status: number;
   error: string;
 }
 
-export type VaxpipeRunAnswer = VaxpipeRunSnapshot | VaxpipeReadFailure;
+type VaxpipeRunAnswer = VaxpipeRunSnapshot | VaxpipeReadFailure;
 
 function isFailure(answer: VaxpipeRunAnswer): answer is VaxpipeReadFailure {
   return "error" in answer;
@@ -167,7 +173,7 @@ export function vaxpipeRunReadOverride(
 }
 
 /** The runs list the app shows the e2e user, newest first. */
-export const vaxpipeRunList: VaxpipeRunListItem[] = buildRunList(
+const vaxpipeRunList: VaxpipeRunListItem[] = buildRunList(
   goweSubmissionRows(),
   { userId: e2eUsername },
 );
@@ -206,7 +212,7 @@ type ResultSlot = keyof typeof resultCsvs;
 const resultSlots = Object.keys(resultCsvs) as ResultSlot[];
 
 /** The run's usable results manifest: one ESM branch whose three files sit in its output folder. */
-export function vaxpipeResultsManifest(id: string): ResultsManifest {
+function vaxpipeResultsManifest(id: string): ResultsManifest {
   const submission = goweSubmission(id);
   if (!submission) throw new Error(`No GoWe fixture run '${id}'`);
   const folderPath = wsLocationToPath(submission.output_destination);
@@ -312,7 +318,7 @@ function fixtureText(name: string): string {
 export const vaxpipe3ft7Sample = "3ft7";
 
 /** The branches the 3ft7 run delivered, in the order the backend lists them. */
-export const vaxpipe3ft7Branches: readonly VaxpipeBranch[] = [
+const vaxpipe3ft7Branches: readonly VaxpipeBranch[] = [
   "esm",
   "pmpnn",
   "indes",
@@ -332,7 +338,7 @@ const branchFileSuffix: Record<BranchField, string> = {
 const branchFields = Object.keys(branchFileSuffix) as BranchField[];
 
 /** The delivered file name of a branch's file, which is also its fixture's. */
-export function vaxpipe3ft7FileName(
+function vaxpipe3ft7FileName(
   branch: VaxpipeBranch,
   field: BranchField,
 ): string {
@@ -381,7 +387,7 @@ export function vaxpipe3ft7RunSnapshot(
  * of each delivered branch. Each file's `sizeBytes` is its served byte length:
  * the results hook rejects a read that comes back at another size.
  */
-export function vaxpipe3ft7Manifest(
+function vaxpipe3ft7Manifest(
   id: string,
   options: Vaxpipe3ft7Options = {},
 ): ResultsManifest {
@@ -503,3 +509,19 @@ export const vaxpipeScenarioOverrides: JsonOverride[] = [
   vaxpipeRunReadOverride(goweRunIds.completed, [vaxpipe3ft7RunSnapshot()]),
   ...vaxpipe3ft7Overrides(goweRunIds.completed),
 ];
+
+/** Mocks a Vaxpipe page's backends: `overrides` first, then the signed-in session, workspace, jobs and the empty fallback. */
+export async function vaxpipeBackendMocks(
+  page: Page,
+  overrides: JsonOverride[],
+): Promise<void> {
+  await applyBackendMocks(page, {
+    overrides: [
+      ...overrides,
+      ...authSessionOverrides,
+      ...workspaceOverrides,
+      ...jobsOverrides,
+      ...emptyBackendFallbackOverrides,
+    ],
+  });
+}

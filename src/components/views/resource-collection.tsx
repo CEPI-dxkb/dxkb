@@ -604,9 +604,10 @@ export function ResourceCollection<Row extends DataTableRow>({
           <Alert variant="destructive" className="m-4">
             <AlertTitle>Could not load record details</AlertTitle>
             <AlertDescription>
-              {collection.detailError instanceof Error
-                ? collection.detailError.message
-                : String(collection.detailError)}
+              {formatUserFacingErrorMessage(
+                collection.detailError,
+                String(collection.detailError),
+              )}
             </AlertDescription>
           </Alert>
         ) : (
@@ -963,7 +964,6 @@ export function ResourceCollection<Row extends DataTableRow>({
             onVirtualizerReady={setVirtualizer}
             stickyFirstColumn
             hideFooter
-            hideSelectionBanner
             bare
           />
         </GridCard>

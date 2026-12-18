@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
@@ -11,7 +12,6 @@ import {
   useCancelVaxpipeRun,
   useCancelVaxpipeRunById,
 } from "../use-cancel-vaxpipe-run";
-import { vaxpipeRunsKey } from "../use-vaxpipe-runs";
 import { vaxpipeRunKey } from "../use-vaxpipe-run";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

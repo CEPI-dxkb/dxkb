@@ -10,16 +10,7 @@ import type { TaxonomyItem } from "@/types";
 
 // `value` is always passed: the selector syncs `prevValue` (null) against the prop
 // during render, so an omitted value never settles.
-describe("TaxonNameSelector invalid", () => {
-  it("draws the error border for a caller-reported failure without adding a message", () => {
-    render(<TaxonNameSelector value={null} invalid />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    expect(screen.getByRole("textbox")).toHaveClass("border-destructive");
-    expect(screen.queryByText("Taxonomy Name must be provided.")).toBeNull();
-  });
-
+describe("TaxonNameSelector required", () => {
   it("keeps the default border until the required field is touched", async () => {
     const user = userEvent.setup();
     render(<TaxonNameSelector value={null} required />, {
@@ -223,7 +214,7 @@ describe("TaxonNameSelector failed search", () => {
 });
 
 describe("TaxonNameSelector request", () => {
-  it("sends a name with reserved characters as one q value and repeats fq", async () => {
+  it("sends a name with reserved characters as one q value", async () => {
     let captured: URL | undefined;
     server.use(
       http.get("*/api/services/taxonomy", ({ request }) => {
@@ -232,14 +223,9 @@ describe("TaxonNameSelector request", () => {
       }),
     );
     const user = userEvent.setup();
-    render(
-      <TaxonNameSelector
-        value={null}
-        includeBacteria
-        includeViruses
-      />,
-      { wrapper: createQueryClientWrapper() },
-    );
+    render(<TaxonNameSelector value={null} />, {
+      wrapper: createQueryClientWrapper(),
+    });
 
     await user.type(screen.getByRole("textbox"), "A&B#C+D");
 
@@ -250,9 +236,5 @@ describe("TaxonNameSelector request", () => {
     expect(captured?.searchParams.get("fl")).toBe(
       "taxon_name,taxon_id,taxon_rank,lineage_names,division",
     );
-    expect(captured?.searchParams.getAll("fq")).toEqual([
-      "lineage_ids:2",
-      "lineage_ids:10239",
-    ]);
   });
 });

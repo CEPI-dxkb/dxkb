@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const libraryTypeSchema = z.enum(["paired", "single", "srr_accession"]);
-export type LibraryType = z.infer<typeof libraryTypeSchema>;
 
 export const platformSchema = z.enum(["illumina", "pacbio", "nanopore"]);
 export type Platform = z.infer<typeof platformSchema>;

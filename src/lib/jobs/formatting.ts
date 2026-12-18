@@ -49,12 +49,18 @@ export function getJobResultHref(job: JobListItem): string | undefined {
   return `/workspace/${segments.map(encodeWorkspaceSegment).join("/")}`;
 }
 
-/** Whole seconds as words: "15s", "7m 33s", "2m", "1h 5m", "2h" (seconds drop once the span reaches an hour). */
+/** Whole seconds as words: "15s", "7m 33s", "2m", "1h 5m", "2h", "1d 1h" (seconds drop once the span reaches an hour, minutes once it reaches a day). */
 export function formatDuration(totalSeconds: number): string {
   const total = Math.max(0, Math.round(totalSeconds));
-  const hours = Math.floor(total / 3_600);
+  const days = Math.floor(total / 86_400);
+  const hours = Math.floor((total % 86_400) / 3_600);
   const minutes = Math.floor((total % 3_600) / 60);
   const seconds = total % 60;
+  if (days > 0) {
+    return hours > 0
+      ? `${String(days)}d ${String(hours)}h`
+      : `${String(days)}d`;
+  }
   if (hours > 0) {
     return minutes > 0
       ? `${String(hours)}h ${String(minutes)}m`
@@ -69,7 +75,9 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /** `formatDuration` of a span that may be missing or invalid, which reads as an em dash. */
-export function formatElapsedSeconds(seconds: number | undefined): string {
+export function formatElapsedSeconds(
+  seconds: number | null | undefined,
+): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "\u2014";
   return formatDuration(seconds);
 }

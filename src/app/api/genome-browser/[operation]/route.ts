@@ -7,6 +7,7 @@ import {
 } from "@/lib/data-api/route-errors";
 import { rateLimitedResponse } from "@/lib/data-api/route-guards";
 import { resolveServerDataRepository } from "@/lib/data-api/server-policy";
+import { isE2eMockEnabled } from "@/lib/env";
 import {
   genomeBrowserSequenceCache,
   parseFeaturesQuery,
@@ -66,7 +67,7 @@ async function readOperation(
       const session = await readSession();
       return readSequence(repository, query, {
         cache:
-          process.env.E2E_MOCK_ENABLED === "1"
+          isE2eMockEnabled()
             ? null
             : genomeBrowserSequenceCache,
         scope: sequenceCacheScope(session?.token),
@@ -101,7 +102,7 @@ async function answer(
   try {
     const data = await readOperation(operation, request);
     const publicCache =
-      process.env.E2E_MOCK_ENABLED !== "1" && !(await readSession());
+      !isE2eMockEnabled() && !(await readSession());
     return NextResponse.json(data, {
       headers: {
         "Cache-Control": publicCache

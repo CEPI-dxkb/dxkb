@@ -1,0 +1,180 @@
+src/hooks/services/workspace/__tests__/use-workspace-dialog-handlers.test.tsx
+  s_f5bc8975cfd981::t_83f53518cca3ed 588-589
+  s_f5bc8975cfd981::t_3bcbf7a04b562b 7
+src/hooks/services/workspace/use-update-object-type.ts
+  s_f5bc8975cfd981::t_a93527bf821fd5 33
+.claude/rules/testing.md
+  s_f5bc8975cfd981::t_6909f036f903ad 91
+AGENTS.md
+  s_f5bc8975cfd981::t_59874c70229ac4 28,123
+README.md
+  s_f5bc8975cfd981::t_6acfc55d125181 106
+docs/architecture.md
+  s_f5bc8975cfd981::t_8b577b579fa694 95,222,265,305,356-358
+src/app/services/(phylogenomics)/viral-genome-tree/__tests__/use-viral-genome-tree-add-inputs.test.ts
+  s_f5bc8975cfd981::t_2c7ea23789e96f 336,340,362-391,430,440,484,489,510,516-531
+src/app/services/(protein-tools)/msa-snp-analysis/__tests__/validate-fasta-file.test.ts
+  s_f5bc8975cfd981::t_056311083c4eaf 1
+src/app/services/(protein-tools)/vaxpipe/runs/components/failed-steps-panel.tsx
+  s_f5bc8975cfd981::t_bcc86b8ce2a0d5 12,101
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_f5bc8975cfd981::t_82ccb4aec96e75 11,13,90
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_f5bc8975cfd981::t_7c880f076d3df2 23,25,171
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-steps-list.tsx
+  s_f5bc8975cfd981::t_0a436adb7f1491 7,109
+src/app/services/(protein-tools)/vaxpipe/runs/components/runs-table.tsx
+  s_f5bc8975cfd981::t_1b3c0ddc73dcf3 14,17,40
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_f5bc8975cfd981::t_2c02513b013914 17
+src/app/viewer/msa/[[...path]]/__tests__/msa-viewer.test.tsx
+  s_f5bc8975cfd981::t_91256de4e76923 381
+src/components/circular-viewer/__tests__/circular-viewer-sidebar.test.tsx
+  s_f5bc8975cfd981::t_0279197f683d3a 379
+src/components/circular-viewer/user-track-form.tsx
+  s_f5bc8975cfd981::t_7735f101398bc1 23,95
+src/components/jobs/__tests__/job-logs-view.test.tsx
+  s_f5bc8975cfd981::t_da2ea8d95d158e 271
+src/components/jobs/job-logs-view.tsx
+  s_f5bc8975cfd981::t_8b4fcb1dedd3ea 10,123
+src/components/services/__tests__/output-folder-browse.test.tsx
+  s_f5bc8975cfd981::t_1614c46c9d3b97 6
+src/components/services/genome-name-selector.tsx
+  s_f5bc8975cfd981::t_3aac7e6fc1d8ef 11,14-16,105,112,118-123,125-126,210
+src/components/services/single-genome-selector.tsx
+  s_f5bc8975cfd981::t_f451088f0ab7cc 14-16,206,212-217,220,302
+src/components/taxonomy/__tests__/taxon-name-selector.test.tsx
+  s_f5bc8975cfd981::t_e9fd1469ff1ac7 1-2,32-61
+src/components/taxonomy/tax-id-selector.tsx
+  s_f5bc8975cfd981::t_bed271aa8fb9ca 3,5,76-98
+src/components/taxonomy/taxon-name-selector.tsx
+  s_f5bc8975cfd981::t_fb3a0c30e86e12 3,5,142-168
+src/components/workspace/__tests__/download-options-dialog.test.tsx
+  s_f5bc8975cfd981::t_fdbf1a6b92ee84 5
+src/components/workspace/__tests__/upload-dialog.test.tsx
+  s_f5bc8975cfd981::t_470d855f715e64 11
+src/components/workspace/__tests__/workspace-browser-dialog-chunks.test.tsx
+  s_f5bc8975cfd981::t_1e0cd2e9f26116 97,137
+src/components/workspace/__tests__/workspace-browser-dialogs.test.tsx
+  s_f5bc8975cfd981::t_879a1f25125d01 14
+src/components/workspace/__tests__/workspace-browser-rendering.test.tsx
+  s_f5bc8975cfd981::t_404840aa8420e5 16
+src/components/workspace/__tests__/workspace-lazy-panel.test.tsx
+  s_f5bc8975cfd981::t_92603d0f824a13 5
+src/components/workspace/__tests__/workspace-mini-browser.test.tsx
+  s_f5bc8975cfd981::t_7442c16f1b6872 8
+src/components/workspace/__tests__/workspace-object-selector.test.tsx
+  s_f5bc8975cfd981::t_4846603d85e636 10
+src/components/workspace/__tests__/workspace-panel.test.tsx
+  s_f5bc8975cfd981::t_3b65e7891c5d82 7
+src/components/workspace/__tests__/workspace-shell.test.tsx
+  s_f5bc8975cfd981::t_12193cc333d9a4 12
+src/components/workspace/folder-picker/__tests__/fixtures/picker-harness.tsx
+  s_f5bc8975cfd981::t_9fe754f6861ebe 15
+src/hooks/copilot/__tests__/use-copilot-chat.test.tsx
+  s_f5bc8975cfd981::t_c7bb59c14d9886 491-537,594-632
+src/hooks/copilot/__tests__/use-copilot-draft.test.tsx
+  s_f5bc8975cfd981::t_de428b5ff59ee2 175,177
+src/hooks/copilot/use-copilot-chat.ts
+  s_f5bc8975cfd981::t_e111b025058ece 35,112,394-397
+src/hooks/services/__tests__/use-genome-group-options.test.ts
+  s_f5bc8975cfd981::t_81e72ca4a58b06 73-74
+src/hooks/services/__tests__/use-genome-typeahead.test.ts
+  s_f5bc8975cfd981::t_c0a7cf314287bc 3,7-9,123-223
+src/hooks/services/use-genome-typeahead.ts
+  s_f5bc8975cfd981::t_9557f705ad4ca9 13,16,19-22,35-87
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results.test.tsx
+  s_f5bc8975cfd981::t_d6a0ce287a7a2d 354
+src/hooks/services/workspace/__tests__/use-shared-with-user.test.tsx
+  s_f5bc8975cfd981::t_49bdebd0996bdc 5
+src/hooks/services/workspace/__tests__/use-workspace-action-dispatch.test.tsx
+  s_f5bc8975cfd981::t_14418587975174 12
+src/hooks/services/workspace/__tests__/use-workspace-directory.test.tsx
+  s_f5bc8975cfd981::t_c9b11a6404cb0a 4
+src/hooks/services/workspace/__tests__/use-workspace-du.test.tsx
+  s_f5bc8975cfd981::t_e3bcf125145f91 4
+src/hooks/services/workspace/__tests__/use-workspace-file-text.test.tsx
+  s_f5bc8975cfd981::t_ee9e4082281b21 81
+src/hooks/services/workspace/__tests__/use-workspace-object-search.test.tsx
+  s_f5bc8975cfd981::t_e576b92ff34f75 4
+src/hooks/services/workspace/__tests__/use-workspace-picker-listing.test.tsx
+  s_f5bc8975cfd981::t_5bc1e43d7b3d84 7
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_f5bc8975cfd981::t_88790d5f262cb1 7,27
+src/lib/copilot/__tests__/attachments.test.ts
+  s_f5bc8975cfd981::t_bbc08220810c1e 74
+src/lib/copilot/attachments.ts
+  s_f5bc8975cfd981::t_56a995ed147725 1-2,86,95
+src/lib/epitope-view/query.ts
+  s_f5bc8975cfd981::t_9f14a74f702282 2-3,6-13
+src/lib/experiment-view/query.ts
+  s_f5bc8975cfd981::t_33cb0e8082e645 3-5,14-21
+src/lib/genome-view/query.ts
+  s_f5bc8975cfd981::t_014f548e3b69a2 16-18,41-43,60-63
+src/lib/protein-feature-view/query.ts
+  s_f5bc8975cfd981::t_800b703ee2441a 1,4-9,11
+src/lib/protein-structure-view/query.ts
+  s_f5bc8975cfd981::t_109fa7fdacb992 1-2,5-12
+src/lib/serology-view/query.ts
+  s_f5bc8975cfd981::t_45d69c6728f45e 1,4-8
+src/lib/services/__tests__/genome.test.ts
+  s_f5bc8975cfd981::t_51fa415108cb96 358,362,367,369,374,376,379-381,383-389,393,398,439,568-572,575-577
+src/lib/services/__tests__/sra-validation.test.ts
+  s_f5bc8975cfd981::t_da3120fcf9ead2 59-78
+src/lib/services/genome.ts
+  s_f5bc8975cfd981::t_c7ede4afff601e 2-3,130-131,133,138-139,299
+src/lib/services/sra-validation.ts
+  s_f5bc8975cfd981::t_dd5b730a2c147e 6-7,152-155
+src/lib/services/workspace/__tests__/favorites-failures.test.ts
+  s_f5bc8975cfd981::t_a2aca1ea66fd20 105-127,195
+src/lib/services/workspace/__tests__/favorites.test.ts
+  s_f5bc8975cfd981::t_e85abf0d98aef0 59
+src/lib/services/workspace/adapters/__tests__/http-workspace-repository.test.ts
+  s_f5bc8975cfd981::t_19b61cfec46373 176-187,667-726
+src/lib/services/workspace/adapters/http-workspace-repository.ts
+  s_f5bc8975cfd981::t_2e0b6ebfedef24 6,26,65,85-123,256-268
+src/lib/services/workspace/adapters/rpc.ts
+  s_f5bc8975cfd981::t_37f35d341356c5 22,44,52,69-72,106,108,116
+src/lib/services/workspace/favorites.ts
+  s_f5bc8975cfd981::t_03a0bc582bc01a 1,55-58,63-65,79-82,92,125-130
+src/lib/services/workspace/id-group.ts
+  s_f5bc8975cfd981::t_7f13a18d7f6e0b 3,34-35
+src/lib/services/workspace/shared.ts
+  s_f5bc8975cfd981::t_99aca4d914cc61 1,15-19
+src/lib/services/workspace/workspace-repository.ts
+  s_f5bc8975cfd981::t_c3fdab789b5f62 16,87-91
+src/lib/strain-view/query.ts
+  s_f5bc8975cfd981::t_dd4924e1277317 2-3,6-11,13-14
+src/lib/surveillance-view/query.ts
+  s_f5bc8975cfd981::t_69dc87779d32e7 1,4-8
+src/lib/taxonomy-view/query.ts
+  s_f5bc8975cfd981::t_cd951bb360564e 1,4-8,10-11
+src/lib/vaxpipe/__tests__/format.test.ts
+  s_f5bc8975cfd981::t_e26f231c36e3df 1
+src/components/taxonomy/taxonomy-lookup-input.tsx
+  s_f5bc8975cfd981::t_337f3883f2cd5e 1-165
+src/lib/views/__tests__/collection-query.test.ts
+  s_f5bc8975cfd981::t_8e3c37d80b3a8d 3-4,6-8,11-39,41,47,53-55,60,63-65,68-80
+src/lib/views/collection-query.ts
+  s_f5bc8975cfd981::t_00a2d1755dad75 9,11-27,29-30,32-57
+src/test-helpers/__tests__/in-memory-workspace-repository.test.ts
+  s_f5bc8975cfd981::t_9494feaa1075bd 1,247-266
+src/test-helpers/in-memory-workspace-repository.ts
+  s_f5bc8975cfd981::t_789b7305f9fb15 9-10,15-21,31-37,48,400-418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b30f5c22256f1c68947e8a125db46abeb1c4af54",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

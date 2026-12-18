@@ -707,52 +707,6 @@ describe("useFileTableColumnControls", () => {
   });
 });
 
-describe("FileTable stickyFirstColumn", () => {
-  function renderSticky() {
-    return render(
-      <FileTable<Row>
-        data={rows}
-        columns={columns}
-        defaultColumnOrder={["name", "size"]}
-        isLoading={false}
-        getRowId={(row) => row.id}
-        sort={{ field: "name", direction: "asc" }}
-        onSort={vi.fn()}
-        layoutKey="test-files"
-        stickyFirstColumn
-      >
-        <Body />
-      </FileTable>,
-    );
-  }
-
-  const stickyHeaders = () =>
-    screen
-      .getAllByRole("columnheader")
-      .filter((cell) => cell.classList.contains("sticky"))
-      .map((cell) => cell.dataset.columnId);
-
-  it("pins the first visible column's header, following a reorder", () => {
-    localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
-    renderSticky();
-    expect(stickyHeaders()).toEqual(["size"]);
-  });
-
-  it("pins the next column when the first is hidden", () => {
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({ visibility: { name: false } }),
-    );
-    renderSticky();
-    expect(stickyHeaders()).toEqual(["size"]);
-  });
-
-  it("pins nothing by default", () => {
-    renderTable();
-    expect(stickyHeaders()).toEqual([]);
-  });
-});
-
 describe("FileTable selectColumn", () => {
   const selectColumns: ColumnDef<FileTableFeatures, Row>[] = [
     { id: "select", header: "Select", size: 40, enableResizing: false },

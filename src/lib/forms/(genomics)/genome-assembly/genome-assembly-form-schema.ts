@@ -5,13 +5,6 @@ import {
   hasReadLibrary,
   needsCanuGenomeSize,
 } from "@/lib/forms/assembly-params";
-import {
-  libraryWithAssemblyOptionsSchema,
-  type LibraryWithAssemblyOptions,
-} from "@/lib/forms/shared-schemas";
-
-export const librarySchema = libraryWithAssemblyOptionsSchema;
-export type LibraryItem = LibraryWithAssemblyOptions;
 
 export const genomeAssemblyFormSchema = z
   .object({

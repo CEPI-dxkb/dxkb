@@ -3,7 +3,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
@@ -83,17 +82,7 @@ export default function GenomeAssemblyPage() {
   );
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
   useEffect(() => {
-    submitRef.current = async (value) => {
-      if (
-        !value.paired_end_libs?.length &&
-        !value.single_end_libs?.length &&
-        !value.srr_ids?.length
-      ) {
-        toast.error("At least one library must be selected");
-        return;
-      }
-      await runtime.submitFormData(value);
-    };
+    submitRef.current = (value) => runtime.submitFormData(value);
   }, [runtime]);
 
   return (

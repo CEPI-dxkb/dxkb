@@ -68,20 +68,29 @@ export class ProteinStructurePage {
   }
 
   /**
-   * Viewport-relative boxes of the header's title column (the h1's grandparent:
-   * label row and title row sit under one column div) and of the accession
-   * selector, to tell whether the selector sits beside the title or wrapped
-   * below it. Both are read now, so call it after the layout has settled.
+   * Viewport-relative boxes of the header's title column (the h1's grandparent)
+   * and of the accession selector, to tell whether the selector sits beside the
+   * title or below it. Retries until both exist: hydration can swap the page
+   * for its skeleton and back, detaching an element mid-measure.
    */
   async headerBoxes(): Promise<{ titleColumn: Box; selector: Box }> {
-    const titleColumn = await this.main()
-      .getByRole("heading", { level: 1 })
-      .locator("xpath=../..")
-      .boundingBox();
-    const selector = await this.accessionSelector().boundingBox();
-    if (!titleColumn) throw new Error("Header title column has no bounding box");
-    if (!selector) throw new Error("Accession selector has no bounding box");
-    return { titleColumn, selector };
+    let boxes: { titleColumn: Box; selector: Box } | undefined;
+    await expect
+      .poll(
+        async () => {
+          const titleColumn = await this.main()
+            .getByRole("heading", { level: 1 })
+            .locator("xpath=../..")
+            .boundingBox();
+          const selector = await this.accessionSelector().boundingBox();
+          boxes = titleColumn && selector ? { titleColumn, selector } : undefined;
+          return boxes !== undefined;
+        },
+        { message: "Header title column and accession selector have boxes" },
+      )
+      .toBe(true);
+    if (!boxes) throw new Error("Header boxes were not measured");
+    return boxes;
   }
 
   async expectLegacyListRedirect(query: string): Promise<void> {

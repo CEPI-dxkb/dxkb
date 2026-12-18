@@ -6,7 +6,7 @@ import { managedParamsFor } from "./managed-params";
 import { organismTabCollectionOptions } from "./organism-tab-collection-options";
 import type { TabAvailabilityMap } from "./tab-availability-delta";
 
-export type { LandingHeaderProps, TabAvailabilityMap };
+export type { LandingHeaderProps };
 import type {
   OrganismLandingConfig,
   OrganismLandingNavItem,

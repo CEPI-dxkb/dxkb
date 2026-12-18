@@ -542,7 +542,6 @@ export function BlastHitsTable({
           widths: { ...current.widths, ...widths },
         }));
       }}
-      crossPageSelection={false}
       showExportControls={false}
       // The toolbar's Columns control is the table's column menu, as on a collection.
       hideColumnControls

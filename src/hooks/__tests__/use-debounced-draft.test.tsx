@@ -1,7 +1,6 @@
 import { Activity } from "react";
 import { act, render, renderHook } from "@testing-library/react";
-import { keywordDebounceMs } from "@/components/filterbar/keyword-search";
-import { useDebouncedDraft } from "../use-debounced-draft";
+import { keywordDebounceMs, useDebouncedDraft } from "../use-debounced-draft";
 
 beforeEach(() => {
   vi.useFakeTimers();

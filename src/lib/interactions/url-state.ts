@@ -22,14 +22,6 @@ export interface InteractionsGraphUrlState {
   camera: GraphCameraView | null;
 }
 
-export const defaultInteractionsGraphUrlState: InteractionsGraphUrlState = {
-  view: "table",
-  keyword: "",
-  selected: null,
-  layout: defaultLayout,
-  camera: null,
-};
-
 export const interactionsGraphUrlParams = {
   view: "interactionsGraph.view",
   keyword: "interactionsGraph.q",

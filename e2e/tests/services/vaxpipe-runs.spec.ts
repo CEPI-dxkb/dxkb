@@ -1,13 +1,8 @@
-import type { Page } from "@playwright/test";
-
-import { applyBackendMocks, expect, test } from "../../mocks/backends";
-import type { JsonOverride } from "../../mocks/backends";
+import { expect, test } from "../../mocks/backends";
 import {
-  authSessionOverrides,
-  emptyBackendFallbackOverrides,
-  jobsOverrides,
   outagePassthroughOverrides,
   signInDuringOutage,
+  vaxpipeBackendMocks,
   vaxpipeCompletedSnapshot,
   vaxpipeProgressedSnapshot,
   vaxpipeResultsOverrides,
@@ -15,7 +10,6 @@ import {
   vaxpipeRunReadOverride,
   vaxpipeRunSnapshot,
   vaxpipeRunsListOverride,
-  workspaceOverrides,
 } from "../../fixtures/overrides";
 import {
   JobsListPage,
@@ -35,28 +29,13 @@ const runningCaption = "2 of 4 workflow steps finished · 1 running · 0 failed"
 const progressedCaption =
   "3 of 4 workflow steps finished · 1 running · 0 failed";
 
-async function mockBackends(
-  page: Page,
-  vaxpipeOverrides: JsonOverride[],
-): Promise<void> {
-  await applyBackendMocks(page, {
-    overrides: [
-      ...vaxpipeOverrides,
-      ...authSessionOverrides,
-      ...workspaceOverrides,
-      ...jobsOverrides,
-      ...emptyBackendFallbackOverrides,
-    ],
-  });
-}
-
 test.describe("vaxpipe run page", () => {
   test("a running run shows its progress, follows each poll, and stops polling once completed", async ({
     page,
   }) => {
     const runId = vaxpipeRunIds.running;
     const running = vaxpipeRunSnapshot(runId);
-    await mockBackends(page, [
+    await vaxpipeBackendMocks(page, [
       vaxpipeRunReadOverride(runId, [
         running,
         vaxpipeProgressedSnapshot(running),
@@ -109,7 +88,7 @@ test.describe("vaxpipe runs list", () => {
   test("lists the runs newest first, and a row links to its run page", async ({
     page,
   }) => {
-    await mockBackends(page, [
+    await vaxpipeBackendMocks(page, [
       vaxpipeRunsListOverride,
       vaxpipeRunReadOverride(vaxpipeRunIds.running, [
         vaxpipeRunSnapshot(vaxpipeRunIds.running),
@@ -153,7 +132,7 @@ test.describe("vaxpipe runs on the Jobs page", () => {
   test("lists the user's runs among the jobs, and a row opens the run's page", async ({
     page,
   }) => {
-    await mockBackends(page, [
+    await vaxpipeBackendMocks(page, [
       vaxpipeRunsListOverride,
       vaxpipeRunReadOverride(vaxpipeRunIds.running, [
         vaxpipeRunSnapshot(vaxpipeRunIds.running),
@@ -186,7 +165,7 @@ test.describe("vaxpipe runs on the Jobs page", () => {
   test("counts the runs in the header job pill and lists them in its popover", async ({
     page,
   }) => {
-    await mockBackends(page, [
+    await vaxpipeBackendMocks(page, [
       vaxpipeRunsListOverride,
       vaxpipeRunReadOverride(vaxpipeRunIds.running, [
         vaxpipeRunSnapshot(vaxpipeRunIds.running),
@@ -220,7 +199,7 @@ test.describe("vaxpipe run page during a GoWe outage", () => {
     baseURL,
   }) => {
     await signInDuringOutage(context, baseURL, { gowe: "maintenance" });
-    await mockBackends(page, [...outagePassthroughOverrides.vaxpipe]);
+    await vaxpipeBackendMocks(page, [...outagePassthroughOverrides.vaxpipe]);
     const runId = vaxpipeRunIds.running;
     const run = new VaxpipeRunPage(page, runId);
     const firstRead = page.waitForResponse(

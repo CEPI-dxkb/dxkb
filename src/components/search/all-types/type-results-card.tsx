@@ -19,8 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCountOf, formatInteger } from "@/lib/number-format";
+import { previewRowCount } from "@/lib/search/all-types-query";
 import {
-  previewRowCount,
   type FactTone,
   type ResultRow,
   type RowFact,

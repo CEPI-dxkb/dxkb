@@ -29,12 +29,6 @@ import {
   taxonGenomeCountKeyPrefix,
 } from "./all-types-query";
 
-export {
-  expandedRowCount,
-  previewRowCount,
-  typeSearchQuery,
-} from "./all-types-query";
-
 /** Same-origin route, so the search gets the server's upstream budget, failure mapping and the user's token. */
 export const allTypesSearchPath = "/api/data/search";
 

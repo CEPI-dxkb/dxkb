@@ -1,10 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { encodeQueryComponent } from "@/lib/url";
 import { safePostAuthDestination } from "@/lib/auth/redirect";
 
 import { getCurrentUser } from "./actions";
-import { protectedPageRequestHeader } from "../routes";
+import { protectedPageRequestHeader, signInHref } from "../routes";
 
 function requestDestination(
   fallbackPath: string,
@@ -26,7 +25,7 @@ export async function requireCurrentUserOrRedirect(fallbackPath: string) {
 
   const requestPath = (await headers()).get(protectedPageRequestHeader);
   const destination = requestDestination(fallbackPath, requestPath);
-  redirect(`/sign-in?redirect=${encodeQueryComponent(destination)}`);
+  redirect(signInHref(destination));
 }
 
 export async function redirectSignedInUser(

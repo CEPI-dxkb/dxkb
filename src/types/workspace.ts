@@ -59,18 +59,6 @@ export interface JobListItem extends JobBase {
   externalRun?: { href: string };
 }
 
-export interface JobSummary extends JobBase {
-  stdout_shock_node?: string;
-  stderr_shock_node?: string;
-  hostname?: string;
-  pid?: number;
-  exitcode?: number;
-  maxrss?: number;
-  user_cpu?: number;
-  sys_cpu?: number;
-  wall_clock?: number;
-}
-
 export interface KillJobParams {
   job_id: string;
 }
@@ -138,9 +126,3 @@ export interface QueryAppSummaryFilteredParams {
   include_archived?: boolean;
 }
 export type QueryAppSummaryFilteredResponse = Record<string, number>;
-
-export interface WorkspaceError {
-  code: number;
-  message: string;
-  details?: string;
-}

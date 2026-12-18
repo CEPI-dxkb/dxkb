@@ -108,11 +108,6 @@ function useMetaCATSPage() {
   const [selectedFeatureGroupObject, setSelectedFeatureGroupObject] =
     useState<WorkspaceObject | null>(null);
 
-  const [_selectedAlignmentFileObject, setSelectedAlignmentFileObject] =
-    useState<WorkspaceObject | null>(null);
-  const [_selectedGroupFileObject, setSelectedGroupFileObject] =
-    useState<WorkspaceObject | null>(null);
-
   const [isOutputNameValid, setIsOutputNameValid] = useState(true);
 
   const form = useForm({
@@ -127,8 +122,6 @@ function useMetaCATSPage() {
     form.reset(defaultMetaCatsFormValues);
     setSelectedAutoFeatureGroupObject(null);
     setSelectedFeatureGroupObject(null);
-    setSelectedAlignmentFileObject(null);
-    setSelectedGroupFileObject(null);
     setGridSelection({});
     setGroupNames([]);
     setSelectedGroupName("");
@@ -871,7 +864,6 @@ function useMetaCATSPage() {
                               field.handleChange("");
                               form.setFieldValue("alignment_type", "");
                             }
-                            setSelectedAlignmentFileObject(object);
                           }}
                           value={field.state.value}
                         />
@@ -895,7 +887,6 @@ function useMetaCATSPage() {
                             } else {
                               field.handleChange("");
                             }
-                            setSelectedGroupFileObject(object);
                           }}
                           value={field.state.value}
                         />

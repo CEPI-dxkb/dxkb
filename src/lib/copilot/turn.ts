@@ -1,7 +1,6 @@
 import type { CopilotPlanStepStatus, CopilotPlanStepUpdate } from "./plan";
 import type { SseFrame } from "./sse";
 import {
-  isRecord,
   mergeCopilotStep,
   readCopilotCard,
   readCopilotStep,
@@ -9,6 +8,7 @@ import {
 } from "./steps";
 import type { CopilotCard, CopilotStep } from "./types";
 import { copilotName } from "@/lib/copilot/name";
+import { isRecord } from "@/lib/utils";
 
 export type CopilotEvent =
   | { type: "queued"; message: string }

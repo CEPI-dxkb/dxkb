@@ -12,7 +12,6 @@ export interface DataField {
   /** URL template for rendering the value as a link; `{value}` / `{field}` are interpolated. */
   link?: string;
   linkType?: string;
-  linkText?: string;
 }
 
 export type DataFieldMap = Record<string, DataField>;

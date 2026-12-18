@@ -10,7 +10,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
 import {
   humanizeKey,
-  isRecord,
   isScalar,
   isStructured,
   otherTaskFields,
@@ -21,7 +20,7 @@ import {
   type ScalarValue,
   type SchedulerRow,
 } from "@/lib/jobs/job-details";
-import { cn, downloadBlob } from "@/lib/utils";
+import { cn, downloadBlob, isRecord } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import { copyText } from "@/lib/clipboard";
 import { PathText } from "./job-details-facts";

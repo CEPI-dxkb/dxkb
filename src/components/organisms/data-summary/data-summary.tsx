@@ -4,7 +4,7 @@ import { StatTile } from "@/components/organisms/stat-tile/stat-tile";
 import { fetchTaxonGenomeCount } from "@/lib/services/organisms/genome-count";
 import { fetchCombinedOrganismSummary } from "@/lib/services/organisms/summary";
 import type { OrganismSummary } from "@/lib/services/organisms/types";
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
 import { overviewTabHref } from "@/lib/views/hrefs";
 
@@ -58,7 +58,7 @@ const summaryMetrics: {
 ];
 
 function formatCount(value: number | null): string {
-  return value === null ? "-" : numberFormatter.format(value);
+  return value === null ? "-" : formatInteger(value);
 }
 
 /** A tile's figure, except PDB's (it streams in on its own): Genomes is the header's count. */

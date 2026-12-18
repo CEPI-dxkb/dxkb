@@ -1,11 +1,7 @@
 import type { JobListItem, JobStatus } from "@/types/workspace";
 
-import {
-  compareJobsBy,
-  jobsWindow,
-  mergeExternalRuns,
-  type JobsSort,
-} from "../external-runs";
+import { compareJobsBy, type JobsSort } from "../job-sort";
+import { jobsWindow, mergeExternalRuns } from "../external-runs";
 
 /**
  * Pages through random merged lists the way the Jobs page does: each page reads only the BV-BRC

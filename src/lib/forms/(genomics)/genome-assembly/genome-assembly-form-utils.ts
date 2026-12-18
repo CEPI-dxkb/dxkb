@@ -1,11 +1,7 @@
 import type { GenomeAssemblyFormData } from "./genome-assembly-form-schema";
 import {
-  calculateGenomeSize,
-  genomeSizeDisplay,
-  genomeSizeUnitOptions,
   transformAssemblyAdvanced,
   transformAssemblyLibraries,
-  type GenomeSizeDisplay,
 } from "@/lib/forms/assembly-params";
 
 export const genomeAssemblyRecipes = [
@@ -19,13 +15,6 @@ export const genomeAssemblyRecipes = [
   { value: "flye", label: "Flye" },
   { value: "megahit", label: "MegaHit" },
 ];
-
-export {
-  calculateGenomeSize,
-  genomeSizeDisplay,
-  genomeSizeUnitOptions,
-  type GenomeSizeDisplay,
-};
 
 export function transformGenomeAssemblyParams(
   data: GenomeAssemblyFormData,

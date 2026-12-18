@@ -99,18 +99,27 @@ describe("toEpochSeconds", () => {
 });
 
 describe("formatDuration", () => {
-  it("names seconds, minutes and hours, leaving out a zero part", () => {
+  it("names seconds, minutes, hours and days, leaving out a zero part", () => {
     expect(formatDuration(0)).toBe("0s");
     expect(formatDuration(15)).toBe("15s");
     expect(formatDuration(120)).toBe("2m");
     expect(formatDuration(453)).toBe("7m 33s");
     expect(formatDuration(7_200)).toBe("2h");
     expect(formatDuration(3_900)).toBe("1h 5m");
+    expect(formatDuration(90_000)).toBe("1d 1h");
+    expect(formatDuration(172_800)).toBe("2d");
   });
 
   it("drops the seconds once the span reaches an hour, and rounds to whole seconds", () => {
     expect(formatDuration(3_659)).toBe("1h");
     expect(formatDuration(65.4)).toBe("1m 5s");
+    expect(formatDuration(59.9)).toBe("1m");
+  });
+
+  it("drops the minutes once the span reaches a day", () => {
+    expect(formatDuration(86_400 + 59 * 60)).toBe("1d");
+    expect(formatDuration(86_400 + 3_600 + 59 * 60)).toBe("1d 1h");
+    expect(formatDuration(86_399.6)).toBe("1d");
   });
 
   it("never goes below zero", () => {
@@ -146,6 +155,10 @@ describe("formatElapsedSeconds", () => {
     expect(formatElapsedSeconds(65)).toBe("1m 5s");
   });
 
+  it('formats a span over a day with the day unit, as "1d 2h"', () => {
+    expect(formatElapsedSeconds(93_605)).toBe("1d 2h");
+  });
+
   it('returns "\u2014" for a negative number', () => {
     expect(formatElapsedSeconds(-1)).toBe("\u2014");
   });
@@ -156,6 +169,10 @@ describe("formatElapsedSeconds", () => {
 
   it('returns "\u2014" for undefined', () => {
     expect(formatElapsedSeconds(undefined)).toBe("\u2014");
+  });
+
+  it('returns "\u2014" for null', () => {
+    expect(formatElapsedSeconds(null)).toBe("\u2014");
   });
 });
 

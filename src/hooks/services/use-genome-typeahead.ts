@@ -16,7 +16,7 @@ import {
 } from "@/lib/services/genome";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
 
-export function genomeSearchErrorMessage(error: unknown): string {
+function genomeSearchErrorMessage(error: unknown): string {
   return formatPrefixedErrorMessage("Genome search unavailable", error);
 }
 
@@ -35,7 +35,7 @@ interface UseGenomeTypeaheadOptions {
   onClickOutside?: () => void;
 }
 
-export interface UseGenomeTypeaheadReturn {
+interface UseGenomeTypeaheadReturn {
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   suggestions: GenomeSummary[];
@@ -51,7 +51,6 @@ export interface UseGenomeTypeaheadReturn {
   inputRef: RefObject<HTMLInputElement | null>;
   dropdownRef: RefObject<HTMLDivElement | null>;
   itemRefs: RefObject<(HTMLButtonElement | null)[]>;
-  latestAbortController: RefObject<AbortController | null>;
   updateSuggestions: (next: GenomeSummary[]) => void;
   triggerSearch: (overrideQuery: string) => void;
   retry: () => void;
@@ -92,6 +91,25 @@ export function useGenomeTypeahead({
     setHighlightedIndex(-1);
   };
 
+  const runSearch = (searchQuery: string, controller: AbortController) => {
+    setIsLoading(true);
+    setError(null);
+    latestSearchQuery.current = searchQuery;
+
+    fetchGenomeSuggestions(searchQuery, { signal: controller.signal })
+      .then((results) => {
+        if (!controller.signal.aborted) updateSuggestions(results);
+      })
+      .catch((fetchError: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(genomeSearchErrorMessage(fetchError));
+        updateSuggestions([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+  };
+
   // The request that started last owns results and loading state; starting one aborts the previous.
   useEffect(() => {
     latestAbortController.current?.abort();
@@ -110,36 +128,13 @@ export function useGenomeTypeahead({
           return;
         }
         if (shouldReset) {
-          itemRefs.current = [];
-          setSuggestions([]);
-          setHighlightedIndex(-1);
+          updateSuggestions([]);
           setError(null);
           setIsLoading(false);
           return;
         }
 
-        setIsLoading(true);
-        setError(null);
-        latestSearchQuery.current = query;
-
-        fetchGenomeSuggestions(query, { signal: controller.signal })
-          .then((results) => {
-            if (!controller.signal.aborted) {
-              itemRefs.current = [];
-              setSuggestions(results);
-              setHighlightedIndex(-1);
-            }
-          })
-          .catch((fetchError: unknown) => {
-            if (controller.signal.aborted) return;
-            setError(genomeSearchErrorMessage(fetchError));
-            itemRefs.current = [];
-            setSuggestions([]);
-            setHighlightedIndex(-1);
-          })
-          .finally(() => {
-            if (!controller.signal.aborted) setIsLoading(false);
-          });
+        runSearch(query, controller);
       },
       skipCurrentFetch || shouldReset ? 0 : 250,
     );
@@ -217,28 +212,7 @@ export function useGenomeTypeahead({
     latestAbortController.current?.abort();
     const controller = new AbortController();
     latestAbortController.current = controller;
-    setIsLoading(true);
-    setError(null);
-    latestSearchQuery.current = overrideQuery;
-
-    fetchGenomeSuggestions(overrideQuery, { signal: controller.signal })
-      .then((results) => {
-        if (!controller.signal.aborted) {
-          itemRefs.current = [];
-          setSuggestions(results);
-          setHighlightedIndex(-1);
-        }
-      })
-      .catch((fetchError: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(genomeSearchErrorMessage(fetchError));
-        itemRefs.current = [];
-        setSuggestions([]);
-        setHighlightedIndex(-1);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
-      });
+    runSearch(overrideQuery, controller);
   };
 
   const retry = () => {
@@ -261,7 +235,6 @@ export function useGenomeTypeahead({
     inputRef,
     dropdownRef,
     itemRefs,
-    latestAbortController,
     updateSuggestions,
     triggerSearch,
     retry,

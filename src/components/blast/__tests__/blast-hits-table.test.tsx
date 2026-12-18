@@ -13,11 +13,9 @@ import {
   applyHitDetails,
   type BlastHitDetail,
 } from "@/lib/blast/hit-details";
-import {
-  formatEvalue,
-  parseBlastOutput,
-} from "@/lib/blast/parse-blast-output";
+import { parseBlastOutput } from "@/lib/blast/parse-blast-output";
 import type { BlastHit, BlastHsp } from "@/lib/blast/types";
+import { formatEvalue } from "@/lib/number-format";
 import sample from "@/lib/blast/__tests__/fixtures/blast-out.sample.json";
 import { estimateHeaderWidth } from "@/components/shared/data-table-utils";
 import { tableLayoutStorageKey } from "@/lib/table-layout";

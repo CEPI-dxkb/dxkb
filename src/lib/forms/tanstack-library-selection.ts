@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { AnyFormApi } from "@tanstack/react-form";
 import type { toast as sonnerToast } from "sonner";
+import type { BaseLibraryItem } from "@/lib/forms/shared-schemas";
 import type { Library } from "@/types/services";
 
 export const duplicatePairedLibraryMessage =
@@ -29,14 +30,6 @@ export function singleLibraryDuplicateMatcher(
   return library.id === read && library.type === "single";
 }
 
-export interface BaseLibraryItem {
-  _id: string;
-  _type: "paired" | "single" | "srr_accession";
-  read?: string;
-  read1?: string;
-  read2?: string;
-}
-
 export interface BuildLibraryResult {
   library?: Library;
   error?: string;
@@ -52,9 +45,6 @@ export interface AddPairedLibraryOptions {
   ) => BuildLibraryResult;
   onError?: (message: string) => void;
   onAfterAdd?: (library: Library) => void;
-  missingMessage?: string;
-  sameFileMessage?: string;
-  duplicateMessage?: string;
 }
 
 export interface AddSingleLibraryOptions {
@@ -62,8 +52,6 @@ export interface AddSingleLibraryOptions {
   buildLibrary: (read: string) => BuildLibraryResult;
   onError?: (message: string) => void;
   onAfterAdd?: (library: Library) => void;
-  missingMessage?: string;
-  duplicateMessage?: string;
   duplicateMatcher?: (library: Library, read: string) => boolean;
 }
 
@@ -215,18 +203,12 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
 
   const addPairedLibrary = (options: AddPairedLibraryOptions) => {
     if (!options.read1 || !options.read2) {
-      options.onError?.(
-        options.missingMessage ??
-          "Both read files must be selected for paired library",
-      );
+      options.onError?.("Both read files must be selected for paired library");
       return;
     }
 
     if (options.read1 === options.read2) {
-      options.onError?.(
-        options.sameFileMessage ??
-          "READ FILE 1 and READ FILE 2 cannot be the same",
-      );
+      options.onError?.("READ FILE 1 and READ FILE 2 cannot be the same");
       return;
     }
 
@@ -255,7 +237,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
 
   const addSingleLibrary = (options: AddSingleLibraryOptions) => {
     if (!options.read) {
-      options.onError?.(options.missingMessage ?? "Read file must be selected");
+      options.onError?.("Read file must be selected");
       return;
     }
 

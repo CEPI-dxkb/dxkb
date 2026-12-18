@@ -32,10 +32,8 @@ import {
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 
-import {
-  fastqUtilitiesInfo,
-  readInputFileInfo,
-} from "@/lib/services/info/fastq-utilities";
+import { readInputFileInfo } from "@/lib/services/info/common";
+import { fastqUtilitiesInfo } from "@/lib/services/info/fastq-utilities";
 
 import { platformOptions } from "@/lib/forms/(utilities)/fastq-utilities/fastq-utilities-form-schema";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";

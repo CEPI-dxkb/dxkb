@@ -36,6 +36,7 @@ import {
   type GenomeSummary,
 } from "@/lib/services/genome";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { GenomeAlignmentForm } from "./page";
 
 const maxGenomes = 20;
@@ -103,7 +104,7 @@ export function GenomeSelection({
       .catch((error: unknown) => {
         if (requestRevision !== groupRequestRevisionRef.current) return;
         toast.error(
-          error instanceof Error ? error.message : "Failed to load genome group",
+          formatUserFacingErrorMessage(error, "Failed to load genome group"),
         );
       })
       .finally(() => {

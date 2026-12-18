@@ -5,6 +5,7 @@
  */
 
 import { ApiCallError } from "@/lib/api/types";
+import { isRecord } from "@/lib/utils";
 
 /** What a server's answer says when its `GOWE_API_URL` is not set; `goweCall` words the failure with it. */
 export const goweNotConfiguredText = "is not configured";
@@ -49,9 +50,7 @@ const terminalRunStates: readonly VaxpipeRunState[] = [
 ];
 
 export function asRecord(v: unknown): Record<string, unknown> | null {
-  return typeof v === "object" && v !== null && !Array.isArray(v)
-    ? (v as Record<string, unknown>)
-    : null;
+  return isRecord(v) ? v : null;
 }
 
 /** Non-empty strings only. */

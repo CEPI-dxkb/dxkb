@@ -1,3 +1,5 @@
+import { formatUserFacingErrorMessage } from "@/lib/utils";
+
 export type AlignmentAlphabet = "protein" | "dna";
 
 export interface AlignmentRecord {
@@ -127,8 +129,10 @@ export function parseAlignmentResult(
   } catch (cause) {
     return {
       ok: false,
-      message:
-        cause instanceof Error ? cause.message : "The alignment could not be read.",
+      message: formatUserFacingErrorMessage(
+        cause,
+        "The alignment could not be read.",
+      ),
     };
   }
 }

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { renderToolbar } from "./fixtures/toolbar-harness";
 
 stubMenuLayout();
@@ -434,6 +435,44 @@ describe("FiltersMenu checklist", () => {
       ["Human5", "false"],
       ["(empty)2", "false"],
     ]);
+  });
+
+  it("writes the counts of thousands with a comma, in the checklist and in the value search", async () => {
+    stubNumberLocale("de-DE");
+    const user = userEvent.setup();
+    renderToolbar({
+      facets: { isolation_country: [{ value: "Germany", count: 12_345 }] },
+    });
+    await openFilters(user);
+
+    await user.type(leftSearch(), "germ");
+
+    expect(
+      within(groupNamed("Values in loaded counts")).getByRole("option", {
+        name: "Isolation Country: Germany",
+      }),
+    ).toHaveTextContent("12,345");
+    expect(
+      within(valueList("Isolation Country"))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Germany12,345"]);
+  });
+
+  it("writes the footer's value count with a comma under another locale", async () => {
+    stubNumberLocale("de-DE");
+    const user = userEvent.setup();
+    renderToolbar({
+      facets: {
+        genome_status: Array.from({ length: 1_200 }, (_, index) => ({
+          value: `Status ${String(index)}`,
+          count: 1,
+        })),
+      },
+    });
+    await openFilters(user);
+
+    expect(screen.getByText("1,200 values")).toBeInTheDocument();
   });
 
   it("says a facet's results have no values", async () => {

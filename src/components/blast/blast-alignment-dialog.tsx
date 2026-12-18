@@ -8,8 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatAlignment, formatEvalue } from "@/lib/blast/parse-blast-output";
+import { formatAlignment } from "@/lib/blast/parse-blast-output";
 import type { BlastHit, BlastHsp } from "@/lib/blast/types";
+import { formatEvalue } from "@/lib/number-format";
 
 /** `part` of `whole` as "8/10 (80%)"; no percentage when the alignment has no length. */
 function formatRatio(part: number, whole: number): string {

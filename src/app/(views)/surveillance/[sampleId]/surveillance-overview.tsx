@@ -3,9 +3,9 @@ import { OverviewSection } from "@/components/views/overview-section";
 import { surveillanceFields } from "@/constants/datafields/surveillance";
 import {
   formatCoordinates,
-  formatSourceDate,
   type SurveillanceViewRecord,
 } from "@/lib/surveillance-view";
+import { formatIsoDatePrefix } from "@/lib/views/compound-sample";
 
 const sections = [
   ["Sample Info", "Sample Info"],
@@ -55,7 +55,7 @@ export function SurveillanceOverview({
           group: sourceGroup,
           row: surveillance,
           dateFields,
-          formatDate: formatSourceDate,
+          formatDate: formatIsoDatePrefix,
           exclude: combinedCoordinateFields,
         });
         if (title === "Collection" && coordinates) {

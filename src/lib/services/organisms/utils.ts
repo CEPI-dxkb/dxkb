@@ -11,10 +11,9 @@ import {
 } from "@/lib/api/upstream-failure";
 import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { getRequiredEnv } from "@/lib/env";
+import { errorMessageOf } from "@/lib/utils";
 
 import { genomeScopeRql, type GenomeScope } from "./genome-scope";
-
-export const numberFormatter = new Intl.NumberFormat("en-US");
 
 export const organismBvBrcRevalidateSeconds = 86400;
 
@@ -235,7 +234,7 @@ export async function readJsonObject(
         timeoutMs,
       );
     }
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessageOf(error);
     throw new Error(labelled(request, `Malformed JSON response: ${message}`));
   })) as unknown;
 

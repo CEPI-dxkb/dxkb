@@ -3,7 +3,7 @@ import {
   featureGridDefaultOrder,
   taxonFeaturesCollectionOptions,
 } from "@/lib/feature-view";
-import { taxonLineageClause, type TaxonViewScope } from "./scope";
+import { taxonGenomesChildRql, type TaxonViewScope } from "./scope";
 
 export function makeFeaturesView({ scope }: { scope: TaxonViewScope }) {
   function FeaturesView() {
@@ -12,7 +12,7 @@ export function makeFeaturesView({ scope }: { scope: TaxonViewScope }) {
     // `taxonFeaturesCollectionOptions` says how to restore that.
     return (
       <LazyFeatureResourceCollection
-        baseRql={`and(eq(genome_id,*),genome(and(${taxonLineageClause(scope)},ne(genome_status,Deprecated))))`}
+        baseRql={taxonGenomesChildRql(scope)}
         collectionOptions={taxonFeaturesCollectionOptions}
         enableRowLinks={false}
         keywordMode="loaded"

@@ -18,7 +18,6 @@ const repository = new DataRepository();
 
 interface ProteinFeatureResourceCollectionProps {
   baseRql?: string;
-  enableFacets?: boolean;
   enableRowLinks?: boolean;
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
@@ -27,7 +26,6 @@ interface ProteinFeatureResourceCollectionProps {
 
 function ProteinFeatureResourceCollectionContent({
   baseRql,
-  enableFacets = true,
   enableRowLinks = true,
   initialState,
   keywordMode = "server",
@@ -37,13 +35,13 @@ function ProteinFeatureResourceCollectionContent({
     proteinFeatureCollectionOptions,
   );
   const state = initialState ?? urlState;
-  const profile = enableFacets
-    ? proteinFeatureCollectionProfile
-    : { ...proteinFeatureCollectionProfile, facets: undefined };
+  const profile = serverKeywordMode
+    ? { ...proteinFeatureCollectionProfile, serverKeywordMode }
+    : proteinFeatureCollectionProfile;
 
   return (
     <ResourceCollection<ProteinFeatureViewRecord>
-      profile={serverKeywordMode ? { ...profile, serverKeywordMode } : profile}
+      profile={profile}
       repository={repository}
       state={state}
       filtersBesideRql={[

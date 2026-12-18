@@ -103,6 +103,23 @@ describe("SuLoginDialog", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("falls back to a generic message for a failure with no message", async () => {
+    startImpersonation.mockRejectedValue(new Error(""));
+    render(<SuLoginDialog open onOpenChange={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("User to Impersonate"), {
+      target: { value: "bob" },
+    });
+    fireEvent.change(screen.getByLabelText("Your Password"), {
+      target: { value: "s3cret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Take Control" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith("SU login failed");
+    });
+  });
+
   it("falls back to a generic message for a non-Error failure", async () => {
     startImpersonation.mockRejectedValue("nope");
     render(<SuLoginDialog open onOpenChange={vi.fn()} />);

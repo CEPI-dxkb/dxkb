@@ -1,5 +1,6 @@
 import type { DataTableColumn } from "@/components/shared/data-table";
 import { guardFormula } from "@/lib/formula-guard";
+import { downloadBlob } from "@/lib/utils";
 
 /**
  * Download output keeps the legacy "; " separator; strain copy asks for ";".
@@ -61,15 +62,10 @@ export function downloadResourceExport(
   variant: "all" | "selected" = "all",
 ) {
   const content = serializeResourceRows(rows, columns, fields, format);
-  const url = URL.createObjectURL(
+  downloadBlob(
     new Blob([content], { type: "text/plain;charset=utf-8" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download =
     variant === "selected"
       ? `${resource}-selected.${format}`
-      : `${resource}.${format}`;
-  anchor.click();
-  URL.revokeObjectURL(url);
+      : `${resource}.${format}`,
+  );
 }

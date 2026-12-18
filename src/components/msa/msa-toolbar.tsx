@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 import type { MsaControls, MsaTrackId } from "./msa-controls";
 import { defaultSchemeFor, schemesFor } from "./msa-schemes";
@@ -40,7 +41,7 @@ const initialTracksShown: Record<MsaTrackId, boolean> = {
 function exportSvg(controls: MsaControls, scope: "viewport" | "entire") {
   controls.exportSvg(scope).catch((error: unknown) => {
     toast.error("Could not export the SVG", {
-      description: error instanceof Error ? error.message : String(error),
+      description: formatUserFacingErrorMessage(error, String(error)),
     });
   });
 }

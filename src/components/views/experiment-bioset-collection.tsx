@@ -14,8 +14,10 @@ import {
   experimentCollectionScopeRql,
   maxBiosetScopeExperiments,
 } from "@/lib/experiment-view";
+import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { rqlAll } from "@/lib/views/rql";
 
 const repository = new DataRepository();
 const unscopedExperimentState: CollectionState = {
@@ -55,8 +57,7 @@ export function ExperimentBiosetCollection({
 }: ExperimentBiosetCollectionProps) {
   const scopeRql = presentRql(baseRql);
   const searchRql = experimentCollectionScopeRql(experimentState);
-  const experimentRql =
-    scopeRql && searchRql ? `and(${scopeRql},${searchRql})` : scopeRql ?? searchRql;
+  const experimentRql = rqlAll(scopeRql, searchRql);
   const keyword =
     keywordQuery(experimentState.keyword ?? "").length > 0
       ? experimentState.keyword?.trim()
@@ -128,7 +129,7 @@ export function ExperimentBiosetCollection({
           <AlertDescription>
             {refineHref ? (
               <p>
-                {ids.length.toLocaleString()} Experiments match, more than one
+                {formatInteger(ids.length)} Experiments match, more than one
                 Biosets query can name.{" "}
                 <Link
                   href={refineHref}
@@ -140,7 +141,7 @@ export function ExperimentBiosetCollection({
               </p>
             ) : (
               <p>
-                {ids.length.toLocaleString()} Experiments match, more than one
+                {formatInteger(ids.length)} Experiments match, more than one
                 Biosets query can name. Add a keyword or filter to narrow the
                 results.
               </p>

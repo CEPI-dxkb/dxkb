@@ -9,6 +9,7 @@ import {
   upstreamTimeoutMs,
   UpstreamError,
 } from "@/lib/api/upstream-failure";
+import { property } from "@/lib/utils";
 
 import { goweNotConfiguredText } from "./gowe-types";
 
@@ -17,12 +18,6 @@ export type GoweMethod = "GET" | "POST" | "PUT";
 export interface GoweResult {
   data: unknown;
   pagination: unknown;
-}
-
-export function property(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null && key in value
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
 }
 
 export function goweFailure(message: string, status = 502): UpstreamError {

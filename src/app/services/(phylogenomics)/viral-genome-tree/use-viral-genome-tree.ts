@@ -20,6 +20,7 @@ import {
   validateViralGenomes,
 } from "@/lib/services/genome";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import * as ViralGenomeTree from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
 import * as ViralGenomeTreeUtils from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-utils";
 import { viralGenomeTreeService } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-service";
@@ -213,10 +214,10 @@ export function useViralGenomeTree() {
       if (request !== genomeGroupRequest.current) return;
       console.error("Failed to validate genome group:", error);
       toast.error("Validation error", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Failed to validate genome group",
+        description: formatUserFacingErrorMessage(
+          error,
+          "Failed to validate genome group",
+        ),
         closeButton: true,
       });
     }

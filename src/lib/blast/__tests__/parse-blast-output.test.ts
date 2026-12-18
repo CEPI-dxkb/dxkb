@@ -1,6 +1,5 @@
 import {
   formatAlignment,
-  formatEvalue,
   genomeIdFromFigId,
   hitTableText,
   parseBlastOutput,
@@ -600,14 +599,6 @@ describe("parseBlastOutput", () => {
       queryCount: 0,
       program: null,
     });
-  });
-});
-
-describe("formatEvalue", () => {
-  it("shows an exact 0 as '0' and others in exponent form", () => {
-    expect(formatEvalue(0)).toBe("0");
-    expect(formatEvalue(1e-40)).toBe("1.00e-40");
-    expect(formatEvalue(0.0001)).toBe("1.00e-4");
   });
 });
 

@@ -22,7 +22,7 @@ const ppiRequest = /\/ppi\//;
 // anchor so facet requests fall through.
 const ppiCountRequest = /\/ppi\/.*limit(?:\(1\)|%281%29)$/;
 
-export type MockPpiRow = PpiFixtureRecord;
+type MockPpiRow = PpiFixtureRecord;
 
 export const buildPpiRows = buildBrucellaPpiRecords;
 

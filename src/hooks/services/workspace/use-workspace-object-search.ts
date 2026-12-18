@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import {
   toWorkspaceObject,
   type WorkspaceItem,
@@ -29,7 +30,8 @@ export interface UseWorkspaceObjectSearchReturn {
   setSearchQuery: (query: string) => void;
   search: (query: string) => void;
   clearSearch: () => void;
-  refresh: () => Promise<void>;
+  /** Keeps a failure on screen, with `loading` set, until the new answer arrives. */
+  refresh: () => void;
 }
 
 const emptyItems: WorkspaceItem[] = [];
@@ -76,6 +78,7 @@ export function useWorkspaceObjectSearch({
     enabled: autoLoad && !!username,
     staleTime: 5 * 60 * 1000,
   });
+  const retry = useRetryKeepingError(query, `${username}\n${path}\n${typesKey}`);
 
   const items = query.data ?? emptyItems;
   const objects = items.map(toWorkspaceObject);
@@ -91,9 +94,6 @@ export function useWorkspaceObjectSearch({
   const clearSearch = () => {
     setSearchQuery("");
   };
-  const refresh = async () => {
-    await query.refetch();
-  };
 
   return {
     items,
@@ -101,11 +101,11 @@ export function useWorkspaceObjectSearch({
     filteredItems,
     filteredObjects,
     loading: query.isLoading || query.isRefetching,
-    error: query.error?.message ?? null,
+    error: retry.error instanceof Error ? retry.error.message : null,
     searchQuery,
     setSearchQuery,
     search,
     clearSearch,
-    refresh,
+    refresh: retry.retry,
   };
 }

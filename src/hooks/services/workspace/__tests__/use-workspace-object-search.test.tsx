@@ -181,6 +181,77 @@ describe("useWorkspaceObjectSearch", () => {
     expect(result.current.items).toEqual([]);
   });
 
+  it("keeps the failure on screen through a Retry until the new answer arrives", async () => {
+    const repo = new InMemoryWorkspaceRepository();
+    const item = {
+      id: "reads-id",
+      name: "x.fq",
+      path: "/alice@bvbrc/home/x.fq",
+      type: "reads",
+      size: 1,
+    } satisfies WorkspaceItem;
+    let answer: (items: WorkspaceItem[]) => void = () => undefined;
+    vi.spyOn(repo, "searchObjects")
+      .mockRejectedValueOnce(new Error("Workspace did not respond"))
+      .mockImplementationOnce(
+        () =>
+          new Promise<WorkspaceItem[]>((resolve) => {
+            answer = resolve;
+          }),
+      );
+
+    const { result } = renderHook(
+      () => useWorkspaceObjectSearch({ username: "alice" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => {
+      expect(result.current.error).toBe("Workspace did not respond");
+    });
+
+    act(() => {
+      result.current.refresh();
+    });
+    await waitFor(() => {
+      expect(result.current.loading).toBe(true);
+    });
+    expect(result.current.error).toBe("Workspace did not respond");
+
+    act(() => {
+      answer([item]);
+    });
+    await waitFor(() => {
+      expect(result.current.error).toBeNull();
+    });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.items).toEqual([item]);
+  });
+
+  it("settles a Retry that fails again with the same message", async () => {
+    const repo = new InMemoryWorkspaceRepository();
+    const searchObjects = vi
+      .spyOn(repo, "searchObjects")
+      .mockRejectedValue(new Error("Workspace did not respond"));
+
+    const { result } = renderHook(
+      () => useWorkspaceObjectSearch({ username: "alice" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => {
+      expect(result.current.error).toBe("Workspace did not respond");
+    });
+
+    act(() => {
+      result.current.refresh();
+    });
+    await waitFor(() => {
+      expect(searchObjects).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    expect(result.current.error).toBe("Workspace did not respond");
+  });
+
   it("allows a repeated backend id when paths are distinct", () => {
     const items = [
       {

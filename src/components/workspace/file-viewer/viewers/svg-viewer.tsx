@@ -5,7 +5,7 @@ import { Code, ImageIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { getProxyUrl } from "../file-viewer-registry";
-import { TextViewer } from "./text-viewer";
+import { CodeMirrorViewer } from "./codemirror-viewer";
 import { ZoomableImage } from "./zoomable-image";
 
 interface SvgViewerProps {
@@ -44,7 +44,7 @@ export function SvgViewer({ filePath, fileName }: SvgViewerProps) {
           {modeToggle}
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
-          <TextViewer filePath={filePath} fileName={fileName} />
+          <CodeMirrorViewer filePath={filePath} fileName={fileName} />
         </div>
       </div>
     );

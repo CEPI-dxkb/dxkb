@@ -11,13 +11,16 @@ import {
   type WorkspaceSelectorPreset,
 } from "./workspace-selector-presets";
 import { useAuth } from "@/lib/auth/provider";
-import { workspaceUsername } from "@/lib/services/workspace/path-utils";
+import {
+  lastSegment,
+  workspaceUsername,
+} from "@/lib/services/workspace/path-utils";
 import {
   preloadFolderPickerDialog,
   WorkspaceFolderPickerDialog,
 } from "@/components/workspace/folder-picker/folder-picker-dialog-lazy";
 import { toWorkspaceObject, type WorkspaceItem } from "@/lib/services/workspace/domain";
-import { lastSegment, pickerTargetFor } from "@/lib/services/workspace/picker-views";
+import { pickerTargetFor } from "@/lib/services/workspace/picker-views";
 import { isFolderType } from "@/lib/services/workspace/utils";
 
 interface WorkspaceObjectSelectorProps {
@@ -314,7 +317,7 @@ function useWorkspaceObjectSelector({
             setDisplayName(foundObject.name || "");
             selectedObjectRef.current = foundObject;
           } else {
-            const derivedName = value.split("/").filter(Boolean).pop() ?? value;
+            const derivedName = lastSegment(value) || value;
             setDisplayName(derivedName);
             selectedObjectRef.current = null;
             setSearchQuery("");

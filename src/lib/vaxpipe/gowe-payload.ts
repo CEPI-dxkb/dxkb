@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { VaxpipeRunParams } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /** A CWL `File` or `Directory` input as GoWe wants it. */
 export interface GoweFileInput {
@@ -133,7 +134,7 @@ export function vaxpipeFixtures(
  */
 export function withDerivedNames(entry: GoweFileInput): GoweFileInput {
   if (entry.basename) return entry;
-  const basename = entry.location.split("/").filter(Boolean).pop() ?? "";
+  const basename = lastSegment(entry.location);
   if (!basename) return entry;
   if (entry.class === "Directory") return { ...entry, basename };
   const dot = basename.lastIndexOf(".");

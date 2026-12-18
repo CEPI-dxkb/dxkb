@@ -5,7 +5,7 @@ import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { isFolderType } from "@/lib/services/workspace/utils";
 import {
   computeNextSelection,
-  normalizePath,
+  selectionPathKey,
   type SelectionModifiers,
 } from "@/lib/workspace/table-selection";
 
@@ -57,12 +57,12 @@ export function useWorkspaceSelection({
 
   const itemByPath = new Map(
     (listedItems ?? processedItems).map((item) => [
-      normalizePath(item.path),
+      selectionPathKey(item.path),
       item,
     ]),
   );
   const refreshedItems = selectedItems.map(
-    (item) => itemByPath.get(normalizePath(item.path)) ?? item,
+    (item) => itemByPath.get(selectionPathKey(item.path)) ?? item,
   );
   const currentSelectedItems = refreshedItems.every(
     (item, index) => item === selectedItems[index],
@@ -71,7 +71,7 @@ export function useWorkspaceSelection({
     : refreshedItems;
 
   const selectedPaths = currentSelectedItems.map((item) =>
-    normalizePath(item.path),
+    selectionPathKey(item.path),
   );
 
   const primaryItem: WorkspaceItem | null =
@@ -120,7 +120,7 @@ export function useWorkspaceSelection({
   const selectEvery = () => {
     if (processedItems.length === 0) return;
     setSelectedItems(processedItems);
-    setAnchorPath((current) => current ?? normalizePath(processedItems[0].path));
+    setAnchorPath((current) => current ?? selectionPathKey(processedItems[0].path));
     if (panelManuallyHidden) return;
     if (panelExpansionTimer.current) clearTimeout(panelExpansionTimer.current);
     panelExpansionTimer.current = null;

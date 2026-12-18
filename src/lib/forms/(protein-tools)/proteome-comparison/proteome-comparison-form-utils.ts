@@ -4,6 +4,7 @@ import type {
   ComparisonItem,
   ComparisonItemType,
 } from "./proteome-comparison-form-schema";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export function createGenomeComparisonItem(
   genomeId: string,
@@ -24,7 +25,7 @@ export function createPathComparisonItem(
 ): ComparisonItem {
   return {
     id: clientRowId(),
-    name: path.split("/").pop() || path,
+    name: lastSegment(path) || path,
     path,
     type,
     ...(genomeIds && { genome_ids: genomeIds }),

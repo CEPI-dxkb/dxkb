@@ -52,7 +52,7 @@ export function isWorkspaceHomeMissing(error: unknown): boolean {
 
 const genericProxyMessage = /^BV-BRC API error: \d{3}\b/;
 
-function stripErrorMarkers(message: string): string {
+export function stripErrorMarkers(message: string): string {
   return message.replace(/^_ERROR_|_ERROR_$|(?<=!)_$/g, "").trim();
 }
 

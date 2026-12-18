@@ -3,6 +3,7 @@ import type { AnyFormApi } from "@tanstack/react-form";
 import type { toast as sonnerToast } from "sonner";
 import type { BaseLibraryItem } from "@/lib/forms/shared-schemas";
 import type { Library } from "@/types/services";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export const duplicatePairedLibraryMessage =
   "This paired library has already been added";
@@ -81,11 +82,11 @@ export function getPairedLibraryId(read1: string, read2: string): string {
 }
 
 export function getPairedLibraryName(read1: string, read2: string): string {
-  return `P(${read1.split("/").pop() ?? ""}, ${read2.split("/").pop() ?? ""})`;
+  return `P(${lastSegment(read1)}, ${lastSegment(read2)})`;
 }
 
 export function getSingleLibraryName(read: string): string {
-  return `S(${read.split("/").pop() ?? ""})`;
+  return `S(${lastSegment(read)})`;
 }
 
 export function pairedLibrary(

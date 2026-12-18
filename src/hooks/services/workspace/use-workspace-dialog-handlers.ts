@@ -18,6 +18,7 @@ import { isFolder } from "@/lib/services/workspace/utils";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { sanitizePathSegment } from "@/lib/services/workspace/path-utils";
 import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
+import { useUpdateObjectType } from "@/hooks/services/workspace/use-update-object-type";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 
 export interface UseWorkspaceDialogHandlersOptions {
@@ -164,28 +165,9 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     },
   });
 
-  const editTypeMutation = useMutation({
-    mutationFn: async ({
-      path,
-      newType,
-    }: {
-      path: string;
-      newType: string;
-      itemName?: string;
-    }) => {
-      await repository.updateObjectType(path, newType);
-    },
-    onSuccess: (_, { newType, itemName }) => {
-      clearSelection();
-      dispatch({ type: "CLOSE" });
-      invalidateWorkspaceQueries(queryClient);
-      toast.success("Object type updated", {
-        description: `${itemName ?? ""} is now type "${newType}".`,
-      });
-    },
-    onError: (err) => {
-      toast.error(workspaceErrorMessage(err, "Failed to update object type."));
-    },
+  const updateObjectType = useUpdateObjectType(() => {
+    clearSelection();
+    dispatch({ type: "CLOSE" });
   });
 
   const handleConfirmDelete = (): Promise<void> => {
@@ -278,12 +260,11 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     await createWorkspaceMutation.mutateAsync(safeName);
   };
 
-  const handleEditTypeConfirm = (newType: string): Promise<void> => {
-    if (activeDialog?.type !== "editType") return Promise.resolve();
+  const handleEditTypeConfirm = (newType: string) => {
+    if (activeDialog?.type !== "editType") return;
     const item = activeDialog.item;
-    if (!item.path) return Promise.resolve();
-    editTypeMutation.mutate({ path: item.path, newType, itemName: item.name });
-    return Promise.resolve();
+    if (!item.path) return;
+    updateObjectType.mutate({ item, newType });
   };
 
   const isDialogLoading =
@@ -291,7 +272,7 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     copyMutation.isPending ||
     createFolderMutation.isPending ||
     createWorkspaceMutation.isPending ||
-    editTypeMutation.isPending;
+    updateObjectType.isPending;
 
   return {
     dialogState: state,

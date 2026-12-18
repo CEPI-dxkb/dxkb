@@ -74,7 +74,7 @@ function Harness({ onConfirmDelete }: { onConfirmDelete: () => Promise<void> }) 
         onCopyConfirm={vi.fn(() => Promise.resolve())}
         onCreateFolder={vi.fn(() => Promise.resolve())}
         onCreateWorkspace={vi.fn(() => Promise.resolve())}
-        onEditTypeConfirm={vi.fn(() => Promise.resolve())}
+        onEditTypeConfirm={vi.fn()}
         onRefetch={vi.fn()}
         tileRefs={{
           download: tileRef,

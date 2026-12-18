@@ -8,7 +8,12 @@
 import type { WorkspaceItem } from "./domain";
 import { getJobResultDotPath, hasWriteAccess } from "./helpers";
 import { normalizePath } from "./mini-browser-items";
-import { publicWorkspacesLabel, sanitizePathSegment } from "./path-utils";
+import {
+  lastSegment,
+  pathSegments,
+  publicWorkspacesLabel,
+  sanitizePathSegment,
+} from "./path-utils";
 import { knownUploadTypes } from "./types";
 import { isFolder, isFolderType, normalizeWorkspaceObjectType } from "./utils";
 import { workshopWorkspacePath } from "./workshop";
@@ -118,14 +123,6 @@ export const pickerViewOptions: readonly {
 
 export function viewLabel(view: PickerView): string {
   return pickerViewOptions.find((option) => option.value === view)?.label ?? "";
-}
-
-export function pathSegments(path: string): string[] {
-  return normalizePath(path).split("/").filter(Boolean);
-}
-
-export function lastSegment(path: string): string {
-  return pathSegments(path).pop() ?? "";
 }
 
 export function pickerHomePath(username: string): string {

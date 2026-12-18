@@ -14,7 +14,11 @@ import type {
   WorkspaceReadOptions,
 } from "../domain";
 import { WorkspaceApiError } from "../domain";
-import { buildEncodedSegmentPath, parsePathSegments } from "../path-utils";
+import {
+  buildEncodedSegmentPath,
+  parsePathSegments,
+  withWorkspaceRealm,
+} from "../path-utils";
 import {
   appendIdGroupContent,
   createIdGroupContent,
@@ -319,10 +323,7 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
     input: SearchWorkspaceObjectsInput,
   ): Promise<WorkspaceItem[]> {
     const path = input.path ?? "/home/";
-    const userSegment = input.username.includes("@")
-      ? input.username
-      : `${input.username}@bvbrc`;
-    const fullPath = `/${userSegment}${path}`;
+    const fullPath = `/${withWorkspaceRealm(input.username)}${path}`;
 
     const query: Record<string, unknown> = {};
     if (input.types && input.types.length > 0) query.type = input.types;

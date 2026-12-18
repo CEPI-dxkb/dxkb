@@ -23,6 +23,7 @@ import type { GeneProteinTreeFormData } from "@/lib/forms/(protein-tools)/gene-p
 import { getSequenceTypeLabel } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-utils";
 import { truncateMiddle } from "@/lib/utils";
 import type { GeneProteinTreeController } from "./use-gene-protein-tree";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export function GeneProteinTreeInput({
   controller,
@@ -120,7 +121,7 @@ export function GeneProteinTreeInput({
             rows={sequences.map((sequence) => ({
               id: `${sequence.type}:${sequence.filename}`,
               name: truncateMiddle(
-                sequence.filename.split("/").pop() || sequence.filename,
+                lastSegment(sequence.filename) || sequence.filename,
               ),
               path: sequence.filename,
               typeLabel: getSequenceTypeLabel(sequence.type, alphabet),

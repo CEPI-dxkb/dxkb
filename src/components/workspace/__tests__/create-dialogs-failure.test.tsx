@@ -3,8 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { CreateFolderDialog } from "@/components/workspace/create-folder-dialog";
-import { CreateWorkspaceDialog } from "@/components/workspace/create-workspace-dialog";
+import { CreateNamedDialog } from "@/components/workspace/create-named-dialog";
 import {
   useWorkspaceDialog,
   WorkspaceDialogProvider,
@@ -66,16 +65,18 @@ function Harness({ kind }: { kind: "folder" | "workspace" }) {
       >
         Open
       </button>
-      <CreateFolderDialog
+      <CreateNamedDialog
+        noun="Folder"
         open={state.activeDialog?.type === "createFolder"}
         onOpenChange={close}
-        onCreateFolder={handleCreateFolder}
+        onCreate={handleCreateFolder}
         isCreating={isDialogLoading}
       />
-      <CreateWorkspaceDialog
+      <CreateNamedDialog
+        noun="Workspace"
         open={state.activeDialog?.type === "createWorkspace"}
         onOpenChange={close}
-        onCreateWorkspace={handleCreateWorkspace}
+        onCreate={handleCreateWorkspace}
         isCreating={isDialogLoading}
       />
     </>
@@ -142,6 +143,28 @@ describe("Create Folder when the workspace service fails", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("Create Folder reopened", () => {
+  it("starts empty, without the last attempt's name or error", async () => {
+    createAnswers(outage);
+    renderHarness("folder");
+
+    fireEvent.change(await screen.findByLabelText("Folder name"), {
+      target: { value: "crawl-test-folder" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Folder" }));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+
+    expect(await screen.findByLabelText("Folder name")).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 

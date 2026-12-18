@@ -109,7 +109,7 @@ const folder: WorkspaceItem = {
 };
 
 /** The rail's dialog tiles as plain buttons, and the dialogs they open. */
-function Harness() {
+function Harness({ isDialogLoading }: { isDialogLoading: boolean }) {
   const { dispatch } = context.useWorkspaceDialog();
   const downloadRef = useRef<HTMLButtonElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
@@ -165,12 +165,12 @@ function Harness() {
       <dialogs.WorkspaceDialogs
         currentUserWorkspaceRoot="/alice@bvbrc"
         currentDirectoryPath="/alice@bvbrc/home"
-        isDialogLoading={false}
+        isDialogLoading={isDialogLoading}
         onConfirmDelete={vi.fn(() => Promise.resolve())}
         onCopyConfirm={vi.fn(() => Promise.resolve())}
         onCreateFolder={vi.fn(() => Promise.resolve())}
         onCreateWorkspace={vi.fn(() => Promise.resolve())}
-        onEditTypeConfirm={vi.fn(() => Promise.resolve())}
+        onEditTypeConfirm={vi.fn()}
         onRefetch={vi.fn()}
         tileRefs={{
           download: downloadRef,
@@ -184,14 +184,14 @@ function Harness() {
   );
 }
 
-function renderDialogs() {
+function renderDialogs({ isDialogLoading = false } = {}) {
   const queryClient = new query.QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <query.QueryClientProvider client={queryClient}>
       <context.WorkspaceDialogProvider>
-        <Harness />
+        <Harness isDialogLoading={isDialogLoading} />
       </context.WorkspaceDialogProvider>
     </query.QueryClientProvider>,
   );
@@ -262,6 +262,17 @@ describe("WorkspaceDialogs", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(editTypeTile).toHaveFocus();
+  });
+
+  it("keeps Edit type's Save disabled while a dialog update is in flight", async () => {
+    deleteGate.open();
+    const user = userEvent.setup();
+    renderDialogs({ isDialogLoading: true });
+
+    await user.click(screen.getByRole("button", { name: "Edit type" }));
+    await screen.findByRole("dialog", { name: "Change Object Type" }, importWait);
+
+    expect(screen.getByRole("button", { name: /Saving…/ })).toBeDisabled();
   });
 
   it("hands the copy dialog the tile that opened it, and keeps its content while it closes", async () => {

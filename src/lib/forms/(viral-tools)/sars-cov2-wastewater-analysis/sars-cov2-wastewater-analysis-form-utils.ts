@@ -1,4 +1,5 @@
 import type { SarsCov2WastewaterAnalysisFormData } from "./sars-cov2-wastewater-analysis-form-schema";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /** Invalid chars: - : @ " ' ; [ ] { } | ` */
 export function sanitizeSampleId(value: string): string {
@@ -11,7 +12,7 @@ export function sanitizeSampleId(value: string): string {
 }
 
 export function getDefaultSampleIdFromPath(path: string): string {
-  const filename = path.split("/").pop() ?? "";
+  const filename = lastSegment(path);
   const base = filename.split(".")[0] ?? path;
   return sanitizeSampleId(base);
 }

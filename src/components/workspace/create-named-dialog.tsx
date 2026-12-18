@@ -13,62 +13,63 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 
-export interface CreateWorkspaceDialogProps {
+export interface CreateNamedDialogProps {
+  noun: "Folder" | "Workspace";
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreateWorkspace: (workspaceName: string) => Promise<void>;
+  /** Rejection keeps the dialog open with the reason. */
+  onCreate: (name: string) => Promise<void>;
   isCreating: boolean;
 }
 
 // State lives inside the form so closing the dialog unmounts it and a reopen starts fresh.
-function CreateWorkspaceForm({
+function CreateNamedForm({
+  noun,
   onOpenChange,
-  onCreateWorkspace,
+  onCreate,
   isCreating,
-}: {
-  onOpenChange: (open: boolean) => void;
-  onCreateWorkspace: (workspaceName: string) => Promise<void>;
-  isCreating: boolean;
-}) {
-  const [workspaceName, setWorkspaceName] = React.useState("");
+}: Omit<CreateNamedDialogProps, "open">) {
+  const [value, setValue] = React.useState("");
   const [createError, setCreateError] = React.useState<string | null>(null);
+  const lowerNoun = noun.toLowerCase();
 
   const handleCreate = async () => {
-    const name = workspaceName.trim();
+    const name = value.trim();
     if (!name || isCreating) return;
     setCreateError(null);
     try {
-      await onCreateWorkspace(name);
+      await onCreate(name);
       onOpenChange(false);
     } catch (err) {
       // Stay open with the typed name; the handler's toast covers a dialog closed while
       // pending.
       setCreateError(
-        `Couldn't create workspace "${name}": ${workspaceErrorMessage(err, "the workspace service returned an error.")}`,
+        `Couldn't create ${lowerNoun} "${name}": ${workspaceErrorMessage(err, "the workspace service returned an error.")}`,
       );
     }
   };
 
-  const canCreate = workspaceName.trim().length > 0 && !isCreating;
+  const canCreate = value.trim().length > 0 && !isCreating;
+  const inputId = `create-${lowerNoun}-input`;
 
   return (
     <>
-      <DialogTitle className="text-start">Create Workspace</DialogTitle>
+      <DialogTitle className="text-start">Create {noun}</DialogTitle>
       <div className="flex flex-col gap-2 py-2">
         <label
           className="text-xs font-medium text-muted-foreground"
-          htmlFor="create-workspace-input"
+          htmlFor={inputId}
         >
-          Workspace name
+          {noun} name
         </label>
         <Input
-          id="create-workspace-input"
-          value={workspaceName}
+          id={inputId}
+          value={value}
           onChange={(e) => {
-            setWorkspaceName(e.target.value);
+            setValue(e.target.value);
             setCreateError(null);
           }}
-          placeholder="My Workspace"
+          placeholder={`My ${noun}`}
           disabled={isCreating}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -105,7 +106,7 @@ function CreateWorkspaceForm({
               Creating…
             </>
           ) : (
-            "Create Workspace"
+            `Create ${noun}`
           )}
         </Button>
       </DialogFooter>
@@ -113,20 +114,14 @@ function CreateWorkspaceForm({
   );
 }
 
-export function CreateWorkspaceDialog({
+export function CreateNamedDialog({
   open,
-  onOpenChange,
-  onCreateWorkspace,
-  isCreating,
-}: CreateWorkspaceDialogProps) {
+  ...formProps
+}: CreateNamedDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={formProps.onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <CreateWorkspaceForm
-          onOpenChange={onOpenChange}
-          onCreateWorkspace={onCreateWorkspace}
-          isCreating={isCreating}
-        />
+        <CreateNamedForm {...formProps} />
       </DialogContent>
     </Dialog>
   );

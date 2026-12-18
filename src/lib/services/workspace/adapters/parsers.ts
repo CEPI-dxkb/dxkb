@@ -1,5 +1,6 @@
 /** Response parsers for Workspace API methods, each testable on its own. */
 
+import { lastSegment } from "../path-utils";
 import type { WorkspaceItem } from "../domain";
 
 /**
@@ -66,8 +67,7 @@ export function isDirectoryReference(
   item: Pick<WorkspaceItem, "name" | "path">,
 ): boolean {
   const isReference = (segment: string) => segment === "." || segment === "..";
-  const lastSegment = item.path.split("/").filter(Boolean).pop() ?? "";
-  return isReference(item.name) || isReference(lastSegment);
+  return isReference(item.name) || isReference(lastSegment(item.path));
 }
 
 /**

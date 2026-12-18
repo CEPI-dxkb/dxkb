@@ -33,6 +33,7 @@ import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { readRouteParamSegments } from "@/lib/views/route-params";
 
 import { MsaSelectionPanel } from "./msa-selection-panel";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 interface MsaViewerProps {
   /** The route's catch-all segments, still percent-encoded as Next gives them. */
@@ -132,7 +133,7 @@ function MsaTopBar({
   alignmentPath: string;
   summary?: string;
 }) {
-  const fileName = alignmentPath.split("/").filter(Boolean).at(-1);
+  const fileName = lastSegment(alignmentPath);
   return (
     <>
       <div className="flex shrink-0 items-center gap-3 px-4 py-2">

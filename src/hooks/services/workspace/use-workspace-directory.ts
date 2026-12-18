@@ -5,7 +5,10 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { ListPermissionsResult } from "@/lib/services/workspace/domain";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
-import { buildHomePath } from "@/lib/services/workspace/path-utils";
+import {
+  buildHomePath,
+  withWorkspaceRealm,
+} from "@/lib/services/workspace/path-utils";
 import { safeDecode } from "@/lib/url";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
@@ -49,12 +52,9 @@ async function fetchSharedRoot(
   repository: WorkspaceRepository,
   currentUser: string,
 ): Promise<WorkspaceItem[]> {
-  const userSegment = currentUser.includes("@")
-    ? currentUser
-    : `${currentUser}@bvbrc`;
   const [rootListing, userListing] = await Promise.all([
     repository.listDirectory({ path: "/" }),
-    repository.listDirectory({ path: `/${userSegment}` }),
+    repository.listDirectory({ path: `/${withWorkspaceRealm(currentUser)}` }),
   ]);
   const shared = rootListing.filter((item) => {
     const g = item.permissions?.global ?? "";
@@ -82,8 +82,9 @@ async function fetchPublicUser(
   username: string,
 ): Promise<WorkspaceItem[]> {
   if (!username) return [];
-  const userSegment = username.includes("@") ? username : `${username}@bvbrc`;
-  const items = await repository.listDirectory({ path: `/${userSegment}` });
+  const items = await repository.listDirectory({
+    path: `/${withWorkspaceRealm(username)}`,
+  });
   return items.filter((item) => (item.permissions?.global ?? "") !== "n");
 }
 

@@ -28,6 +28,7 @@ import {
   checkSequenceLimit,
 } from "@/lib/forms/gene-tree/gene-tree-shared";
 import { viralGenomeTreeService } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-service";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 // Outside the hook so the add handler's `try` holds no ternary, which would
 // make the React Compiler skip the whole hook.
@@ -292,7 +293,7 @@ export function useViralGenomeTree() {
     (sequence) => ({
       id: `${sequence.type}:${sequence.filename}`,
       name: truncateMiddle(
-        sequence.filename.split("/").pop() || sequence.filename,
+        lastSegment(sequence.filename) || sequence.filename,
       ),
       path: sequence.filename,
       typeLabel: getSequenceTypeLabel(sequence.type),

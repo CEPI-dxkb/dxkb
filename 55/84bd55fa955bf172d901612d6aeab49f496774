@@ -1,0 +1,23 @@
+docs/architecture.md
+  s_f5bc8975cfd981::t_33aea90823fc75 42
+src/app/advanced-search/[type]/__tests__/genome-search.test.tsx
+  s_f5bc8975cfd981::t_a9c0815755069d 104,108-109,112-114,143-145,150-156,162
+src/app/advanced-search/[type]/advanced-search-specs.ts
+  s_f5bc8975cfd981::t_44bd3cc7c8b139 300,303-304,307,310-315
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5584bd55fa955bf172d901612d6aeab49f496774",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

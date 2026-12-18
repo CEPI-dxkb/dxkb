@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactFormExtendedApi } from "@tanstack/react-form";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
+import { TreeMetadataOptions } from "@/components/services/tree-metadata-options";
 import { TreeThresholdSelect } from "@/components/services/tree-threshold-select";
 import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
@@ -22,19 +24,49 @@ import {
 import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceRequiredLabel } from "@/components/services/form-ui/service-required-label";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
+import type { GeneTreeFormBase } from "@/lib/forms/gene-tree/gene-tree-shared";
+import type {
+  MetadataField,
+  MetadataFieldSection,
+} from "@/lib/forms/genome-metadata-fields";
 import {
   phylogeneticTreeAlignmentParameters,
   phylogeneticTreeTreeParameters,
 } from "@/lib/services/info/phylogenetic-tree";
-import type { GeneProteinTreeFormData } from "@/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-schema";
-import type { GeneProteinTreeController } from "./use-gene-protein-tree";
 
-export function GeneProteinTreeParameters({
-  controller,
+type GeneTreeForm = ReactFormExtendedApi<
+  GeneTreeFormBase,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  unknown
+>;
+
+// `ReactFormExtendedApi` is invariant in its generics, so no service form is assignable to
+// `GeneTreeForm`; the parameter checks the field types, which the cast relies on.
+function asGeneTreeForm(form: {
+  state: { values: GeneTreeFormBase };
+}): GeneTreeForm {
+  return form as unknown as GeneTreeForm;
+}
+
+export function GeneTreeParameters({
+  form: serviceForm,
+  modelOptions,
+  setIsOutputNameValid,
 }: {
-  controller: GeneProteinTreeController;
+  form: { state: { values: GeneTreeFormBase } };
+  modelOptions: readonly { value: string; label: string }[];
+  setIsOutputNameValid: (valid: boolean) => void;
 }) {
-  const { form, substitutionModelOptions, setIsOutputNameValid } = controller;
+  const form = asGeneTreeForm(serviceForm);
   return (
     <div className="space-y-4">
       <Card>
@@ -77,9 +109,7 @@ export function GeneProteinTreeParameters({
                     value={field.state.value}
                     onValueChange={(value) => {
                       if (value != null) {
-                        field.handleChange(
-                          value as GeneProteinTreeFormData["recipe"],
-                        );
+                        field.handleChange(value as GeneTreeFormBase["recipe"]);
                       }
                     }}
                   >
@@ -102,6 +132,7 @@ export function GeneProteinTreeParameters({
                 <FieldItem>
                   <ServiceRequiredLabel>Model</ServiceRequiredLabel>
                   <Select
+                    items={modelOptions}
                     value={field.state.value}
                     onValueChange={(value) => {
                       if (value != null) field.handleChange(value);
@@ -115,13 +146,11 @@ export function GeneProteinTreeParameters({
                     </ServiceSelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        {substitutionModelOptions.map(
-                          (model: { value: string; label: string }) => (
-                            <SelectItem key={model.value} value={model.value}>
-                              {model.label}
-                            </SelectItem>
-                          ),
-                        )}
+                        {modelOptions.map((model) => (
+                          <SelectItem key={model.value} value={model.value}>
+                            {model.label}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -146,7 +175,7 @@ function ThresholdField({
   label,
   ariaLabel,
 }: {
-  form: GeneProteinTreeController["form"];
+  form: GeneTreeForm;
   name: "trim_threshold" | "gap_threshold";
   label: string;
   ariaLabel: string;
@@ -165,5 +194,35 @@ function ThresholdField({
         </FieldItem>
       )}
     </form.Field>
+  );
+}
+
+interface GeneTreeMetadataController {
+  showAdvanced: boolean;
+  setShowAdvanced: (open: boolean) => void;
+  metadataSections: MetadataFieldSection[];
+  selectedMetadataField: string;
+  handleMetadataSelection: (fieldId: string) => void;
+  addMetadataField: () => void;
+  selectedMetadataFields: MetadataField[];
+  removeMetadataField: (fieldId: string) => void;
+}
+
+export function GeneTreeMetadata({
+  controller,
+}: {
+  controller: GeneTreeMetadataController;
+}) {
+  return (
+    <TreeMetadataOptions
+      open={controller.showAdvanced}
+      onOpenChange={controller.setShowAdvanced}
+      sections={controller.metadataSections}
+      selectedField={controller.selectedMetadataField}
+      onSelectField={controller.handleMetadataSelection}
+      onAdd={controller.addMetadataField}
+      fields={controller.selectedMetadataFields}
+      onRemove={controller.removeMetadataField}
+    />
   );
 }

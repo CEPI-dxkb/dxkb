@@ -5,12 +5,6 @@ import type {
   ComparisonItemType,
 } from "./proteome-comparison-form-schema";
 
-export function getProteomeComparisonDisplayName(name: string, maxLength = 36): string {
-  if (name.length <= maxLength) return name;
-  const half = Math.floor(maxLength / 2) - 2;
-  return `${name.slice(0, half)}...${name.slice(name.length - half)}`;
-}
-
 export function createGenomeComparisonItem(
   genomeId: string,
   genomeName: string
@@ -23,39 +17,42 @@ export function createGenomeComparisonItem(
   };
 }
 
-export function createFastaComparisonItem(path: string): ComparisonItem {
-  const name = path.split("/").pop() || path;
-  return {
-    id: clientRowId(),
-    name,
-    path,
-    type: "fasta",
-  };
-}
-
-export function createFeatureGroupComparisonItem(path: string): ComparisonItem {
-  const name = path.split("/").pop() || path;
-  return {
-    id: clientRowId(),
-    name,
-    path,
-    type: "feature_group",
-  };
-}
-
-export function createGenomeGroupComparisonItem(
+export function createPathComparisonItem(
   path: string,
-  genomeIds: string[]
+  type: Exclude<ComparisonItemType, "genome">,
+  genomeIds?: string[],
 ): ComparisonItem {
-  const name = path.split("/").pop() || path;
   return {
     id: clientRowId(),
-    name,
+    name: path.split("/").pop() || path,
     path,
-    type: "genome_group",
-    genome_ids: genomeIds,
+    type,
+    ...(genomeIds && { genome_ids: genomeIds }),
   };
 }
+
+export const pathItemMessages = {
+  fasta: {
+    missing: {
+      title: "No FASTA file selected",
+      description: "Please select a protein FASTA file before adding.",
+    },
+    duplicate: {
+      title: "Duplicate file",
+      description: "This FASTA file is already in the comparison list.",
+    },
+  },
+  feature_group: {
+    missing: {
+      title: "No feature group selected",
+      description: "Please select a feature group before adding.",
+    },
+    duplicate: {
+      title: "Duplicate feature group",
+      description: "This feature group is already in the comparison list.",
+    },
+  },
+} as const;
 
 export function isDuplicateComparisonItem(
   items: ComparisonItem[],

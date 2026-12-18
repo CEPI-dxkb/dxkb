@@ -182,6 +182,11 @@ export interface VaxpipeRunListItem {
   completedAt: string | null;
 }
 
+export interface VaxpipeRunsList {
+  runs: VaxpipeRunListItem[];
+  hasMore: boolean;
+}
+
 export interface VaxpipeTaskLog {
   taskId: string;
   stepId: string | null;

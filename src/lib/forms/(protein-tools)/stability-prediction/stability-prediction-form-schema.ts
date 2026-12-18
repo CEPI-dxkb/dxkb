@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { isPdbId } from "@/lib/protein-structure-view/mode";
+import {
+  addPdbSourceIssues,
+  pdbSourceSchema,
+} from "@/lib/forms/pdb-structure-source";
 
 // A value import in this direction only: the utils file imports this one's
 // types (`import type`, erased), so there is no runtime cycle.
@@ -8,8 +11,6 @@ import {
   distanceOptions,
   thresholdOptions,
 } from "./stability-prediction-form-utils";
-
-export const pdbSourceSchema = z.enum(["pdb_id", "pdb_file"]);
 
 export const stabilityPredictionModeSchema = z.enum([
   "single",
@@ -19,7 +20,6 @@ export const stabilityPredictionModeSchema = z.enum([
 
 export const stabilityPredictionFormSchema = z
   .object({
-    // Form-only: picks which of pdb_id / pdb_file is sent; never submitted.
     pdb_source: pdbSourceSchema,
     pdb_id: z.string(),
     pdb_file: z.string(),
@@ -42,27 +42,7 @@ export const stabilityPredictionFormSchema = z
     output_file: z.string().trim().min(1, "Output name is required"),
   })
   .superRefine((data, ctx) => {
-    if (data.pdb_source === "pdb_id") {
-      if (!data.pdb_id.trim()) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Enter a 4-character PDB ID",
-          path: ["pdb_id"],
-        });
-      } else if (!isPdbId(data.pdb_id)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Invalid PDB ID",
-          path: ["pdb_id"],
-        });
-      }
-    } else if (!data.pdb_file.trim()) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Select a PDB file from your workspace",
-        path: ["pdb_file"],
-      });
-    }
+    addPdbSourceIssues(data, ctx, { fileKey: "pdb_file" });
   });
 
 export type StabilityPredictionFormData = z.infer<

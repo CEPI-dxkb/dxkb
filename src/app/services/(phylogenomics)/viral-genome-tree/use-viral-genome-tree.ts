@@ -15,20 +15,35 @@ import {
 } from "@/lib/forms/genome-metadata-fields";
 import { normalizeToArray } from "@/lib/rerun-utility";
 import {
-  formatInvalidGenomeGroupMessage,
-  getGenomeIdsFromGroup,
-  validateViralGenomes,
-} from "@/lib/services/genome";
+  genomeGroupRejection,
+  validateGenomeGroup,
+  type GenomeGroupValidationResult,
+} from "@/lib/services/genome-group-validation";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatUserFacingErrorMessage, truncateMiddle } from "@/lib/utils";
 import * as ViralGenomeTree from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
-import * as ViralGenomeTreeUtils from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-utils";
+import { getSequenceTypeLabel } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-utils";
+import {
+  checkDuplicateSequence,
+  checkSequenceLimit,
+} from "@/lib/forms/gene-tree/gene-tree-shared";
 import { viralGenomeTreeService } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-service";
 
 // Outside the hook so the add handler's `try` holds no ternary, which would
 // make the React Compiler skip the whole hook.
 function genomeGroupAddedDescription(genomeCount: number) {
   return `Added genome group with ${String(genomeCount)} genome${genomeCount === 1 ? "" : "s"}.`;
+}
+
+function toastGenomeGroupRejection(
+  validation: Exclude<GenomeGroupValidationResult, { status: "valid" }>,
+) {
+  const { title, message } = genomeGroupRejection(validation);
+  const options = { description: message, closeButton: true };
+  toast.error(
+    title,
+    validation.status === "invalid" ? { ...options, duration: 10000 } : options,
+  );
 }
 
 export function useViralGenomeTree() {
@@ -129,20 +144,14 @@ export function useViralGenomeTree() {
     }
     const inputValue = selectedGenomeGroupObject.path;
     const currentSequences = form.state.values.sequences;
-    if (
-      ViralGenomeTreeUtils.checkDuplicateSequence(
-        currentSequences,
-        inputValue,
-        "genome_group",
-      )
-    ) {
+    if (checkDuplicateSequence(currentSequences, inputValue, "genome_group")) {
       toast.error("Duplicate selection detected", {
         description: "This genome group is already selected.",
         closeButton: true,
       });
       return;
     }
-    if (ViralGenomeTreeUtils.checkSequenceLimit(currentSequences)) {
+    if (checkSequenceLimit(currentSequences)) {
       toast.error("Selection limit reached", {
         description: "A maximum of 5000 sequences can be added.",
         closeButton: true,
@@ -153,37 +162,17 @@ export function useViralGenomeTree() {
     const request = ++genomeGroupRequest.current;
     setIsValidatingGenomeGroup(true);
     try {
-      const genomeIds = await getGenomeIdsFromGroup(inputValue);
-      if (request !== genomeGroupRequest.current) return;
-      if (genomeIds.length === 0) {
-        toast.error("Empty genome group", {
-          description: "The selected genome group is empty.",
-          closeButton: true,
-        });
-        setIsValidatingGenomeGroup(false);
-        return;
-      }
-      const validation = await validateViralGenomes(genomeIds, {
+      const validation = await validateGenomeGroup(inputValue, {
         maxGenomeLength: 250000,
       });
       if (request !== genomeGroupRequest.current) return;
-      if (!validation.allValid) {
-        toast.error("Genome group validation failed", {
-          description: formatInvalidGenomeGroupMessage(validation.errors),
-          duration: 10000,
-          closeButton: true,
-        });
+      if (validation.status !== "valid") {
+        toastGenomeGroupRejection(validation);
         setIsValidatingGenomeGroup(false);
         return;
       }
       const latestSequences = form.state.values.sequences;
-      if (
-        ViralGenomeTreeUtils.checkDuplicateSequence(
-          latestSequences,
-          inputValue,
-          "genome_group",
-        )
-      ) {
+      if (checkDuplicateSequence(latestSequences, inputValue, "genome_group")) {
         toast.error("Duplicate selection detected", {
           description: "This genome group is already selected.",
           closeButton: true,
@@ -191,7 +180,7 @@ export function useViralGenomeTree() {
         setIsValidatingGenomeGroup(false);
         return;
       }
-      if (ViralGenomeTreeUtils.checkSequenceLimit(latestSequences)) {
+      if (checkSequenceLimit(latestSequences)) {
         toast.error("Selection limit reached", {
           description: "A maximum of 5000 sequences can be added.",
           closeButton: true,
@@ -201,13 +190,13 @@ export function useViralGenomeTree() {
       }
       form.setFieldValue("sequences", [
         ...latestSequences,
-        ViralGenomeTreeUtils.createSequenceItem(inputValue, "genome_group"),
+        { filename: inputValue, type: "genome_group" },
       ]);
       setSelectedGenomeGroupObject((current) =>
         current?.path === inputValue ? null : current,
       );
       toast.success("Genome group added", {
-        description: genomeGroupAddedDescription(genomeIds.length),
+        description: genomeGroupAddedDescription(validation.genomeCount),
         closeButton: true,
       });
     } catch (error) {
@@ -242,19 +231,19 @@ export function useViralGenomeTree() {
     }
     const currentSequences = form.state.values.sequences;
     if (
-      ViralGenomeTreeUtils.checkDuplicateSequence(
+      checkDuplicateSequence(
         currentSequences,
         selectedObject.path,
         type,
       )
     ) {
       toast.error("Duplicate selection detected", {
-        description: `${ViralGenomeTreeUtils.getSequenceTypeLabel(type)} is already selected.`,
+        description: `${getSequenceTypeLabel(type)} is already selected.`,
         closeButton: true,
       });
       return;
     }
-    if (ViralGenomeTreeUtils.checkSequenceLimit(currentSequences)) {
+    if (checkSequenceLimit(currentSequences)) {
       toast.error("Selection limit reached", {
         description: "A maximum of 5000 sequences can be added.",
         closeButton: true,
@@ -263,7 +252,7 @@ export function useViralGenomeTree() {
     }
     form.setFieldValue("sequences", [
       ...currentSequences,
-      ViralGenomeTreeUtils.createSequenceItem(selectedObject.path, type),
+      { filename: selectedObject.path, type },
     ]);
     if (source === "aligned") setSelectedAlignedFastaObject(null);
     else setSelectedUnalignedFastaObject(null);
@@ -272,10 +261,7 @@ export function useViralGenomeTree() {
   function removeSequence(index: number) {
     form.setFieldValue(
       "sequences",
-      ViralGenomeTreeUtils.removeSequenceAtIndex(
-        form.state.values.sequences,
-        index,
-      ),
+      form.state.values.sequences.filter((_, i) => i !== index),
     );
   }
 
@@ -305,11 +291,11 @@ export function useViralGenomeTree() {
   const selectedSequenceRows: SelectedSequenceRow[] = sequences.map(
     (sequence) => ({
       id: `${sequence.type}:${sequence.filename}`,
-      name: ViralGenomeTreeUtils.getDisplayName(
+      name: truncateMiddle(
         sequence.filename.split("/").pop() || sequence.filename,
       ),
       path: sequence.filename,
-      typeLabel: ViralGenomeTreeUtils.getSequenceTypeLabel(sequence.type),
+      typeLabel: getSequenceTypeLabel(sequence.type),
     }),
   );
 

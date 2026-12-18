@@ -32,6 +32,13 @@ export function formatPrefixedErrorMessage(
   return `${prefix}: ${reason}`;
 }
 
+/** Keeps both ends of a name longer than `maxLength`, so a file name's extension survives. */
+export function truncateMiddle(text: string, maxLength = 36): string {
+  if (text.length <= maxLength) return text;
+  const edge = Math.floor(maxLength / 2) - 2;
+  return `${text.slice(0, edge)}...${text.slice(text.length - edge)}`;
+}
+
 export function getFirstDefined(
   obj: Record<string, unknown>,
   ...keys: string[]

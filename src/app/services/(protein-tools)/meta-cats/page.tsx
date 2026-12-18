@@ -63,7 +63,6 @@ import {
   type MetaCatsFormData,
 } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats-form-schema";
 import {
-  countUniqueGroups,
   getUniqueGroupNames,
   groupNamesSourceText,
   validateYearRanges,
@@ -175,13 +174,9 @@ function useMetaCATSPage() {
               genbank_accessions: (item.genbank_accessions ?? "") as string,
             }));
           form.setFieldValue("auto_groups", mappedAutoGroups);
-          const uniqueGroupNames = Array.from(
-            mappedAutoGroups.reduce((groups, item) => {
-              if (item.group) groups.add(item.group);
-              return groups;
-            }, new Set<string>()),
+          setGroupNames(
+            getUniqueGroupNames(mappedAutoGroups).filter((name) => name !== ""),
           );
-          setGroupNames(uniqueGroupNames);
         }
 
         const groupsRaw = normalizeToArray<string>(rerunData.groups);
@@ -206,7 +201,7 @@ function useMetaCATSPage() {
   });
   const { isSubmitting, jobParamsDialogProps } = runtime;
 
-  const uniqueGroupCount = countUniqueGroups(autoGroups);
+  const uniqueGroupCount = getUniqueGroupNames(autoGroups).length;
   const selectedRowCount = selectedAutoGroupRowIds(
     autoGroups,
     gridSelection,

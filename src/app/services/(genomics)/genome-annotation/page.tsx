@@ -4,12 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
+import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import { genomeAnnotationInfo } from "@/lib/services/info/genome-annotation";
 import {
@@ -70,29 +68,15 @@ export default function GenomeAnnotationPage() {
           form={form}
           onOutputNameValidationChange={setIsOutputNameValid}
         />
-        <ServiceSubmitError form={form} />
-        <div className="service-form-controls">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                form.reset(defaultGenomeAnnotationFormValues);
-              }}
-            >
-              Reset
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                runtime.isSubmitting || !canSubmit || !isOutputNameValid
-              }
-            >
-              {runtime.isSubmitting ? <Spinner /> : null}
-              Annotate
-            </Button>
-          </div>
-        </div>
+        <ServiceFormFooter
+          form={form}
+          onReset={() => {
+            form.reset(defaultGenomeAnnotationFormValues);
+          }}
+          isSubmitting={runtime.isSubmitting}
+          submitDisabled={!canSubmit || !isOutputNameValid}
+          submitLabel="Annotate"
+        />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />
     </section>

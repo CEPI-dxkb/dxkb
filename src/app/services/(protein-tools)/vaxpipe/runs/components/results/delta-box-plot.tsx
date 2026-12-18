@@ -18,6 +18,7 @@ import {
 } from "@/lib/vaxpipe/results/types";
 
 import {
+  BandAxis,
   ChartTooltip,
   isActivationKey,
   isKeyboardFocus,
@@ -374,42 +375,14 @@ export function DeltaBoxPlot({
             );
           })}
 
-          <line
-            data-part="x-axis"
-            x1={0}
-            x2={plotWidth}
-            y1={plotHeight}
-            y2={plotHeight}
-            stroke="var(--border)"
-            strokeWidth={1}
+          <BandAxis
+            rows={boxed}
+            xScale={xScale}
+            plotWidth={plotWidth}
+            plotHeight={plotHeight}
+            stride={stride}
+            keepRanks={[selectedRank, focusedRank]}
           />
-          {boxed.map((row, index) => {
-            // Many rows leave too little room for every rotated label; the
-            // picked and the focused mark keep theirs.
-            if (
-              index % stride !== 0 &&
-              row.rank !== selectedRank &&
-              row.rank !== focusedRank
-            ) {
-              return null;
-            }
-            const labelX = (xScale(row.rank) ?? 0) + xScale.bandwidth() / 2;
-            const labelY = plotHeight + 8;
-            return (
-              <text
-                key={row.rank}
-                x={labelX}
-                y={labelY}
-                transform={`rotate(-45 ${String(labelX)} ${String(labelY)})`}
-                textAnchor="end"
-                dominantBaseline="hanging"
-                fontSize={11}
-                className="fill-muted-foreground tabular-nums"
-              >
-                {row.label}
-              </text>
-            );
-          })}
           <text
             x={plotWidth / 2}
             y={plotHeight + axisTitleOffset}

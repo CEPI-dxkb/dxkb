@@ -4,7 +4,7 @@ import { server } from "@/test-helpers/msw-server";
 import {
   genomeGroupRejection,
   validateGenomeGroup,
-} from "../validate-genome-group";
+} from "../genome-group-validation";
 
 const options = { maxGenomes: 2, maxGenomeLength: 250000 };
 
@@ -41,8 +41,30 @@ describe("validateGenomeGroup", () => {
     await expect(validateGenomeGroup("/large", options)).resolves.toEqual({
       status: "too-large",
       genomeCount: 3,
+      maxGenomes: 2,
     });
     expect(viralHandlerCalled).toBe(false);
+  });
+
+  it("sets no size limit when maxGenomes is omitted", async () => {
+    server.use(
+      groupWithIds(makeGenomeIds(3)),
+      http.post("/api/services/genome/validate-viral", async ({ request }) => {
+        const body = (await request.json()) as { genome_ids: string[] };
+        return HttpResponse.json({
+          results: body.genome_ids.map((genomeId) => ({
+            genome_id: genomeId,
+            superkingdom: "Viruses",
+            contigs: 1,
+            genome_length: 1000,
+          })),
+        });
+      }),
+    );
+
+    await expect(
+      validateGenomeGroup("/large", { maxGenomeLength: 250000 }),
+    ).resolves.toEqual({ status: "valid", genomeCount: 3 });
   });
 
   it("preserves viral validation errors", async () => {
@@ -150,21 +172,25 @@ describe("validateGenomeGroup", () => {
 
 describe("genomeGroupRejection", () => {
   it("names each way a group can fail, as the toast and the field show it", () => {
-    expect(genomeGroupRejection({ status: "empty" }, 5000)).toEqual({
+    expect(genomeGroupRejection({ status: "empty" })).toEqual({
       title: "Empty genome group",
       message: "The selected genome group is empty.",
     });
     expect(
-      genomeGroupRejection({ status: "too-large", genomeCount: 6000 }, 5000),
+      genomeGroupRejection({
+        status: "too-large",
+        genomeCount: 6000,
+        maxGenomes: 5000,
+      }),
     ).toEqual({
       title: "Genome group too large",
       message: "The genome group has 6000 genomes, but the maximum is 5000.",
     });
     expect(
-      genomeGroupRejection(
-        { status: "invalid", message: "Invalid Superkingdom" },
-        5000,
-      ),
+      genomeGroupRejection({
+        status: "invalid",
+        message: "Invalid Superkingdom",
+      }),
     ).toEqual({
       title: "Genome group validation failed",
       message: "Invalid Superkingdom",

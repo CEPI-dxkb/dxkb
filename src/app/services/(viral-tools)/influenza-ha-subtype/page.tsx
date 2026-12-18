@@ -20,7 +20,10 @@ import {
   ServiceCardContent,
   ServiceCardHeader,
 } from "@/components/services/form-ui/service-card";
-import { ServiceTextarea } from "@/components/services/form-ui/service-input";
+import {
+  FastaTextareaStatus,
+  validFastaMessage,
+} from "@/components/services/fasta-textarea";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
@@ -138,32 +141,21 @@ export default function HASubtypeNumberingPage() {
                       field.state.value === validatedFasta;
                     return (
                       <FieldItem>
-                        <ServiceTextarea
+                        <FastaTextareaStatus
                           placeholder="Enter one or more protein sequences in FASTA format."
                           value={field.state.value}
-                          onChange={(e) => {
-                            field.handleChange(e.target.value);
-                          }}
+                          onChange={field.handleChange}
                           onBlur={() => {
                             field.handleBlur();
                             validateFastaData();
                           }}
-                          aria-invalid={hasError || undefined}
-                          variant={isValidated ? "valid" : undefined}
+                          error={error}
+                          validMessage={
+                            isValidated && fastaSequenceCount > 0
+                              ? validFastaMessage(fastaSequenceCount)
+                              : null
+                          }
                         />
-                        <p
-                          role="status"
-                          className={cn(
-                            "min-h-5 text-sm",
-                            hasError ? "text-destructive" : "text-success",
-                          )}
-                        >
-                          {hasError
-                            ? error
-                            : isValidated && fastaSequenceCount > 0
-                              ? `✓ Valid FASTA with ${String(fastaSequenceCount)} sequence${fastaSequenceCount !== 1 ? "s" : ""}`
-                              : ""}
-                        </p>
                       </FieldItem>
                     );
                   }}
@@ -280,7 +272,6 @@ export default function HASubtypeNumberingPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={isSubmitDisabled}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

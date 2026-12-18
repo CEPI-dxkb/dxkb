@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { ChangeEvent } from "react";
 import { ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { cn } from "@/lib/utils";
 import {
@@ -56,10 +55,10 @@ export function FastaTextarea({
     onValidationChange?.(result.valid, result);
   });
 
-  const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+  const handleChange = (nextValue: string) => {
     setValidationResult(null);
     onValidationChange?.(false, null);
-    onChange(event.target.value);
+    onChange(nextValue);
   };
 
   useEffect(() => {
@@ -83,22 +82,69 @@ export function FastaTextarea({
   };
 
   const errorMessage = getErrorMessage() || fieldError || "";
-  const hasError = errorMessage.length > 0;
   const validMessage =
     validationResult?.valid && validationResult.numseq > 0
-      ? `✓ Valid FASTA with ${String(validationResult.numseq)} sequence${validationResult.numseq !== 1 ? "s" : ""}`
-      : "";
+      ? validFastaMessage(validationResult.numseq)
+      : null;
 
+  return (
+    <FastaTextareaStatus
+      id={id}
+      value={value}
+      onChange={handleChange}
+      placeholder={placeholder}
+      disabled={disabled}
+      className={className}
+      error={errorMessage}
+      validMessage={validMessage}
+    />
+  );
+}
+
+export function validFastaMessage(numseq: number): string {
+  return `✓ Valid FASTA with ${String(numseq)} sequence${numseq !== 1 ? "s" : ""}`;
+}
+
+interface FastaTextareaStatusProps {
+  id?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  placeholder: string;
+  error: string | null;
+  validMessage: string | null;
+  rows?: number;
+  className?: string;
+  disabled?: boolean;
+}
+
+export function FastaTextareaStatus({
+  id,
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  error,
+  validMessage,
+  rows,
+  className,
+  disabled,
+}: FastaTextareaStatusProps) {
+  const hasError = Boolean(error);
   return (
     <div className="space-y-2">
       <ServiceTextarea
         id={id}
         value={value}
-        onChange={handleChange}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        onBlur={onBlur}
         placeholder={placeholder}
+        rows={rows}
         disabled={disabled}
         aria-invalid={hasError || undefined}
-        variant={!hasError && validationResult?.valid ? "valid" : undefined}
+        variant={!hasError && validMessage ? "valid" : undefined}
         className={className}
       />
 
@@ -111,7 +157,7 @@ export function FastaTextarea({
           hasError ? "text-destructive" : "text-success",
         )}
       >
-        {hasError ? errorMessage : validMessage}
+        {hasError ? error : validMessage}
       </p>
     </div>
   );

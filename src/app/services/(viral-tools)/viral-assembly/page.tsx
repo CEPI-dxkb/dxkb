@@ -389,7 +389,6 @@ const ViralAssemblyPage = function ViralAssemblyPage() {
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit}
             submitLabel="Assemble"
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

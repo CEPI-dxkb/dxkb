@@ -437,7 +437,6 @@ export default function ProteinStructurePredictionPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={isSubmitDisabled}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

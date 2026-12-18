@@ -7,9 +7,8 @@ import {
   type ProteomeComparisonFormData,
 } from "./proteome-comparison-form-schema";
 import {
-  createFastaComparisonItem,
-  createFeatureGroupComparisonItem,
   createGenomeComparisonItem,
+  createPathComparisonItem,
   transformProteomeComparisonParams,
 } from "./proteome-comparison-form-utils";
 
@@ -85,7 +84,7 @@ export const proteomeComparisonService =
 
         userGenomes.forEach((path, idx) => {
           if (refIsFasta && idx === refIndex - genomeIds.length - 1) return;
-          compItems.push(createFastaComparisonItem(path));
+          compItems.push(createPathComparisonItem(path, "fasta"));
         });
 
         userFeatureGroups.forEach((path, idx) => {
@@ -95,7 +94,7 @@ export const proteomeComparisonService =
           ) {
             return;
           }
-          compItems.push(createFeatureGroupComparisonItem(path));
+          compItems.push(createPathComparisonItem(path, "feature_group"));
         });
 
         if (compItems.length > 0) {

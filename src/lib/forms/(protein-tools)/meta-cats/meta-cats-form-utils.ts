@@ -134,11 +134,6 @@ export function getYearGroupForValue(
   return null;
 }
 
-export function countUniqueGroups(autoGroups: AutoGroupItem[]): number {
-  const uniqueGroups = new Set(autoGroups.map((item) => item.group));
-  return uniqueGroups.size;
-}
-
 export function getUniqueGroupNames(autoGroups: AutoGroupItem[]): string[] {
   const uniqueGroups = new Set(autoGroups.map((item) => item.group));
   return Array.from(uniqueGroups);

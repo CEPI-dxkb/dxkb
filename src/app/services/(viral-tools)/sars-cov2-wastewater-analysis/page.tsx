@@ -313,7 +313,6 @@ export default function SarsCov2WastewaterAnalysisPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit || !isOutputNameValid}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

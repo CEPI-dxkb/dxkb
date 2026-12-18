@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "../styles/themes/violet-theme.css";
-@import "../styles/themes/bvbrc-theme.css";
 @import "../styles/chat-utilities.css";
 
 @keyframes donut-legend-up {
@@ -759,36 +757,8 @@
   --grid-open: color-mix(in oklab, var(--foreground) 10%, var(--service-card));
 }
 
-/* bvbrc-light's --background is gray, so the fields' tier is white here, as in the other
-   light themes. The grid gets a fainter stripe (the shared mix vanished) and text mixed
-   toward the foreground, so links and muted text keep 4.5:1 on the stripe, selected and
-   hover fills. */
-[data-theme="bvbrc-light"] .service-surface {
-  --background: oklch(1 0 0);
-  --grid-stripe: color-mix(in oklab, var(--foreground) 3%, var(--service-card));
-  --grid-link: color-mix(in oklab, var(--service-link) 80%, var(--foreground));
-  --grid-muted-foreground: color-mix(in oklab, var(--service-muted-foreground) 80%, var(--foreground));
-}
-
-/* violet-light's --muted is as light as its service card, so the shared stripe
-   mix vanishes there. */
-[data-theme="violet-light"] .service-surface {
-  --grid-stripe: color-mix(in oklab, var(--foreground) 3%, var(--service-card));
-}
-
 [data-theme$="-dark"] .service-surface {
   background-color: var(--background);
-}
-
-/* bvbrc-dark's --card equals its --background, so its card takes the same 4%
-   foreground tint as the light themes' cards. */
-[data-theme="bvbrc-dark"] .service-surface {
-  --card: var(--service-card);
-  --grid-stripe: color-mix(in oklab, var(--muted) 75%, var(--service-card));
-  --grid-link: oklch(0.78 0.11 254.6);
-  --grid-hover: color-mix(in oklab, var(--foreground) 10%, var(--service-card));
-  --grid-selected: color-mix(in oklab, var(--primary) 26%, var(--service-card));
-  --grid-selected-stripe: color-mix(in oklab, var(--primary) 36%, var(--service-card));
 }
 
 .service-container {
@@ -854,9 +824,8 @@
   @apply w-full space-y-4 p-4;
 }
 
-/* A 6% foreground tint rather than `bg-muted/60` (muted equals the card in
-   violet-light and bvbrc-dark); `text-sm` is set here so free-standing triggers
-   are 14px and 44px tall like the rest. */
+/* A 6% foreground tint, not `bg-muted/60`; `text-sm` is set here so free-standing
+   triggers are 14px and 44px tall like the rest. */
 .service-collapsible-trigger {
   @apply bg-foreground/6 hover:bg-foreground/10 focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-1 rounded-md px-4 py-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 data-panel-open:rounded-b-none;
 }

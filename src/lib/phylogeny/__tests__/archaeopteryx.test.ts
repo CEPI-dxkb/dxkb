@@ -176,7 +176,7 @@ describe("viewer theme", () => {
   });
 
   it("reads light or dark from the site theme", () => {
-    document.documentElement.dataset.theme = "bvbrc-dark";
+    document.documentElement.dataset.theme = "dxkb-dark";
     expect(documentViewerTheme()).toBe("dark");
     document.documentElement.dataset.theme = "dxkb-light";
     expect(documentViewerTheme()).toBe("light");

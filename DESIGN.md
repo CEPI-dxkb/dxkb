@@ -53,22 +53,14 @@ This document is the single source of truth for UI design decisions in this code
 
 ## Theming System
 
-Themes are CSS `data-theme` attribute selectors defined in `src/app/globals.css` and imported theme files. The active theme is applied to the `<html>` element by `next-themes`.
+Themes are CSS `data-theme` attribute selectors defined in `src/app/globals.css`. The active theme is applied to the `<html>` element by `next-themes`.
 
 ### Available Themes
 
 | Theme key | File | Description |
 |---|---|---|
 | `dxkb-light` | `globals.css` | **Default.** Blue primary, orange secondary, gold accent, rounded |
-| `dxkb-dark` | `globals.css` | Dark variant of dxkb |
-| `bvbrc-light` | `src/styles/themes/bvbrc-theme.css` | BV-BRC brand, minimal radius |
-| `bvbrc-dark` | `src/styles/themes/bvbrc-theme.css` | BV-BRC dark |
-| `zinc-light` | `src/styles/themes/zinc-theme.css` | Near-zero radius, monochromatic |
-| `zinc-dark` | `src/styles/themes/zinc-theme.css` | Zinc dark |
-| `orange-light` | `src/styles/themes/orange-theme.css` | Orange primary |
-| `orange-dark` | `src/styles/themes/orange-theme.css` | Orange dark |
-| `violet-light` | `src/styles/themes/violet-theme.css` | Violet primary |
-| `violet-dark` | `src/styles/themes/violet-theme.css` | Violet dark |
+| `dxkb-dark` | `globals.css` | Dark variant of dxkb: same blue primary and orange secondary on a near-black background, `--radius` of `1rem` |
 
 Dark mode is enabled via the custom Tailwind variant:
 

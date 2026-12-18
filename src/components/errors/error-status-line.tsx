@@ -12,5 +12,5 @@ export function errorStatusText(error: unknown): string | undefined {
 
 export function ErrorStatusLine({ error }: { error: unknown }) {
   const text = errorStatusText(error);
-  return text ? <p className="mt-1 text-xs">{text}</p> : null;
+  return text ? <p className="text-xs">{text}</p> : null;
 }

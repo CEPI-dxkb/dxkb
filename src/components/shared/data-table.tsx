@@ -452,6 +452,8 @@ export interface DataTableProps {
   resource: string;
   idField?: string;
   errorMessage?: string;
+  /** Fills the empty body, in place of `errorMessage`'s one line, so a failure sits in the table without moving anything around it. */
+  errorContent?: ReactNode;
   emptyMessage?: string;
   /** Drawn after `emptyMessage` in the empty row, never under an error (a collection's "Clear filters"). */
   emptyAction?: ReactNode;
@@ -567,6 +569,7 @@ function useDataTableContent(
     resource,
     idField: explicitIdField,
     errorMessage,
+    errorContent,
     emptyMessage,
     emptyAction,
     onSelectionChange,
@@ -1030,6 +1033,8 @@ function useDataTableContent(
           className={clsx(
             "relative max-h-full flex-1",
             isLoading ? "overflow-hidden" : "overflow-auto",
+            // The error block is as wide as this region, not the table, whose columns can run past it.
+            errorContent && data.length === 0 && "@container",
             // A drag outruns its handle when the column stops at its minimum or
             // maximum width, so keep the resize cursor until release.
             resizingColumnId &&
@@ -1084,6 +1089,7 @@ function useDataTableContent(
                 onGenomeSelect={onGenomeSelect}
                 onActiveRowChange={onActiveRowChange}
                 errorMessage={errorMessage}
+                errorContent={errorContent}
                 emptyMessage={emptyMessage}
                 emptyAction={emptyAction}
                 isLoading={isLoading}
@@ -1131,6 +1137,7 @@ interface DataTableBodyProps {
   onGenomeSelect?: (id: string | null) => void;
   onActiveRowChange?: (id: string | null) => void;
   errorMessage?: string;
+  errorContent?: ReactNode;
   emptyMessage?: string;
   emptyAction?: ReactNode;
   isLoading?: boolean;
@@ -1415,6 +1422,7 @@ function DataTableBody({
   onGenomeSelect,
   onActiveRowChange,
   errorMessage,
+  errorContent,
   emptyMessage = "No results",
   emptyAction,
   isLoading = false,
@@ -1554,12 +1562,24 @@ function DataTableBody({
           </TableRow>
         ))
       ) : rows.length === 0 ? (
-        <TableRow className="flex h-(--grid-row-h) w-full items-center">
+        <TableRow
+          className={clsx(
+            "flex w-full",
+            errorContent ? "items-start" : "h-(--grid-row-h) items-center",
+          )}
+        >
           <TableCell
             colSpan={table.getVisibleLeafColumns().length}
-            className="w-full justify-start p-0.5 text-left"
+            className={clsx(
+              "w-full justify-start text-left",
+              errorContent ? "p-0" : "p-0.5",
+            )}
           >
-            {errorMessage ? (
+            {errorContent ? (
+              <div className="sticky left-0 w-container-full">
+                {errorContent}
+              </div>
+            ) : errorMessage ? (
               <span className="text-destructive">{errorMessage}</span>
             ) : (
               <span className="flex items-center gap-2">

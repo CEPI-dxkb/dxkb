@@ -164,7 +164,7 @@ describe("ResourceChildCollection with nothing to show", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("keeps the table frame under an alert with the route's message and Retry when the read fails", async () => {
+  it("fills the table body with the route's message and Retry when the read fails", async () => {
     const timedOut =
       "The BV-BRC Data API did not respond (timed out after 60 s).";
     server.use(
@@ -180,7 +180,11 @@ describe("ResourceChildCollection with nothing to show", () => {
     expect(
       within(alert).getByRole("button", { name: "Retry" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("region", { name: /interactions results table/i }),
+      ).getByRole("alert"),
+    ).toBe(alert);
     expect(screen.getByText("Results unavailable")).toBeInTheDocument();
     expect(screen.queryByText(/Showing 0-0 of 0 results/)).not.toBeInTheDocument();
     expect(screen.queryByText("No results")).not.toBeInTheDocument();

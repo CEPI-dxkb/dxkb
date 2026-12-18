@@ -1,18 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useNarrowingTaxa } from "@/hooks/views/use-narrowing-taxa";
 import type { JoinTooBroadDetails } from "@/lib/data-api/join-too-broad";
 import { formatInteger } from "@/lib/number-format";
 import type { NarrowingTaxon } from "@/lib/taxon-view/narrowing-taxa";
 import { overviewTabHref, taxonomyHref } from "@/lib/views/hrefs";
+import { CollectionErrorPanel } from "./collection-error-panel";
 
-interface ScopeTooBroadAlertProps {
+interface ScopeTooBroadPanelProps {
   message: string;
   details: JoinTooBroadDetails;
-  statusLine?: ReactNode;
+  error: unknown;
   tab?: string;
 }
 
@@ -56,38 +55,38 @@ function TaxonList({
   );
 }
 
-export function ScopeTooBroadAlert({
+export function ScopeTooBroadPanel({
   message,
   details,
-  statusLine,
+  error,
   tab,
-}: ScopeTooBroadAlertProps) {
+}: ScopeTooBroadPanelProps) {
   const { data } = useNarrowingTaxa(
     tab ? details.taxonId : undefined,
     details.limit,
   );
 
   return (
-    <Alert variant="notice">
-      <AlertTitle>Too many genomes for this table</AlertTitle>
-      <AlertDescription>
-        <p>{message}</p>
-        {statusLine}
-        {data && data.selectable.length > 0 ? (
-          <TaxonList
-            label="Narrow to one of these:"
-            taxa={data.selectable}
-            tab={tab}
-          />
-        ) : null}
-        {data && data.tooLarge.length > 0 ? (
-          <TaxonList
-            label="Still too large — these need narrowing further:"
-            taxa={data.tooLarge}
-            tab={undefined}
-          />
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <CollectionErrorPanel
+      tone="notice"
+      title="Too many genomes for this table"
+      message={message}
+      error={error}
+    >
+      {data && data.selectable.length > 0 ? (
+        <TaxonList
+          label="Narrow to one of these:"
+          taxa={data.selectable}
+          tab={tab}
+        />
+      ) : null}
+      {data && data.tooLarge.length > 0 ? (
+        <TaxonList
+          label="Still too large — these need narrowing further:"
+          taxa={data.tooLarge}
+          tab={undefined}
+        />
+      ) : null}
+    </CollectionErrorPanel>
   );
 }

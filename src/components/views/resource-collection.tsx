@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
-import { ErrorStatusLine } from "@/components/errors/error-status-line";
+import { CollectionErrorPanel } from "./collection-error-panel";
 import { QueryRetryButton } from "./query-retry-button";
-import { ScopeTooBroadAlert } from "./scope-too-broad-alert";
+import { ScopeTooBroadPanel } from "./scope-too-broad-panel";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
 import {
   ResourceFilterBar,
@@ -859,33 +859,35 @@ export function ResourceCollection<Row extends DataTableRow>({
     />
   );
 
-  const collectionAlert = collectionError ? (
+  const errorPanel = collectionError ? (
     scopeRefusal ? (
-      <ScopeTooBroadAlert
+      <ScopeTooBroadPanel
         message={formatUserFacingErrorMessage(
           collectionError,
           genericCollectionErrorMessage,
         )}
         details={scopeRefusal}
-        statusLine={<ErrorStatusLine error={collectionError} />}
+        error={collectionError}
         tab={scopeNarrowing?.tab}
       />
     ) : (
-      <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-        <AlertTitle>Could not load {profile.label.toLowerCase()}</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              collectionError,
-              genericCollectionErrorMessage,
-            )}
-          </p>
-          <ErrorStatusLine error={collectionError} />
-          <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
-        </AlertDescription>
-      </Alert>
+      <CollectionErrorPanel
+        title={`Could not load ${profile.label.toLowerCase()}`}
+        message={formatUserFacingErrorMessage(
+          collectionError,
+          genericCollectionErrorMessage,
+        )}
+        error={collectionError}
+        busy={rowsRetrying}
+      >
+        <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
+      </CollectionErrorPanel>
     )
   ) : null;
+  // With no rows held the error fills the table body, so nothing around the
+  // table moves; rows held after a failed refetch keep their count under it.
+  const errorInTable = Boolean(collectionError) && displayedRows.length === 0;
+  const collectionAlert = errorInTable ? null : errorPanel;
   const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
     ? actionAlert
     : null;
@@ -1002,6 +1004,7 @@ export function ResourceCollection<Row extends DataTableRow>({
                   : gridTableErrorMessage
                 : undefined
             }
+            errorContent={errorInTable ? errorPanel : undefined}
             emptyAction={emptyAction}
             cursorRowId={shownCursorId}
             onKeyAction={onKeyAction}

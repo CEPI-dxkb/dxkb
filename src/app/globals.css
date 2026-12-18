@@ -56,6 +56,10 @@
 /* Cuts the start of the text using an RTL box; the left-to-right marks keep the
    path LTR and replace a `bdi` child, which leaves a gap after the ellipsis in
    WebKit. */
+@utility w-container-full {
+  width: 100cqw;
+}
+
 @utility truncate-start {
   overflow: hidden;
   text-overflow: ellipsis;

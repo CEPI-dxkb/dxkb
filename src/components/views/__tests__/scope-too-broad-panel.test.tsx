@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
-import { ScopeTooBroadAlert } from "../scope-too-broad-alert";
+import { ScopeTooBroadPanel } from "../scope-too-broad-panel";
 
 const details = { genomeCount: 13501461, limit: 150000, taxonId: "10239" };
 const message =
@@ -26,11 +26,16 @@ function answerChildren() {
   );
 }
 
-describe("ScopeTooBroadAlert", () => {
+describe("ScopeTooBroadPanel", () => {
   it("shows the Data API's message as written and no Retry", () => {
-    render(<ScopeTooBroadAlert message={message} details={details} />, {
-      wrapper: createQueryClientWrapper(),
-    });
+    render(
+      <ScopeTooBroadPanel
+        message={message}
+        details={details}
+        error={new Error(message)}
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
   });
@@ -38,9 +43,10 @@ describe("ScopeTooBroadAlert", () => {
   it("links each child under the limit to the same tab and lists the rest unlinked", async () => {
     answerChildren();
     render(
-      <ScopeTooBroadAlert
+      <ScopeTooBroadPanel
         message={message}
         details={details}
+        error={new Error(message)}
         tab="protein-structures"
       />,
       { wrapper: createQueryClientWrapper() },
@@ -66,9 +72,10 @@ describe("ScopeTooBroadAlert", () => {
       }),
     );
     render(
-      <ScopeTooBroadAlert
+      <ScopeTooBroadPanel
         message={message}
         details={{ genomeCount: 5, limit: 3 }}
+        error={new Error(message)}
         tab="protein-structures"
       />,
       { wrapper: createQueryClientWrapper() },

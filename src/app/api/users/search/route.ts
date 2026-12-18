@@ -14,6 +14,7 @@ import { capitalize, errorMessageOf } from "@/lib/utils";
 import {
   buildUserSearchQuery,
   parseUserSearchRows,
+  userSearchMaxLength,
   userSearchMinLength,
   type UserSearchResponse,
 } from "@/lib/users/user-search";
@@ -28,17 +29,24 @@ function invalidResponse(): NextResponse {
   );
 }
 
-export const GET = withAuth(async (request, { token }) => {
-  const query = buildUserSearchQuery(
-    new URL(request.url).searchParams.get("q") ?? "",
+function validationResponse(error: string): NextResponse {
+  return NextResponse.json(
+    { error, code: statusToErrorCode(400) },
+    { status: 400 },
   );
+}
+
+export const GET = withAuth(async (request, { token }) => {
+  const text = new URL(request.url).searchParams.get("q") ?? "";
+  if (text.trim().length > userSearchMaxLength) {
+    return validationResponse(
+      `Enter at most ${String(userSearchMaxLength)} characters to search for a user.`,
+    );
+  }
+  const query = buildUserSearchQuery(text);
   if (!query) {
-    return NextResponse.json(
-      {
-        error: `Enter at least ${String(userSearchMinLength)} characters to search for a user.`,
-        code: statusToErrorCode(400),
-      },
-      { status: 400 },
+    return validationResponse(
+      `Enter at least ${String(userSearchMinLength)} characters to search for a user.`,
     );
   }
 
@@ -64,7 +72,13 @@ export const GET = withAuth(async (request, { token }) => {
       return null;
     });
     const users = parseUserSearchRows(rows);
-    if (!users) return invalidResponse();
+    if (!users) {
+      console.error(
+        "User search failed:",
+        "the response was not a list of rows that each carry an id and a realm",
+      );
+      return invalidResponse();
+    }
     return NextResponse.json<UserSearchResponse>({ users });
   } catch (error) {
     console.error("User search failed:", errorMessageOf(error));

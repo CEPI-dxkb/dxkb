@@ -249,6 +249,9 @@ function ShareForm({
   };
 
   const changePermission = (member: string, permission: AssignablePermission) => {
+    if (draft?.members.some((entry) => entry.user === member && entry.permission === permission)) {
+      return;
+    }
     update((current) => ({
       ...current,
       members: current.members.map((entry) =>

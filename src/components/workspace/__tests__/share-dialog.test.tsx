@@ -583,6 +583,34 @@ describe("ShareDialog", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("keeps the save failure when a member's current permission is picked again, and drops it for a different one", async () => {
+    const user = userEvent.setup();
+    renderDialog({
+      repository: new InMemoryWorkspaceRepository({
+        permissions: seeded,
+        errors: {
+          setPermissions: new WorkspaceApiError("BV-BRC API error: 500", "Workspace.set_permissions", {
+            message: "_ERROR_Input permissions x invalid!_ERROR_",
+          }),
+        },
+      }),
+    });
+    const bob = await findMember("bob");
+    await user.click(screen.getByRole("switch", { name: "Publicly readable" }));
+    await user.click(saveButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Input permissions x invalid!");
+
+    await user.click(within(bob).getByRole("combobox", { name: "Permission for bob" }));
+    await user.click(await screen.findByRole("option", { name: "Can edit" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Input permissions x invalid!");
+
+    await user.click(within(bob).getByRole("combobox", { name: "Permission for bob" }));
+    await user.click(await screen.findByRole("option", { name: "Can view" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("draws nothing for an item that is not a workspace", () => {
     renderDialog({
       item: { ...workspace, path: "/me@bvbrc/Project/sub", name: "sub" },

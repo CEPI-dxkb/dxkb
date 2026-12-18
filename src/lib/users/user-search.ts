@@ -10,6 +10,7 @@ export interface UserSearchResponse {
 }
 
 export const userSearchMinLength = 2;
+export const userSearchMaxLength = 100;
 
 const userSearchLimit = 25;
 const regexMeta = /[.*+?^${}()|[\]\\]/g;

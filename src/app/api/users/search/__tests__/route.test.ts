@@ -1,4 +1,5 @@
 import { http, HttpResponse, type JsonBodyType } from "msw";
+import type { MockInstance } from "vitest";
 
 import { server } from "@/test-helpers/msw-server";
 import {
@@ -16,7 +17,10 @@ import {
   shortenTimeouts,
   stalledBodyUntilAborted,
 } from "@/test-helpers/upstream-failures";
-import { buildUserSearchQuery } from "@/lib/users/user-search";
+import {
+  buildUserSearchQuery,
+  userSearchMaxLength,
+} from "@/lib/users/user-search";
 import { GET } from "../route";
 
 const upstreamUrl = "http://mock-user/user/";
@@ -56,10 +60,12 @@ function recordUpstream(rows: JsonBodyType): UpstreamCall[] {
   return calls;
 }
 
+let consoleError: MockInstance<typeof console.error>;
+
 beforeEach(() => {
   process.env.USER_URL = "http://mock-user/user";
   setTestSession({ token: sessionToken });
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -153,6 +159,39 @@ describe("GET /api/users/search", () => {
     );
   });
 
+  describe("when the text is too long", () => {
+    it("answers 400 for text over the maximum without calling the service", async () => {
+      const calls = recordUpstream([]);
+
+      const res = await search("a".repeat(userSearchMaxLength + 1));
+
+      expect(res.status).toBe(400);
+      expect(await json(res)).toEqual({
+        error: "Enter at most 100 characters to search for a user.",
+        code: "validation",
+      });
+      expect(calls).toHaveLength(0);
+    });
+
+    it("counts the trimmed text, so padding does not push it over", async () => {
+      const calls = recordUpstream([]);
+
+      const res = await search(` ${"a".repeat(userSearchMaxLength)} `);
+
+      expect(res.status).toBe(200);
+      expect(calls).toHaveLength(1);
+    });
+
+    it("passes text of exactly the maximum through to the service", async () => {
+      const calls = recordUpstream([]);
+
+      const res = await search("a".repeat(userSearchMaxLength));
+
+      expect(res.status).toBe(200);
+      expect(calls).toHaveLength(1);
+    });
+  });
+
   it("answers the standard rejection when signed out", async () => {
     clearTestCookies();
     const calls = recordUpstream([]);
@@ -182,6 +221,20 @@ describe("GET /api/users/search", () => {
         error: "The BV-BRC user service returned an invalid response.",
         code: "upstream",
       });
+    });
+
+    it("logs what was wrong without the rows' contents", async () => {
+      recordUpstream([{ id: "dovie", first_name: "Secret" }]);
+
+      const res = await search("do");
+
+      expect(res.status).toBe(502);
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      const logged = consoleError.mock.calls[0]?.map(String).join(" ") ?? "";
+      expect(logged).toContain("User search failed");
+      expect(logged).toContain("realm");
+      expect(logged).not.toContain("dovie");
+      expect(logged).not.toContain("Secret");
     });
 
     it("answers 502 for a body that is not JSON", async () => {

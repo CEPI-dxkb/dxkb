@@ -35,6 +35,10 @@ describe("HttpWorkspaceRepository", () => {
     repository = new HttpWorkspaceRepository();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("sends a JSON-RPC envelope with credentials", async () => {
     let body: unknown;
     let capturedHeaders: Headers | undefined;

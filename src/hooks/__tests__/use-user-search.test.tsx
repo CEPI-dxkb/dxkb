@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 
 import { ApiCallError } from "@/lib/api/types";
 import { server } from "@/test-helpers/msw-server";
@@ -95,6 +95,38 @@ describe("useUserSearch", () => {
       expect(result.current.isSuccess).toBe(true);
     });
     expect(seen).toEqual(["do"]);
+  });
+
+  it("aborts the request an edited text supersedes", async () => {
+    const aborted: string[] = [];
+    server.use(
+      http.get(searchUrl, async ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        request.signal.addEventListener("abort", () => {
+          aborted.push(q);
+        });
+        if (q === "do") await delay("infinite");
+        return HttpResponse.json({ users: [dovie] });
+      }),
+    );
+
+    const { result, rerender } = renderHook(({ text }) => useUserSearch(text), {
+      initialProps: { text: "do" },
+      wrapper: createQueryClientWrapper(),
+    });
+    await waitFor(() => {
+      expect(result.current.fetchStatus).toBe("fetching");
+    });
+    await settleBackgroundWork();
+
+    rerender({ text: "dov" });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    await waitFor(() => {
+      expect(aborted).toEqual(["do"]);
+    });
   });
 
   it("surfaces the route's own message when the lookup fails", async () => {

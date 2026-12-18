@@ -1,10 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
+import { GhostRows } from "@/components/shared/grid/ghost-rows";
+import {
+  CollectionReadError,
+  ScopeRefusalNote,
+  scopeRefusalOf,
+} from "./collection-read-error";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
 import {
   ResourceFilterBar,
@@ -208,6 +213,8 @@ function footerRange(
 const genericCollectionErrorMessage =
   "The requested records could not be loaded. Please try again.";
 
+const scopeTooBroadTableMessage = "Narrow the scope to see results.";
+
 const genericFacetErrorMessage =
   "The filter values could not be loaded. Please try again.";
 
@@ -239,6 +246,7 @@ export interface ResourceCollectionProps<Row extends DataTableRow> {
    * taxon Interactions tab); called with the selected row ids.
    */
   onShowInGraph?: (ids: string[]) => void;
+  scopeNarrowing?: { tab: string };
 }
 
 export function ResourceCollection<Row extends DataTableRow>({
@@ -256,6 +264,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   keywordPlaceholder,
   prefetchNextPage = false,
   onShowInGraph,
+  scopeNarrowing,
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
   const toolbarLayout = useCollectionToolbarLayout();
@@ -784,6 +793,9 @@ export function ResourceCollection<Row extends DataTableRow>({
   const isPageSelected =
     pageIds.length > 0 && pageIds.every((id) => id in displayedSelection);
 
+  // With no rows held the error fills the table body, so nothing around the
+  // table moves; rows held after a failed refetch keep their count under it.
+  const errorInTable = Boolean(collectionError) && displayedRows.length === 0;
   const footer = (
     <GridFooter
       summary={
@@ -794,6 +806,9 @@ export function ResourceCollection<Row extends DataTableRow>({
           total={displayedTotal}
           noun={{ one: "result", many: "results" }}
         />
+      }
+      start={
+        errorInTable ? <ScopeRefusalNote error={collectionError} /> : undefined
       }
       selection={
         !collectionError && selectedCount > 0 ? (
@@ -834,15 +849,21 @@ export function ResourceCollection<Row extends DataTableRow>({
     />
   );
 
-  const collectionAlert = collectionError ? (
-    <RetryAlert
-      title={`Could not load ${profile.label.toLowerCase()}`}
+  const readError = collectionError ? (
+    <CollectionReadError
       error={collectionError}
-      fallback={genericCollectionErrorMessage}
+      message={formatUserFacingErrorMessage(
+        collectionError,
+        genericCollectionErrorMessage,
+      )}
+      label={profile.label.toLowerCase()}
+      tab={scopeNarrowing?.tab}
       retrying={rowsRetrying}
       onRetry={rowsRetry.retry}
+      placement={errorInTable ? "table" : "strip"}
     />
   ) : null;
+  const collectionAlert = errorInTable ? null : readError;
   const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
     ? actionAlert
     : null;
@@ -952,7 +973,16 @@ export function ResourceCollection<Row extends DataTableRow>({
             scrollRegionLabel={`${profile.label} results table`}
             isLoading={isTableLoading}
             isRefreshing={collection.isPlaceholderData}
-            errorMessage={collectionError ? gridTableErrorMessage : undefined}
+            errorMessage={
+              collectionError
+                ? scopeRefusalOf(collectionError)
+                  ? scopeTooBroadTableMessage
+                  : gridTableErrorMessage
+                : undefined
+            }
+            errorContent={
+              errorInTable ? <GhostRows>{readError}</GhostRows> : undefined
+            }
             emptyAction={emptyAction}
             cursorRowId={shownCursorId}
             onKeyAction={onKeyAction}

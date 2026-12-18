@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import {
   useImperativeHandle,
   useState,
   type ReactNode,
 } from "react";
-import type { DataRepository } from "@/lib/data-api";
+import { DataRepositoryError, type DataRepository } from "@/lib/data-api";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import { featureCollectionProfile } from "@/lib/feature-view/profile";
 import { genomeCollectionProfile } from "@/lib/genome-view/profile";
@@ -42,6 +43,8 @@ import {
   interactionCollectionProfile,
 } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
+import { server } from "@/test-helpers/msw-server";
+import { createQueryClientWrapper } from "@/test-helpers/react";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 import type { VirtualizerApi } from "@/components/shared/data-table";
@@ -217,7 +220,9 @@ vi.mock("@/components/shared/data-table", () => ({
         {linkColumn?.href && rows.length > 0 ? (
           <a href={linkColumn.href(rows[0])}>{String(rows[0].genome_name)}</a>
         ) : null}
-        {typeof props.errorMessage === "string" ? (
+        {props.errorContent ? (
+          (props.errorContent as ReactNode)
+        ) : typeof props.errorMessage === "string" ? (
           <p>{props.errorMessage}</p>
         ) : (
           rows.length === 0 && (props.emptyAction as ReactNode)
@@ -2182,7 +2187,7 @@ describe("ResourceCollection loading and failure states", () => {
     expect(liveRegion(container)).toHaveTextContent(/^1,234 results$/);
   });
 
-  it("keeps the toolbar above the alert when the rows fail, so a filter can still be changed", () => {
+  it("fills the table body with the error when the rows fail, so nothing around it moves and a filter can still be changed", () => {
     useResourceCollection.mockReturnValue(
       collectionResult({ ...empty, error: new Error("Rows failed.") }),
     );
@@ -2191,14 +2196,11 @@ describe("ResourceCollection loading and failure states", () => {
 
     const toolbar = screen.getByTestId("filter-bar");
     const alert = screen.getByRole("alert");
-    expect(alert).not.toContainElement(toolbar);
-    expect(
-      toolbar.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
     const table = screen.getByTestId("data-table");
-    expect(table).toBeInTheDocument();
+    expect(table).toContainElement(alert);
+    expect(table).not.toContainElement(toolbar);
     expect(
-      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+      toolbar.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(dataTableProps.errorMessage).toBe("Results could not be loaded.");
     expect(filterBarProps.filters).toEqual(state.filters);
@@ -2376,7 +2378,161 @@ describe("ResourceCollection on the grid kit", () => {
     // No rows held: the footer says so rather than "Showing 0-0 of 0".
     expect(screen.getByText("Results unavailable")).toBeInTheDocument();
     expect(screen.queryByText(/^Showing /)).toBeNull();
-    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(dataTableProps.errorMessage).toBe("Results could not be loaded.");
+  });
+
+  it("answers a too-broad refusal with the scope alert, no Retry and its own table message", async () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "This query matches 13,501,461 genomes.",
+          400,
+          "join_too_broad",
+          undefined,
+          {
+            details: { genomeCount: 13501461, limit: 150000 },
+            upstreamStatus: 400,
+            reference: "a6be00dd2bee1103-ORD",
+          },
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(
+      await screen.findByText("Too many genomes for this table"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("This query matches 13,501,461 genomes."),
+    ).toBeInTheDocument();
+    expect(dataTableProps.errorMessage).toBe("Narrow the scope to see results.");
+    expect(
+      within(screen.getByTestId("data-table")).getByText(
+        "Too many genomes for this table",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("HTTP 400 · Reference a6be00dd2bee1103-ORD"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("13,501,461 genomes in scope · limit 150,000"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByText("Could not load", { exact: false })).toBeNull();
+  });
+
+  it("links the narrower taxa to the tab the collection names", async () => {
+    server.use(
+      http.get("*/api/data/taxonomy", () =>
+        HttpResponse.json({
+          rows: [
+            { taxon_id: 2559587, taxon_name: "Riboviria", genomes: 15036514 },
+            { taxon_id: 10482, taxon_name: "Varidnaviria", genomes: 106328 },
+          ],
+          total: 2,
+          facets: {},
+          page: 1,
+          pageSize: 12,
+        }),
+      ),
+    );
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "This query matches 13,501,461 genomes.",
+          400,
+          "join_too_broad",
+          undefined,
+          {
+            details: {
+              genomeCount: 13501461,
+              limit: 150000,
+              taxonId: "10239",
+            },
+          },
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(
+      <ResourceCollection
+        {...props}
+        scopeNarrowing={{ tab: "protein-structures" }}
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
+    expect(
+      await screen.findByRole("link", { name: /^Open Varidnaviria/ }),
+    ).toHaveAttribute("href", "/taxonomy/10482?tab=protein-structures");
+  });
+
+  it("answers any other read failure with the failure callout and Retry", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "Data API did not respond",
+          502,
+          "upstream_error",
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(screen.getByText("Could not load genomes")).toBeInTheDocument();
+    expect(screen.getByText("Data API did not respond")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(dataTableProps.errorMessage).toBe("Results could not be loaded.");
+    expect(
+      within(screen.getByTestId("data-table")).getByRole("alert"),
+    ).toHaveTextContent("Data API did not respond");
+    expect(screen.queryByText("Too many genomes for this table")).toBeNull();
+  });
+
+  it("shows the data service's own status and reference under a failure's message", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "Data service request failed with status 500.",
+          502,
+          "upstream_error",
+          undefined,
+          { upstreamStatus: 500, reference: "a6be00dd2bee1103-ORD" },
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(
+      screen.getByText("HTTP 500 · Reference a6be00dd2bee1103-ORD"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the route's status when the data service gave none", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "The BV-BRC data service did not respond (timed out after 60 s).",
+          504,
+          "upstream_timeout",
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(screen.getByText("HTTP 504")).toBeInTheDocument();
   });
 
   it("keeps the held rows' count under the Alert when a refetch fails", () => {

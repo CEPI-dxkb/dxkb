@@ -354,6 +354,60 @@ describe("DataRepository", () => {
     });
   });
 
+  it("carries the join_too_broad details, status and reference on the error", async () => {
+    server.use(
+      http.get("*/api/data/protein_structure", () =>
+        HttpResponse.json(
+          {
+            error: "This query matches 13,501,461 genomes.",
+            code: "join_too_broad",
+            upstreamStatus: 400,
+            reference: "a6be00dd2bee1103-ORD",
+            genomeCount: 13501461,
+            limit: 150000,
+            taxonId: "10239",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(
+      new DataRepository().collection("protein_structure", {}),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "join_too_broad",
+      message: "This query matches 13,501,461 genomes.",
+      upstreamStatus: 400,
+      reference: "a6be00dd2bee1103-ORD",
+      details: { genomeCount: 13501461, limit: 150000, taxonId: "10239" },
+    });
+  });
+
+  it("ignores an upstream status or reference it cannot read", async () => {
+    server.use(
+      http.get("*/api/data/genome", () =>
+        HttpResponse.json(
+          {
+            error: "Down.",
+            code: "upstream_error",
+            upstreamStatus: "500",
+            reference: "<script>alert(1)</script>",
+          },
+          { status: 502 },
+        ),
+      ),
+    );
+
+    const error = await new DataRepository()
+      .collection("genome", {})
+      .catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 502, code: "upstream_error" });
+    expect(error).toHaveProperty("upstreamStatus", undefined);
+    expect(error).toHaveProperty("reference", undefined);
+  });
+
   it("keeps the route's own message when the body has one", async () => {
     captureGateway("get", "/api/data/genome_sequence", () =>
       HttpResponse.json(

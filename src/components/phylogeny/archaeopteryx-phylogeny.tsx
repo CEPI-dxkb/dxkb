@@ -12,6 +12,7 @@ import {
   syncViewerTheme,
   type ArchaeopteryxNode,
 } from "@/lib/phylogeny/archaeopteryx";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 import { ArchaeopteryxLoading } from "./archaeopteryx-loading";
 
@@ -128,9 +129,7 @@ export function ArchaeopteryxPhylogeny({
       if (!cancelled) {
         teardown();
         setStatus(
-          cause instanceof Error
-            ? cause.message
-            : "The tree could not be rendered.",
+          formatUserFacingErrorMessage(cause, "The tree could not be rendered."),
         );
       }
     });

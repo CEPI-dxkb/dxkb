@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatInteger } from "@/lib/number-format";
 import { sanitizePathSegment } from "@/lib/services/workspace/path-utils";
 import { isSelectableOutputFolder } from "@/lib/services/workspace/picker-views";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import { WorkspaceObjectSelector } from "./workspace-object-selector";
 import type { WorkspaceSelectorPreset } from "./workspace-selector-presets";
 
@@ -129,9 +130,10 @@ function SelectionToGroupForm({
     } catch (submitError) {
       if (session === sessionRef.current) {
         setError(
-          submitError instanceof Error
-            ? submitError.message
-            : `Unable to update the ${groupKind} group.`,
+          workspaceErrorMessage(
+            submitError,
+            `Unable to update the ${groupKind} group.`,
+          ),
         );
       }
     }

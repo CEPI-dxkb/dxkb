@@ -8,6 +8,7 @@ import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { Button } from "@/components/ui/button";
 import { GenomeSuggestionList } from "@/components/services/genome-suggestion-list";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
 import { toast } from "sonner";
 import {
@@ -117,11 +118,7 @@ export function GenomeNameSelector({
       (error: unknown) => ({ error }),
     );
     if ("error" in result) {
-      const message =
-        result.error instanceof Error
-          ? result.error.message
-          : "Failed to add genome";
-      toast.error(message);
+      toast.error(formatUserFacingErrorMessage(result.error, "Failed to add genome"));
     } else if (result.results.length === 0) {
       toast.error("Genome not found", {
         description: `${trimmed} was not found in BV-BRC`,

@@ -1,5 +1,6 @@
 import {
   downloadBlob,
+  errorMessageOf,
   formatUserFacingErrorMessage,
   getFirstDefined,
   maxUserFacingErrorMessageLength,
@@ -81,6 +82,22 @@ describe("formatUserFacingErrorMessage", () => {
     );
     expect(formatted).toBe(`${long.slice(0, maxUserFacingErrorMessageLength)}…`);
     expect(formatted).toContain("Upstream failure:");
+  });
+});
+
+describe("errorMessageOf", () => {
+  it("returns an Error's message untouched, however long or empty", () => {
+    expect(errorMessageOf(new Error("connection reset"))).toBe("connection reset");
+    expect(errorMessageOf(new Error(""))).toBe("");
+    const long = "x".repeat(maxUserFacingErrorMessageLength + 100);
+    expect(errorMessageOf(new Error(long))).toBe(long);
+  });
+
+  it("writes any other thrown value as text", () => {
+    expect(errorMessageOf("socket reset")).toBe("socket reset");
+    expect(errorMessageOf(502)).toBe("502");
+    expect(errorMessageOf(undefined)).toBe("undefined");
+    expect(errorMessageOf({ status: 502 })).toBe("[object Object]");
   });
 });
 

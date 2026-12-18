@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isE2eMockEnabled } from "@/lib/env";
-import { noop } from "@/lib/utils";
+import { errorMessageOf, noop } from "@/lib/utils";
 
 /**
  * A process-wide stale-while-revalidate cache with a per-cache circuit breaker,
@@ -113,10 +113,6 @@ function stateFor(name: string): CacheState {
   return state;
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function seconds(ms: number): string {
   return String(Math.round(ms / 100) / 10);
 }
@@ -199,7 +195,7 @@ export function createSharedCache<K extends string | number, V>(
       if (trip) {
         status.open = { until: now + openMs, error: trip.error, probing: false };
         console.error(
-          `shared-cache ${name}: upstream still down, retrying in ${seconds(openMs)} s: ${errorText(trip.error)}`,
+          `shared-cache ${name}: upstream still down, retrying in ${seconds(openMs)} s: ${errorMessageOf(trip.error)}`,
           { key },
         );
         return;
@@ -220,7 +216,7 @@ export function createSharedCache<K extends string | number, V>(
     status.tripTimes = [];
     status.open = { until: now + openMs, error: trip.error, probing: false };
     console.error(
-      `shared-cache ${name}: upstream marked down for ${seconds(openMs)} s: ${errorText(trip.error)}`,
+      `shared-cache ${name}: upstream marked down for ${seconds(openMs)} s: ${errorMessageOf(trip.error)}`,
       { key },
     );
   }

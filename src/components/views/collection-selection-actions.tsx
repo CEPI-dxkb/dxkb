@@ -17,7 +17,10 @@ import { useAuth } from "@/lib/auth/provider";
 import { signInHref } from "@/lib/auth/routes";
 import { writeClipboard } from "@/lib/clipboard";
 import { formatInteger } from "@/lib/number-format";
-import { formatPrefixedErrorMessage } from "@/lib/utils";
+import {
+  formatPrefixedErrorMessage,
+  formatUserFacingErrorMessage,
+} from "@/lib/utils";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import { invalidateWorkspace } from "@/lib/services/workspace/workspace-query-keys";
 import { namedObjectConfirmation } from "@/lib/services/workspace/helpers";
@@ -324,7 +327,7 @@ export function CollectionSelectionActions({
       }
     } catch (error) {
       if (!(error instanceof CancelledError)) {
-        onError(error instanceof Error ? error.message : String(error));
+        onError(formatUserFacingErrorMessage(error, String(error)));
       }
     }
     if (pendingActionRef.current === actionId) {

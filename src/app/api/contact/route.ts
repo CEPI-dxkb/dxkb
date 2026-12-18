@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { withErrorHandling } from "@/lib/auth/server/errors";
 import { rateLimitedResponse } from "@/lib/data-api/route-guards";
+import { errorMessageOf } from "@/lib/utils";
 import {
   contactFormSchema,
   inquiryTypeLabel,
@@ -130,9 +131,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   } catch (error) {
     // Log the raw SMTP error server-side only: it leaks relay host, port and
     // auth details to an anonymous submitter.
-    const detail =
-      error instanceof Error ? error.message : String(error);
-    console.error("Contact email send failed:", detail);
+    console.error("Contact email send failed:", errorMessageOf(error));
     const failure = mailSendFailure(error);
     return NextResponse.json(
       { error: failure.message, code: "email_send_failed" },

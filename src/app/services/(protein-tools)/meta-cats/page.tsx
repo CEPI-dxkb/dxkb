@@ -77,6 +77,7 @@ import {
 import { metaCatsService } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats-service";
 import { fetchFeaturesFromGroup } from "@/lib/services/feature";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { LazyMetaCatsGroupsGrid } from "./lazy-meta-cats-groups-grid";
 import {
   MetaCatsGroupsGridEmpty,
@@ -292,10 +293,11 @@ function useMetaCATSPage() {
       }
     } catch (error) {
       console.error("Failed to add feature group:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to add feature group";
       toast.error("Failed to add feature group", {
-        description: errorMessage,
+        description: formatUserFacingErrorMessage(
+          error,
+          "Failed to add feature group",
+        ),
         closeButton: true,
       });
     }

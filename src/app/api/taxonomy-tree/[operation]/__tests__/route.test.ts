@@ -211,6 +211,7 @@ describe("taxonomy tree route", () => {
     await expect(json(response)).resolves.toEqual({
       error: "viral branch unavailable",
       code: "upstream_error",
+      upstreamStatus: 500,
     });
   });
 

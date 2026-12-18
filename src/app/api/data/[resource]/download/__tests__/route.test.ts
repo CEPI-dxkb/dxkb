@@ -403,6 +403,7 @@ describe("POST /api/data/[resource]/download", () => {
     await expect(json(response)).resolves.toEqual({
       error: "Illegal character in query string",
       code: "upstream_error",
+      upstreamStatus: 400,
     });
   });
 

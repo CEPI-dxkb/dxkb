@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useNarrowingTaxa } from "@/hooks/views/use-narrowing-taxa";
@@ -11,6 +12,7 @@ import { overviewTabHref, taxonomyHref } from "@/lib/views/hrefs";
 interface ScopeTooBroadAlertProps {
   message: string;
   details: JoinTooBroadDetails;
+  statusLine?: ReactNode;
   tab?: string;
 }
 
@@ -57,6 +59,7 @@ function TaxonList({
 export function ScopeTooBroadAlert({
   message,
   details,
+  statusLine,
   tab,
 }: ScopeTooBroadAlertProps) {
   const { data } = useNarrowingTaxa(
@@ -69,6 +72,7 @@ export function ScopeTooBroadAlert({
       <AlertTitle>Too many genomes for this table</AlertTitle>
       <AlertDescription>
         <p>{message}</p>
+        {statusLine}
         {data && data.selectable.length > 0 ? (
           <TaxonList
             label="Narrow to one of these:"

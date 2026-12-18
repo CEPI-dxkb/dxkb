@@ -25,16 +25,31 @@ import type {
   SelectedRequest,
 } from "./types";
 
+interface DataRepositoryErrorExtras {
+  details?: JoinTooBroadDetails;
+  /** The status the BV-BRC data service answered, when it differs from `status`, the route's own. */
+  upstreamStatus?: number;
+  /** An id from the data service's edge that support can look up. */
+  reference?: string;
+}
+
 export class DataRepositoryError extends Error {
+  readonly details: JoinTooBroadDetails | undefined;
+  readonly upstreamStatus: number | undefined;
+  readonly reference: string | undefined;
+
   constructor(
     message: string,
     readonly status: number,
     readonly code: string,
     readonly retryAfterMs?: number,
-    readonly details?: JoinTooBroadDetails,
+    extras?: DataRepositoryErrorExtras,
   ) {
     super(message);
     this.name = "DataRepositoryError";
+    this.details = extras?.details;
+    this.upstreamStatus = extras?.upstreamStatus;
+    this.reference = extras?.reference;
   }
 }
 
@@ -149,6 +164,21 @@ function statusFallback(response: Response): string {
   return `${lead} (HTTP ${String(status)}${statusText ? ` ${statusText}` : ""}).`;
 }
 
+function readHttpStatus(value: unknown): number | undefined {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 100 &&
+    value <= 599
+    ? value
+    : undefined;
+}
+
+function readReference(value: unknown): string | undefined {
+  return typeof value === "string" && /^[\w.-]{1,64}$/.test(value)
+    ? value
+    : undefined;
+}
+
 async function responseError(response: Response): Promise<DataRepositoryError> {
   const payload: unknown = await response.json().catch(() => null);
   const body =
@@ -160,7 +190,14 @@ async function responseError(response: Response): Promise<DataRepositoryError> {
     response.status,
     typeof body.code === "string" ? body.code : "request_failed",
     retryDelay(response),
-    body.code === joinTooBroadCode ? readJoinTooBroadDetails(body) : undefined,
+    {
+      details:
+        body.code === joinTooBroadCode
+          ? readJoinTooBroadDetails(body)
+          : undefined,
+      upstreamStatus: readHttpStatus(body.upstreamStatus),
+      reference: readReference(body.reference),
+    },
   );
 }
 

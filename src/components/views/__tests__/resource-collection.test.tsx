@@ -2370,10 +2370,14 @@ describe("ResourceCollection on the grid kit", () => {
       collectionResult({
         error: new DataRepositoryError(
           "This query matches 13,501,461 genomes.",
-          422,
+          400,
           "join_too_broad",
           undefined,
-          { genomeCount: 13501461, limit: 150000 },
+          {
+            details: { genomeCount: 13501461, limit: 150000 },
+            upstreamStatus: 400,
+            reference: "a6be00dd2bee1103-ORD",
+          },
         ),
         rows: [],
         total: 0,
@@ -2390,6 +2394,9 @@ describe("ResourceCollection on the grid kit", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText("Narrow the scope to see results."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("HTTP 400 · Reference a6be00dd2bee1103-ORD"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Results could not be loaded.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -2415,10 +2422,16 @@ describe("ResourceCollection on the grid kit", () => {
       collectionResult({
         error: new DataRepositoryError(
           "This query matches 13,501,461 genomes.",
-          422,
+          400,
           "join_too_broad",
           undefined,
-          { genomeCount: 13501461, limit: 150000, taxonId: "10239" },
+          {
+            details: {
+              genomeCount: 13501461,
+              limit: 150000,
+              taxonId: "10239",
+            },
+          },
         ),
         rows: [],
         total: 0,
@@ -2456,6 +2469,46 @@ describe("ResourceCollection on the grid kit", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
     expect(screen.queryByText("Too many genomes for this table")).toBeNull();
+  });
+
+  it("shows the data service's own status and reference under a failure's message", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "Data service request failed with status 500.",
+          502,
+          "upstream_error",
+          undefined,
+          { upstreamStatus: 500, reference: "a6be00dd2bee1103-ORD" },
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(
+      screen.getByText("HTTP 500 · Reference a6be00dd2bee1103-ORD"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the route's status when the data service gave none", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        error: new DataRepositoryError(
+          "The BV-BRC data service did not respond (timed out after 60 s).",
+          504,
+          "upstream_timeout",
+        ),
+        rows: [],
+        total: 0,
+      }),
+    );
+    render(<ResourceCollection {...props} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(screen.getByText("HTTP 504")).toBeInTheDocument();
   });
 
   it("keeps the held rows' count under the Alert when a refetch fails", () => {

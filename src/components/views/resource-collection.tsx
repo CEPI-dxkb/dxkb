@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
+import { ErrorStatusLine } from "@/components/errors/error-status-line";
 import { QueryRetryButton } from "./query-retry-button";
 import { ScopeTooBroadAlert } from "./scope-too-broad-alert";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
@@ -866,6 +867,7 @@ export function ResourceCollection<Row extends DataTableRow>({
           genericCollectionErrorMessage,
         )}
         details={scopeRefusal}
+        statusLine={<ErrorStatusLine error={collectionError} />}
         tab={scopeNarrowing?.tab}
       />
     ) : (
@@ -878,6 +880,7 @@ export function ResourceCollection<Row extends DataTableRow>({
               genericCollectionErrorMessage,
             )}
           </p>
+          <ErrorStatusLine error={collectionError} />
           <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
         </AlertDescription>
       </Alert>

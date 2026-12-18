@@ -65,19 +65,40 @@ interface RepositoryOptions {
   revalidate?: number;
 }
 
+interface DataApiErrorOptions extends ErrorOptions {
+  details?: JoinTooBroadDetails;
+  /** The status the Data API answered, which `status` may replace with the route's own. */
+  upstreamStatus?: number;
+  /** An id the Data API's edge gave the response, for support to look up. */
+  reference?: string;
+}
+
 export class DataApiError extends Error {
   readonly details: JoinTooBroadDetails | undefined;
+  readonly upstreamStatus: number | undefined;
+  readonly reference: string | undefined;
 
   constructor(
     message: string,
     readonly status = 502,
     readonly code = "upstream_error",
-    options?: ErrorOptions & { details?: JoinTooBroadDetails },
+    options?: DataApiErrorOptions,
   ) {
     super(message, options);
     this.name = "DataApiError";
     this.details = options?.details;
+    this.upstreamStatus = options?.upstreamStatus;
+    this.reference = options?.reference;
   }
+}
+
+/** Cloudflare's Ray ID, or a gateway's request id, when the value is short and plain enough to show and quote. */
+export function upstreamReference(headers: Headers): string | undefined {
+  for (const name of ["cf-ray", "x-request-id"]) {
+    const value = headers.get(name)?.trim();
+    if (value && /^[\w.-]{1,64}$/.test(value)) return value;
+  }
+  return undefined;
 }
 
 const dataService = upstreamServices.dataApi;
@@ -1017,12 +1038,17 @@ export class ServerDataRepository {
         response.status === 400 && isJoinTooBroadPayload(payload)
           ? readJoinTooBroadDetails(payload)
           : undefined;
+      const reference = upstreamReference(response.headers);
       if (joinTooBroad) {
         throw new DataApiError(
           upstreamMessage(payload, response.status),
-          422,
+          response.status,
           joinTooBroadCode,
-          { details: joinTooBroad },
+          {
+            details: joinTooBroad,
+            upstreamStatus: response.status,
+            reference,
+          },
         );
       }
       // A plain-text body stays unread because it can carry upstream internals.
@@ -1066,11 +1092,10 @@ export class ServerDataRepository {
             dataService,
           ).message
         : upstreamText;
-      throw new DataApiError(
-        message,
-        safeStatus,
-        code,
-      );
+      throw new DataApiError(message, safeStatus, code, {
+        upstreamStatus: response.status,
+        reference,
+      });
     }
     return response;
   }

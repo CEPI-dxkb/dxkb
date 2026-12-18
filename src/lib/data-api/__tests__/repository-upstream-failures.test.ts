@@ -146,6 +146,7 @@ describe("ServerDataRepository upstream failures", () => {
         HttpResponse.json(joinTooBroad, {
           status: 400,
           statusText: "Bad Request",
+          headers: { "cf-ray": "a6be00dd2bee1103-ORD" },
         }),
       ),
     );
@@ -161,16 +162,20 @@ describe("ServerDataRepository upstream failures", () => {
 
     expect(error).toBeInstanceOf(DataApiError);
     expect(error).toMatchObject({
-      status: 422,
+      status: 400,
       code: "join_too_broad",
       message: joinTooBroad.message,
+      upstreamStatus: 400,
+      reference: "a6be00dd2bee1103-ORD",
       details: { genomeCount: 1319386, limit: 150000, taxonId: "2" },
     });
     const response = dataApiErrorResponse(error);
-    expect(response.status).toBe(422);
+    expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       error: joinTooBroad.message,
       code: "join_too_broad",
+      upstreamStatus: 400,
+      reference: "a6be00dd2bee1103-ORD",
       genomeCount: 1319386,
       limit: 150000,
       taxonId: "2",
@@ -448,6 +453,54 @@ describe("ServerDataRepository upstream failures", () => {
       code: "upstream_error",
       message: "undefined field genus_x",
     });
+  });
+
+  it("reports the status the data service answered and its edge reference beside the route's own", async () => {
+    server.use(
+      http.get(genomeUrl, () =>
+        HttpResponse.json(
+          { error: { msg: "undefined field genus_x" } },
+          { status: 500, headers: { "cf-ray": "a6be00dd2bee1103-ORD" } },
+        ),
+      ),
+    );
+
+    const error = await readCollection().catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      status: 502,
+      upstreamStatus: 500,
+      reference: "a6be00dd2bee1103-ORD",
+    });
+    await expect(dataApiErrorResponse(error).json()).resolves.toMatchObject({
+      upstreamStatus: 500,
+      reference: "a6be00dd2bee1103-ORD",
+    });
+  });
+
+  it("falls back to a gateway's request id and drops a reference that is not plain text", async () => {
+    server.use(
+      http.get(genomeUrl, () =>
+        HttpResponse.json(
+          { error: "boom" },
+          { status: 500, headers: { "x-request-id": "req-7f3a.9" } },
+        ),
+      ),
+    );
+    await expect(readCollection()).rejects.toMatchObject({
+      reference: "req-7f3a.9",
+    });
+
+    server.use(
+      http.get(genomeUrl, () =>
+        HttpResponse.json(
+          { error: "boom" },
+          { status: 500, headers: { "x-request-id": "bad value <b>" } },
+        ),
+      ),
+    );
+    const error = await readCollection().catch((caught: unknown) => caught);
+    expect(error).toHaveProperty("reference", undefined);
   });
 
   it("keeps the failed host on the cause, for the route's log", async () => {

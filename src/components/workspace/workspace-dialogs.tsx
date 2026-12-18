@@ -11,6 +11,7 @@ import {
   LazyDeleteConfirmDialog,
   LazyDownloadOptionsDialog,
   LazyEditTypeDialog,
+  LazyShareDialog,
   LazyUploadDialog,
   preloadWorkspaceDialog,
   type WorkspaceDialogKind,
@@ -24,6 +25,7 @@ export interface WorkspaceDialogTiles {
   copy: TileRef;
   move: TileRef;
   editType: TileRef;
+  share: TileRef;
   delete: TileRef;
 }
 
@@ -33,6 +35,7 @@ const tileDialogs: Partial<Record<WorkspaceActionId, WorkspaceDialogKind>> = {
   copy: "copy",
   move: "copy",
   editType: "editType",
+  share: "share",
   delete: "delete",
 };
 
@@ -111,6 +114,14 @@ export function WorkspaceDialogs({
           onConfirm={onEditTypeConfirm}
           isUpdating={dialogBusy.editType}
           finalFocus={tileRefs.editType}
+        />
+      )}
+      {opened.share && (
+        <LazyShareDialog
+          open={activeType === "share"}
+          onOpenChange={closeDialog("share")}
+          item={opened.share.item}
+          finalFocus={tileRefs.share}
         />
       )}
       {opened.createFolder && (

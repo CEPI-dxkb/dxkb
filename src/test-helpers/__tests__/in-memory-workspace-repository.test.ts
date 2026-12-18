@@ -92,6 +92,77 @@ describe("InMemoryWorkspaceRepository", () => {
     expect(perms).toEqual({ "/a": [["alice", "w"]], "/missing": [] });
   });
 
+  it("applies setPermissions to its permissions and records the call", async () => {
+    const fixture = {
+      "/me@bvbrc/Project": [
+        ["bob@bvbrc", "r"],
+        ["amy@bvbrc", "w"],
+        ["global_permission", "n"],
+      ] as [string, string][],
+    };
+    const repo = new InMemoryWorkspaceRepository({ permissions: fixture });
+    const changes = {
+      users: [
+        { user: "bob@bvbrc", permission: "w" as const },
+        { user: "amy@bvbrc", permission: "n" as const },
+        { user: "cy@patricbrc.org", permission: "r" as const },
+      ],
+      global: "r" as const,
+    };
+
+    await repo.setPermissions("/me@bvbrc/Project/", changes);
+
+    expect(repo.calls).toEqual([
+      { method: "setPermissions", path: "/me@bvbrc/Project/", changes },
+    ]);
+    expect(await repo.listPermissions(["/me@bvbrc/Project"])).toEqual({
+      "/me@bvbrc/Project": [
+        ["bob@bvbrc", "w"],
+        ["cy@patricbrc.org", "r"],
+        ["global_permission", "r"],
+      ],
+    });
+    expect(fixture["/me@bvbrc/Project"]).toHaveLength(3);
+  });
+
+  it("keeps the public flag when setPermissions leaves it null", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      permissions: { "/me@bvbrc/Project": [["global_permission", "r"]] },
+    });
+
+    await repo.setPermissions("/me@bvbrc/Project", {
+      users: [{ user: "bob@bvbrc", permission: "r" }],
+      global: null,
+    });
+
+    expect(await repo.listPermissions(["/me@bvbrc/Project"])).toEqual({
+      "/me@bvbrc/Project": [
+        ["bob@bvbrc", "r"],
+        ["global_permission", "r"],
+      ],
+    });
+  });
+
+  it("throws a configured setPermissions error once, without changing anything", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      permissions: { "/me@bvbrc/Project": [["global_permission", "n"]] },
+      errors: { setPermissions: new Error("denied") },
+    });
+    const changes = { users: [], global: "r" as const };
+
+    await expect(repo.setPermissions("/me@bvbrc/Project", changes)).rejects.toThrow(
+      "denied",
+    );
+    expect(await repo.listPermissions(["/me@bvbrc/Project"])).toEqual({
+      "/me@bvbrc/Project": [["global_permission", "n"]],
+    });
+
+    await repo.setPermissions("/me@bvbrc/Project", changes);
+    expect(await repo.listPermissions(["/me@bvbrc/Project"])).toEqual({
+      "/me@bvbrc/Project": [["global_permission", "r"]],
+    });
+  });
+
   it("throws overwrite error when copying onto an existing destination", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {

@@ -21,6 +21,7 @@ import {
   fetchExperimentalStructureCount,
 } from "@/lib/services/organisms/structure-count";
 import { tabAvailabilityQueries } from "@/lib/taxon-view/tab-availability";
+import { buildUserSearchQuery } from "@/lib/users/user-search";
 import { DELETE, GET, POST, PUT } from "../route";
 
 interface RouteContext {
@@ -947,6 +948,114 @@ describe("api/e2e-mock catch-all — enabled", () => {
 
     expect(resp.status).toBe(404);
     expect((await resp.json()) as unknown).toEqual({ error: "User not found" });
+  });
+
+  describe("GET user search", () => {
+    const sessionToken = "un=e2e-test-user@patricbrc.org|e2e-admin-token";
+
+    function searchUsers(
+      text: string,
+      options: { path?: string[]; authorized?: boolean } = {},
+    ) {
+      const { path = ["user"], authorized = true } = options;
+      return GET(
+        mockNextRequest({
+          url: `http://localhost:3020/api/e2e-mock/${path.join("/")}?${buildUserSearchQuery(text) ?? ""}`,
+          headers: authorized ? { Authorization: sessionToken } : {},
+        }),
+        ctx(path),
+      );
+    }
+
+    async function hitIds(resp: Response): Promise<string[]> {
+      return ((await resp.json()) as { id: string }[]).map((row) => row.id);
+    }
+
+    it("matches the start of an id, first name or last name, ignoring case", async () => {
+      expect(await hitIds(await searchUsers("DOV"))).toEqual(["dovie"]);
+      expect(await hitIds(await searchUsers("ali"))).toEqual(["alice"]);
+      expect(await hitIds(await searchUsers("jim"))).toEqual(["jimdavis"]);
+      expect(await hitIds(await searchUsers("davi"))).toEqual(["jimdavis"]);
+      expect(await hitIds(await searchUsers("e2e"))).toEqual([
+        "e2e-test-user",
+        "e2e-target-user",
+      ]);
+    });
+
+    it("answers the service's row shape with the realm each user has", async () => {
+      const resp = await searchUsers("dovie");
+
+      expect(resp.status).toBe(200);
+      expect((await resp.json()) as unknown).toEqual([
+        { id: "dovie", first_name: "Dovie", last_name: "Tester", realm: "bvbrc" },
+      ]);
+      const jim = (await (await searchUsers("jimdavis")).json()) as {
+        realm: string;
+      }[];
+      expect(jim[0]?.realm).toBe("patricbrc.org");
+    });
+
+    it("reads the query Next re-serializes after its trailing-slash redirect", async () => {
+      const resp = await GET(
+        mockNextRequest({
+          url: "http://localhost:3020/api/e2e-mock/user?or%28eq%28id%2Cre%3A%5Eali%29%2Ceq%28first_name%2Cre%3A%5Eali%29%2Ceq%28last_name%2Cre%3A%5Eali%29%29=&select%28id%2Cfirst_name%2Clast_name%2Csource%29=&limit%2825%29=",
+          headers: { Authorization: sessionToken },
+        }),
+        ctx(["user"]),
+      );
+
+      expect(await hitIds(resp)).toEqual(["alice"]);
+    });
+
+    it("matches only a prefix", async () => {
+      expect(await hitIds(await searchUsers("avie"))).toEqual([]);
+    });
+
+    it("reads an escaped metacharacter as literal text", async () => {
+      const resp = await searchUsers("a(b");
+
+      expect(resp.status).toBe(200);
+      expect((await resp.json()) as unknown).toEqual([]);
+    });
+
+    it("rejects a request without the session token", async () => {
+      const resp = await searchUsers("dov", { authorized: false });
+
+      expect(resp.status).toBe(401);
+    });
+
+    it("answers a query that is not a user search with the fail-closed 400", async () => {
+      const resp = await GET(
+        mockNextRequest({
+          url: "http://localhost:3020/api/e2e-mock/user?eq(id,dovie)",
+          headers: { Authorization: sessionToken },
+        }),
+        ctx(["user"]),
+      );
+
+      expect(resp.status).toBe(400);
+      expect((await resp.json()) as { error: string }).toMatchObject({
+        error: "e2e-mock: unhandled GET endpoint",
+      });
+    });
+
+    it("answers a bare user path with the fail-closed 400", async () => {
+      const resp = await GET(
+        mockNextRequest({
+          url: "http://localhost:3020/api/e2e-mock/user",
+          headers: { Authorization: sessionToken },
+        }),
+        ctx(["user"]),
+      );
+
+      expect(resp.status).toBe(400);
+    });
+
+    it("keeps any other path under the same prefix fail-closed", async () => {
+      const resp = await searchUsers("dov", { path: ["users"] });
+
+      expect(resp.status).toBe(400);
+    });
   });
 
   it("POST user-auth returns the admin identity token", async () => {

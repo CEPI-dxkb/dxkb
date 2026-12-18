@@ -5,11 +5,13 @@ import {
   authSessionOverrides,
   workspacePopulatedOverrides,
   a11yBackendOverrides,
+  buildSharedListingOverrides,
   blastJobId,
   blastSample,
   buildBlastJobOverrides,
   buildEpitopePageOverrides,
   buildJobsOverrides,
+  e2eUsername,
   epitopePageRows,
   mockLifecycleJobs,
 } from "../../fixtures/overrides";
@@ -573,18 +575,14 @@ test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
     await page.keyboard.press("ArrowDown");
     await expectSelected(["Datasets"]);
 
-    // Tab walks on to the rail. The tile before Delete (Share) is blocked for every item, and stays a Tab stop
-    // that says why.
+    // Tab walks on to the rail. Share exists only on the workspace list, so Favorite (a folder can be one) is the
+    // tile before Delete here.
     const deleteTile = wp.tile("Delete");
     await pressUntilFocused(page, "Tab", "the Delete tile", deleteTile);
     await expect(deleteTile).toHaveAttribute("aria-disabled", "false");
     await page.keyboard.press("Shift+Tab");
-    const shareTile = wp.tile("Share");
-    await expect(shareTile).toBeFocused();
-    await expect(shareTile).toHaveAttribute("aria-disabled", "true");
-    await expect(shareTile).toHaveAccessibleDescription(
-      "Feature to be implemented later",
-    );
+    await expect(wp.tile("Favorite")).toBeFocused();
+    await expect(wp.tile("Share")).toHaveCount(0);
     await page.keyboard.press("Tab");
     await expect(deleteTile).toBeFocused();
 
@@ -624,6 +622,59 @@ test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
     await expect(region).toBeFocused();
     await expect(heading).toBeVisible();
     await expectSelected(["notes.json"]);
+  });
+});
+
+test.describe("keyboard: workspace list Share tile (WCAG 2.1.1, 2.4.3, 4.1.2)", () => {
+  test.beforeEach(async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildSharedListingOverrides(),
+        ...a11yBackendOverrides,
+      ],
+    });
+  });
+
+  test("a Share tile the selection blocks stays a Tab stop before Delete, and says why", async ({
+    page,
+  }) => {
+    const wp = new WorkspacePage(page);
+    await wp.goto(`/workspace/${e2eUsername}`);
+    await wp.selectFile("Shared Project");
+
+    const deleteTile = wp.tile("Delete");
+    await deleteTile.focus();
+    await page.keyboard.press("Shift+Tab");
+    const shareTile = wp.tile("Share");
+    await expect(shareTile).toBeFocused();
+    await expect(shareTile).toHaveAttribute("aria-disabled", "true");
+    await expect(shareTile).toHaveAccessibleDescription(
+      "Only a workspace's owner or an administrator can share it",
+    );
+    await page.keyboard.press("Tab");
+    await expect(deleteTile).toBeFocused();
+  });
+
+  test("Enter on the Share tile opens the dialog with focus inside it, and Escape returns focus to the tile", async ({
+    page,
+  }) => {
+    const wp = new WorkspacePage(page);
+    await wp.goto(`/workspace/${e2eUsername}`);
+    await wp.selectFile("home");
+
+    const shareTile = wp.tile("Share");
+    await shareTile.focus();
+    await expect(shareTile).toHaveAttribute("aria-disabled", "false");
+    await page.keyboard.press("Enter");
+    const dialog = wp.shareDialog("home").dialog;
+    await expect(dialog).toBeVisible();
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(shareTile).toBeFocused();
   });
 });
 

@@ -128,6 +128,17 @@ describe("useWorkspaceActionDispatch", () => {
         item: selection[0],
       }),
     },
+    {
+      name: "OPEN_SHARE for share action with one workspace",
+      action: "share" as const,
+      selection: [
+        makeItem({ name: "Project", path: "/user@bvbrc/Project", type: "folder" }),
+      ],
+      expected: (selection: unknown[]) => ({
+        type: "OPEN_SHARE",
+        item: selection[0],
+      }),
+    },
   ])("dispatches $name", ({ action, selection, expected }) => {
     const options = createDefaultOptions();
 
@@ -154,6 +165,23 @@ describe("useWorkspaceActionDispatch", () => {
 
     act(() => {
       result.current.handleAction("editType", [item]);
+    });
+
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  it("does not dispatch share for more than one item", () => {
+    const options = createDefaultOptions();
+    const first = makeItem({ name: "A", path: "/user@bvbrc/A", type: "folder" });
+    const second = makeItem({ name: "B", path: "/user@bvbrc/B", type: "folder" });
+
+    const { result } = renderHook(
+      () => useWorkspaceActionDispatch(options as never),
+      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+    );
+
+    act(() => {
+      result.current.handleAction("share", [first, second]);
     });
 
     expect(mockDispatch).not.toHaveBeenCalled();

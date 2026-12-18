@@ -35,6 +35,10 @@ describe("HttpWorkspaceRepository", () => {
     repository = new HttpWorkspaceRepository();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("sends a JSON-RPC envelope with credentials", async () => {
     let body: unknown;
     let capturedHeaders: Headers | undefined;
@@ -862,6 +866,103 @@ describe("HttpWorkspaceRepository", () => {
       expect(calls[0].params).toEqual([
         { objects: [["/u@bvbrc/home/f", {}, "reads"]] },
       ]);
+    });
+  });
+
+  describe("setPermissions", () => {
+    it("sends the user changes and the public flag in one Workspace.set_permissions call", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.set_permissions": [],
+      });
+      server.use(handler);
+
+      await repository.setPermissions("/me@bvbrc/Project", {
+        users: [
+          { user: "bob@bvbrc", permission: "w" },
+          { user: "amy@bvbrc", permission: "n" },
+        ],
+        global: "r",
+      });
+
+      expect(calls[0].method).toBe("Workspace.set_permissions");
+      expect(calls[0].params).toEqual([
+        {
+          path: "/me@bvbrc/Project",
+          permissions: [
+            ["bob@bvbrc", "w"],
+            ["amy@bvbrc", "n"],
+          ],
+          new_global_permission: "r",
+        },
+      ]);
+    });
+
+    it("omits new_global_permission when the public flag is untouched", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.set_permissions": [],
+      });
+      server.use(handler);
+
+      await repository.setPermissions("/me@bvbrc/Project", {
+        users: [{ user: "bob@bvbrc", permission: "r" }],
+        global: null,
+      });
+      await repository.setPermissions("/me@bvbrc/Project", {
+        users: [],
+        global: "n",
+      });
+
+      expect(calls[0].params).toEqual([
+        {
+          path: "/me@bvbrc/Project",
+          permissions: [["bob@bvbrc", "r"]],
+        },
+      ]);
+      expect(calls[1].params).toEqual([
+        { path: "/me@bvbrc/Project", permissions: [], new_global_permission: "n" },
+      ]);
+    });
+
+    it("accepts a reply without a result", async () => {
+      server.use(
+        http.post("/api/services/workspace", () =>
+          HttpResponse.json({ id: 1, jsonrpc: "2.0" }),
+        ),
+      );
+
+      await expect(
+        repository.setPermissions("/me@bvbrc/Project", {
+          users: [],
+          global: "r",
+        }),
+      ).resolves.toBeUndefined();
+    });
+
+    it("throws the backend's full message", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      server.use(
+        http.post("/api/services/workspace", () =>
+          HttpResponse.json(
+            {
+              error: "BV-BRC API error: 500 Internal Server Error",
+              apiResponse: {
+                code: -32603,
+                message: "_ERROR_Can only set permissions on top-level folders!_",
+              },
+            },
+            { status: 500 },
+          ),
+        ),
+      );
+
+      const failure = repository.setPermissions("/me@bvbrc/Project/sub", {
+        users: [{ user: "bob@bvbrc", permission: "r" }],
+        global: null,
+      });
+      await expect(failure).rejects.toBeInstanceOf(WorkspaceApiError);
+      await expect(failure).rejects.toThrow(
+        "_ERROR_Can only set permissions on top-level folders!_",
+      );
     });
   });
 

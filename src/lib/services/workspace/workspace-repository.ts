@@ -14,6 +14,7 @@ import type {
   WorkspaceReadOptions,
 } from "./domain";
 import type { IdGroupContent } from "./id-group";
+import type { ShareChanges } from "./share-rules";
 
 export interface ArchiveRequest {
   paths: string[];
@@ -67,6 +68,9 @@ export interface WorkspaceRepository {
   getRaw(paths: string[], options?: WorkspaceReadOptions): Promise<unknown>;
 
   listPermissions(paths: string[]): Promise<ListPermissionsResult>;
+
+  /** Top-level workspaces only; a user entry of `n` removes that user. */
+  setPermissions(path: string, changes: ShareChanges): Promise<void>;
 
   createFolder(path: string): Promise<void>;
 

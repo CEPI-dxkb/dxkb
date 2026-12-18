@@ -125,7 +125,7 @@ describe("CommandBar", () => {
   it("sets the unpressed method in text that reads at 4.5:1 on the muted pill", async () => {
     await renderBar();
     // `muted-foreground` on `muted` is 3.7:1 in the light themes;
-    // `foreground/70` clears 4.5:1 in all six.
+    // `foreground/70` clears 4.5:1 in both themes.
     const unpressed = screen.getByRole("button", { name: "PLfam" });
     expect(unpressed).toHaveClass("text-foreground/70", "hover:text-foreground");
     expect(unpressed).not.toHaveClass("text-muted-foreground");

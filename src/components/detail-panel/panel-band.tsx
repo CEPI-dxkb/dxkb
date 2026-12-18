@@ -7,7 +7,7 @@ import { bandFrame } from "./panel-band-placeholder";
 /**
  * The top of one record in a details panel: a strip in the record's tone with an emblem, a kicker
  * over the title, and key facts as chips. The tone is a `data-tone` variant, never a call-site
- * class; `theme-contrast.test.ts` ("panel tones") checks it in all six themes.
+ * class; `theme-contrast.test.ts` ("panel tones") checks it in every theme.
  */
 export function PanelBand({
   tone,

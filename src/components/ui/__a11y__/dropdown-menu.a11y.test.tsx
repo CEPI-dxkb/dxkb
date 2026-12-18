@@ -41,7 +41,7 @@ describe("DropdownMenu — a11y primitive", () => {
       ),
     },
     {
-      label: "open with segmented and preview radio groups",
+      label: "open with a segmented radio group",
       ui: (
         <DropdownMenu defaultOpen>
           <DropdownMenuTrigger render={<Button variant="outline">Theme</Button>} />
@@ -49,11 +49,6 @@ describe("DropdownMenu — a11y primitive", () => {
             <DropdownMenuRadioGroup variant="segmented" aria-label="Color mode" defaultValue="light">
               <DropdownMenuRadioItem variant="segment" value="light">Light</DropdownMenuRadioItem>
               <DropdownMenuRadioItem variant="segment" value="dark">Dark</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup aria-label="Theme" defaultValue="dxkb">
-              <DropdownMenuRadioItem variant="preview" value="dxkb">DXKB</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem variant="preview" value="bvbrc">BV-BRC</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>

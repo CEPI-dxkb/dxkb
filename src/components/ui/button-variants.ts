@@ -7,8 +7,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // `primary-hover` replaces `primary/80`, which drops violet-light to
-        // 3.03:1 over the card.
+        // `primary-hover` is an opaque per-theme mix, since `primary/80` blends with whatever sits under the button.
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover [a]:hover:bg-primary/80",
         // `data-disabled:` gives a `focusableWhenDisabled` button (no native `disabled`, so neither
@@ -17,8 +16,7 @@ export const buttonVariants = cva(
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         // `outline` takes its text color from where it sits, so inside a destructive
-        // `Alert` it reads red (2.25:1 on its own fill in bvbrc-dark): this one keeps
-        // the page's text color there.
+        // `Alert` it reads red on its own fill: this one keeps the page's text color there.
         "outline-foreground":
           "border-border bg-background text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -47,8 +45,7 @@ export const buttonVariants = cva(
         // The header's Sign In and Sign Up links, which use unmerged `buttonVariants` output, so each
         // states its whole look (`theme-contrast.test.ts`, "the header's Sign In and Sign Up buttons").
         "navbar-ghost": "text-white hover:bg-black/30 aria-expanded:bg-black/40",
-        // `grid-open`, a neutral gray: `muted` and `grid-hover` paint under 1.1:1 against the
-        // background in bvbrc-dark or violet-light.
+        // `grid-open`, a neutral gray: `muted` and `grid-hover` paint too close to the background.
         "navbar-solid": "bg-background text-foreground hover:bg-grid-open",
         floating:
           "border-background/10 bg-foreground text-background shadow-2xl hover:bg-foreground/90",

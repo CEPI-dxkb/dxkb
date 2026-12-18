@@ -1,14 +1,8 @@
-export const themeBases = ["dxkb", "bvbrc", "violet"] as const;
+export const themeBases = ["dxkb"] as const;
 export type ThemeBase = (typeof themeBases)[number];
 
 export const themeModes = ["light", "dark"] as const;
 export type ThemeMode = (typeof themeModes)[number];
-
-export const themeLabels: Record<ThemeBase, string> = {
-  dxkb: "DXKB",
-  bvbrc: "BV-BRC",
-  violet: "Violet",
-};
 
 export const defaultThemeBase: ThemeBase = "dxkb";
 export const defaultTheme = `${defaultThemeBase}-light`;

@@ -3,11 +3,7 @@ import { join, resolve } from "node:path";
 
 const repoRoot = resolve(__dirname, "..", "..");
 
-export const themeFiles = [
-  "src/app/globals.css",
-  "src/styles/themes/violet-theme.css",
-  "src/styles/themes/bvbrc-theme.css",
-] as const;
+export const themeFiles = ["src/app/globals.css"] as const;
 
 export interface ThemeBlock {
   file: string;

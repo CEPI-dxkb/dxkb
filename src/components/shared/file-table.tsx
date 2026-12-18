@@ -108,7 +108,6 @@ export interface FileTableProps<T extends RowData> {
    * `<FileTableSpacer edge="bottom" />`. Every row is one `--grid-row-h` tall.
    */
   children: ReactNode;
-  skeleton?: ReactNode;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   ariaLabel?: string;
   tabIndex?: number;
@@ -122,11 +121,6 @@ export interface FileTableProps<T extends RowData> {
    * `TableRow`/`TableCell variant="files"`.
    */
   look?: FileTableLook;
-  /**
-   * Pins the first visible column's header; the owner pins that column's
-   * cells. Ignored with a `selectColumn`, which is always pinned instead.
-   */
-  stickyFirstColumn?: boolean;
   /**
    * A row checkbox column, drawn first whatever order the layout saved; it names a column
    * `defaultColumnOrder` leaves out, so it cannot be moved, resized, hidden or saved. Its header
@@ -483,13 +477,11 @@ function FileTableInner<T extends RowData>(
     onSort,
     dndId = "file-table-dnd",
     children,
-    skeleton,
     onKeyDown,
     ariaLabel = "Data table",
     tabIndex,
     density = "compact",
     look = "grid",
-    stickyFirstColumn = false,
     leadingRowCount = 0,
     cursorIndex,
     selectColumn,
@@ -878,10 +870,6 @@ function FileTableInner<T extends RowData>(
       blank: id === selectColumnId,
     }),
   );
-  const stickyColumnId =
-    stickyFirstColumn && selectColumnId === undefined
-      ? columnOrder.at(0)
-      : undefined;
 
   // The owner moves its cursor in `onKeyDown`, so by the next frame the row scrolled to is the new
   // one. Only an arrow on the region or a row moves it (`gridKeyAction`); one on a Reorder handle,
@@ -995,7 +983,6 @@ function FileTableInner<T extends RowData>(
                         columnSizes[columnId]
                       }
                       isResizing={pointerResize?.columnId === columnId}
-                      sticky={columnId === stickyColumnId}
                       look={look}
                       isDragging={draggedColumn === columnId}
                       dropEdge={dropEdge}
@@ -1017,9 +1004,7 @@ function FileTableInner<T extends RowData>(
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              (skeleton ?? (
-                <TableSkeleton columns={skeletonColumns} look={look} />
-              ))
+              <TableSkeleton columns={skeletonColumns} look={look} />
             ) : (
               <FileTableBodyContext.Provider
                 value={

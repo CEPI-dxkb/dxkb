@@ -24,8 +24,6 @@ interface DraggableTableHeaderProps<T extends RowData> {
   size: number | undefined;
   widthSetting: number | undefined;
   isResizing: boolean;
-  /** Pinned to the left edge (`stickyFirstColumn`, on the first visible column). */
-  sticky: boolean;
   /** This column is the one being dragged. */
   isDragging: boolean;
   /** The edge a drop on this cell would put the dragged column at, if any. */
@@ -59,7 +57,6 @@ export function DraggableTableHeader<T extends RowData>({
   size,
   widthSetting,
   isResizing,
-  sticky,
   isDragging,
   dropEdge,
   reorderInstructionsId,
@@ -88,10 +85,8 @@ export function DraggableTableHeader<T extends RowData>({
     // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
     meta?.className ?? "",
     "group/th w-(--col-size) max-w-(--col-size) min-w-(--col-size) whitespace-nowrap",
-    // A sticky cell holds its own handles and stacks above other cells' resize handles (`z-10`),
-    // which would catch the pointer as a scrolled column passes beneath. Other cells take no
-    // z-index at rest, or the next cell's opaque background paints over half of this cell's resize handle.
-    sticky ? "sticky left-0 z-20" : "relative",
+    // No z-index at rest, or the next cell's opaque background paints over half of this cell's resize handle.
+    "relative",
     isDragging && "z-20 opacity-80",
   );
   const isLast = header.index === (header.headerGroup?.headers.length ?? 0) - 1;

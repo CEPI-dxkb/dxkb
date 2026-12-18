@@ -76,7 +76,10 @@ export function diffShare(saved: ShareDraft, draft: ShareDraft): ShareChanges {
   for (const member of draft.members) {
     const before = savedBy.get(key(member.user));
     if (before?.permission !== member.permission && member.permission !== "a") {
-      users.push({ user: member.user, permission: member.permission });
+      users.push({
+        user: before?.user ?? member.user,
+        permission: member.permission,
+      });
     }
   }
   let global: ShareChanges["global"] = null;

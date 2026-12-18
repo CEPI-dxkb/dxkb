@@ -131,11 +131,29 @@ describe("diffShare", () => {
     expect(diffShare(saved, draft)).toEqual({
       users: [
         { user: "amy@bvbrc", permission: "n" },
-        { user: "Bob@bvbrc", permission: "r" },
+        { user: "bob@bvbrc", permission: "r" },
         { user: "cy@bvbrc", permission: "w" },
       ],
       global: "r",
     });
+  });
+
+  it("changes a member's permission under the saved spelling", () => {
+    expect(
+      diffShare(
+        { members: [{ user: "bob@bvbrc", permission: "w" }], isPublic: false },
+        { members: [{ user: "bob@bvbrc", permission: "r" }], isPublic: false },
+      ),
+    ).toEqual({ users: [{ user: "bob@bvbrc", permission: "r" }], global: null });
+  });
+
+  it("removes a saved administrator", () => {
+    expect(
+      diffShare(
+        { members: [{ user: "kim@bvbrc", permission: "a" }], isPublic: false },
+        { members: [], isPublic: false },
+      ),
+    ).toEqual({ users: [{ user: "kim@bvbrc", permission: "n" }], global: null });
   });
 
   it("turns the public flag off", () => {

@@ -53,7 +53,56 @@ function requestedUserId(path: string): string | null {
   }
 }
 
-export function handleIdentityGet(path: string): NextResponse | null {
+const e2eSearchUsers = [
+  { id: "e2e-test-user", first_name: "E2E", last_name: "User", realm: "patricbrc.org" },
+  { id: "e2e-target-user", first_name: "Target", last_name: "User", realm: "patricbrc.org" },
+  { id: "dovie", first_name: "Dovie", last_name: "Tester", realm: "bvbrc" },
+  { id: "jimdavis", first_name: "Jim", last_name: "Davis", realm: "patricbrc.org" },
+];
+
+const userSearchQuery =
+  /^\?or\(eq\(id,re:([^)]*)\),eq\(first_name,re:\1\),eq\(last_name,re:\1\)\)&/;
+
+/** The literal text a user search's anchored, escaped regex stands for, or `null` for any other query. */
+function searchedText(search: string): string | null {
+  const encoded = userSearchQuery.exec(search)?.[1];
+  if (encoded === undefined) return null;
+  try {
+    const pattern = decodeURIComponent(encoded);
+    return pattern.startsWith("^")
+      ? pattern.slice(1).replace(/\\(.)/g, "$1")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function searchUsers(request: NextRequest): NextResponse | null {
+  const text = searchedText(new URL(request.url).search);
+  if (text === null) return null;
+  if (!request.headers.get("Authorization")) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 },
+    );
+  }
+  const prefix = text.toLowerCase();
+  return NextResponse.json(
+    e2eSearchUsers
+      .filter((user) =>
+        [user.id, user.first_name, user.last_name].some((value) =>
+          value.toLowerCase().startsWith(prefix),
+        ),
+      )
+      .slice(0, 25),
+  );
+}
+
+export function handleIdentityGet(
+  path: string,
+  request: NextRequest,
+): NextResponse | null {
+  if (path === "user") return searchUsers(request);
   if (!path.startsWith("user/")) return null;
 
   const userId = requestedUserId(path);

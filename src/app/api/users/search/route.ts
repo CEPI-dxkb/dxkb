@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { statusToErrorCode } from "@/lib/api/types";
+import {
+  describeUpstreamFailure,
+  fetchUpstream,
+  upstreamResponseError,
+  upstreamServices,
+  upstreamTimeoutMs,
+} from "@/lib/api/upstream-failure";
+import { upstreamFailureResponse } from "@/lib/api/upstream-route";
+import { withAuth } from "@/lib/auth/server/route";
+import { getRequiredEnv } from "@/lib/env";
+import { capitalize, errorMessageOf } from "@/lib/utils";
+import {
+  buildUserSearchQuery,
+  parseUserSearchRows,
+  userSearchMinLength,
+  type UserSearchResponse,
+} from "@/lib/users/user-search";
+
+function invalidResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error: `${capitalize(upstreamServices.userService)} returned an invalid response.`,
+      code: statusToErrorCode(502),
+    },
+    { status: 502 },
+  );
+}
+
+export const GET = withAuth(async (request, { token }) => {
+  const query = buildUserSearchQuery(
+    new URL(request.url).searchParams.get("q") ?? "",
+  );
+  if (!query) {
+    return NextResponse.json(
+      {
+        error: `Enter at least ${String(userSearchMinLength)} characters to search for a user.`,
+        code: statusToErrorCode(400),
+      },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const base = getRequiredEnv("USER_URL").replace(/\/+$/, "");
+    const response = await fetchUpstream(
+      `${base}/?${query}`,
+      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        service: upstreamServices.userService,
+        timeoutMs: upstreamTimeoutMs.userSearch,
+      },
+    );
+    if (!response.ok) {
+      throw await upstreamResponseError(response, upstreamServices.userService);
+    }
+
+    // The budget also bounds the body, so a stall rejects here with a raw TimeoutError that must stay a 504, not a bad body.
+    const rows: unknown = await response.json().catch((error: unknown) => {
+      if (describeUpstreamFailure(error, upstreamServices.userService)) {
+        throw error;
+      }
+      return null;
+    });
+    const users = parseUserSearchRows(rows);
+    if (!users) return invalidResponse();
+    return NextResponse.json<UserSearchResponse>({ users });
+  } catch (error) {
+    console.error("User search failed:", errorMessageOf(error));
+    return upstreamFailureResponse(error, upstreamServices.userService);
+  }
+});

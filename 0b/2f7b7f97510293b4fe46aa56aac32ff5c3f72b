@@ -1,0 +1,423 @@
+.claude/rules/testing.md
+  s_f5bc8975cfd981::t_f423974bc40cf1 161,165,167
+AGENTS.md
+  s_f5bc8975cfd981::t_0f04033388f86b 83,139,144
+DESIGN.md
+  s_f5bc8975cfd981::t_13581d6a1fd3aa 448
+docs/architecture.md
+  s_f5bc8975cfd981::t_90136037036b2e 62,120,394-395,474,568
+e2e/README.md
+  s_f5bc8975cfd981::t_d70f3d16448640 90
+e2e/auth/storage-state.ts
+  s_f5bc8975cfd981::t_b53807511f557b 3-4,16-17,21
+e2e/fixtures/overrides/downloads.ts
+  s_f5bc8975cfd981::t_bfd0b29595c517 13,15
+e2e/fixtures/overrides/index.ts
+  s_f5bc8975cfd981::t_594b13797ee2ec 79
+e2e/fixtures/overrides/interactions.ts
+  s_f5bc8975cfd981::t_663ecfde807ebc 25
+e2e/fixtures/overrides/jobs.ts
+  s_f5bc8975cfd981::t_acb48b06ec5ca4 342,575
+e2e/fixtures/overrides/outage.ts
+  s_f5bc8975cfd981::t_5d767c4f3ae230 12
+e2e/fixtures/overrides/vaxpipe.ts
+  s_f5bc8975cfd981::t_40c87d513ced53 31-36,39-42,133,138,176,215,321,341,390,512-527
+e2e/fixtures/overrides/workspace.ts
+  s_f5bc8975cfd981::t_88b9e48adc6354 10,56,78,86,94
+e2e/pages/copilot-page.ts
+  s_f5bc8975cfd981::t_06c2cc34dbf4ce 4
+e2e/pages/folder-picker-dialog.ts
+  s_f5bc8975cfd981::t_7ea0ee58a3718f 10
+e2e/pages/genome-browser-panel.ts
+  s_f5bc8975cfd981::t_e1d9b4c0b3a1c1 184,189
+e2e/pages/index.ts
+  s_f5bc8975cfd981::t_b546c432af5701 7-8,18,24,37,47
+e2e/pages/protein-structure-page.ts
+  s_f5bc8975cfd981::t_8342cd25cd460b 71-74,77-93
+e2e/pages/site-chrome.ts
+  s_f5bc8975cfd981::t_19771e61806306 6
+e2e/pages/viral-genome-tree-page.ts
+  s_f5bc8975cfd981::t_8c759ea0d161a3 15
+e2e/scripts/__tests__/har-fixture.ts
+  s_f5bc8975cfd981::t_09d65412692d07 2-24,26-35
+e2e/scripts/__tests__/har-overrides.test.ts
+  s_f5bc8975cfd981::t_852d45aa9e883e 9
+e2e/scripts/__tests__/record-har.test.ts
+  s_f5bc8975cfd981::t_71126219d2aa0c 8
+e2e/scripts/record-har.ts
+  s_f5bc8975cfd981::t_b65b0344b64242 7
+e2e/tests/fasta-dialog.spec.ts
+  s_f5bc8975cfd981::t_3caae1a1e0b8ce 29
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_f5bc8975cfd981::t_2ad52da3ada0f4 3,8,48,80
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_f5bc8975cfd981::t_d15f8fd5e13097 1,5,38,91,135,168,202
+oxlint.config.mts
+  s_f5bc8975cfd981::t_53f86b348486a7 202,228
+playwright.a11y.config.ts
+  s_f5bc8975cfd981::t_2120a3020927ce 24,26
+pnpm-workspace.yaml
+  s_f5bc8975cfd981::t_4575427be7e58a 5
+src/__tests__/layout-scale.test.ts
+  s_f5bc8975cfd981::t_0747cb0af583c7 134
+src/__tests__/workspace-lazy-imports.test.ts
+  s_f5bc8975cfd981::t_a2709df88f6547 51
+src/app/advanced-search/[type]/page.tsx
+  s_f5bc8975cfd981::t_b1e4840dbddac2 2,43-54,60,70
+src/app/all-term-search-results.tsx
+  s_f5bc8975cfd981::t_0c5ae0a37cda2d 29,57
+src/app/api/circular-viewer/[operation]/route.ts
+  s_f5bc8975cfd981::t_4e6c7f4e001b1a 27,105
+src/app/api/contact/route.ts
+  s_f5bc8975cfd981::t_b48f273393b197 5,69-76
+src/app/api/data/[resource]/route.ts
+  s_f5bc8975cfd981::t_243ee1c6a93ca2 32,138
+src/app/api/e2e-mock/[...path]/route.ts
+  s_f5bc8975cfd981::t_f056b1413c447c 39,1032,1270,1354,1366
+src/app/api/genome-browser/[operation]/route.ts
+  s_f5bc8975cfd981::t_d98733ebb57609 10,70,105
+src/app/api/organisms/geo-details/route.ts
+  s_f5bc8975cfd981::t_a8528c274bd121 7,86
+src/app/api/services/feature/from-group/route.ts
+  s_f5bc8975cfd981::t_11004432904e0f 29
+src/app/api/services/taxonomy/route.ts
+  s_f5bc8975cfd981::t_9918a31ed6f38a 2,100
+src/app/api/taxonomy-tree/[operation]/route.ts
+  s_f5bc8975cfd981::t_97eee8107f7d32 15-16,87,101
+src/app/search/__tests__/legacy-keyword-normalization.test.ts
+  s_f5bc8975cfd981::t_8ac2a2a63a9709 1
+src/app/services/(genomics)/genome-assembly/assembly-sections.tsx
+  s_f5bc8975cfd981::t_cb1a4700f40bf8 35-36
+src/app/services/(genomics)/genome-assembly/page.tsx
+  s_f5bc8975cfd981::t_59eb13b59a79bd 85
+src/app/services/(genomics)/variation-analysis/library-input-section.tsx
+  s_f5bc8975cfd981::t_482640e3cb677c 12
+src/app/services/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-cards.tsx
+  s_f5bc8975cfd981::t_82f5a74d61ce87 33-34
+src/app/services/(protein-tools)/vaxpipe/components/pipeline-canvas.tsx
+  s_f5bc8975cfd981::t_9f98b9f521397f 18-19,260,584,811
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_f5bc8975cfd981::t_5cc4fab7526f2a 9-10,85
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/runs-page-client.test.tsx
+  s_f5bc8975cfd981::t_0836c81916a3be 7
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_f5bc8975cfd981::t_06d8b7d28c6d4d 14,32,41,71,99
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_f5bc8975cfd981::t_23d8cfbfa7e936 11-12,82,427
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_f5bc8975cfd981::t_036fc3246f3bd7 10,54,110
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_f5bc8975cfd981::t_15c99c4f736b3c 23,26,97,133,146,206
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-consensus-table.tsx
+  s_f5bc8975cfd981::t_49a934944392ed 18,47-48,71,75,82,125
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/run-facts-card.tsx
+  s_f5bc8975cfd981::t_1a7dc1ae7f484c 9,56,65
+src/app/services/(utilities)/fastq-utilities/page.tsx
+  s_f5bc8975cfd981::t_544a4fffb47525 35-36
+src/app/services/(viral-tools)/sars-cov2-genome-analysis/sars-genome-sections.tsx
+  s_f5bc8975cfd981::t_d8bdb6dd249ae1 25
+src/app/viewer/msa/[[...path]]/msa-viewer.tsx
+  s_f5bc8975cfd981::t_47d44d631d58a8 31,336,399
+src/components/blast/__tests__/blast-hit-detail-panel.test.tsx
+  s_f5bc8975cfd981::t_3e1dd0b2e86d8a 7,423-439
+src/components/blast/__tests__/blast-hits-table.test.tsx
+  s_f5bc8975cfd981::t_e23a0b3a7949e8 16,18
+src/components/blast/__tests__/blast-results-view.test.tsx
+  s_f5bc8975cfd981::t_4ee5c46318cd7a 8,602-622
+src/components/blast/blast-alignment-dialog.tsx
+  s_f5bc8975cfd981::t_1d88da6b33d5ff 11,13
+src/components/blast/blast-hit-detail-panel.tsx
+  s_f5bc8975cfd981::t_c60c6d2f82dcf0 12,170
+src/components/blast/blast-hits-rail.tsx
+  s_f5bc8975cfd981::t_0a98878c079dbb 26,114
+src/components/blast/blast-hits-table.tsx
+  s_f5bc8975cfd981::t_f0237306d706bf 18
+src/components/blast/blast-hits-view.tsx
+  s_f5bc8975cfd981::t_15e68cb97322f0 13,35,139
+src/components/circular-viewer/circular-viewer-panel.tsx
+  s_f5bc8975cfd981::t_8deccf29d56c9f 16,128
+src/components/circular-viewer/circular-viewer-track-list.tsx
+  s_f5bc8975cfd981::t_1bbe4ece15382d 14,44
+src/components/circular-viewer/user-track-form.tsx
+  s_f5bc8975cfd981::t_fcbee73c5351c2 22,64
+src/components/detail-panel/info-panel.tsx
+  s_f5bc8975cfd981::t_581432f98a8a8c 982
+src/components/interactions/__tests__/graph-detail-panel.test.tsx
+  s_f5bc8975cfd981::t_7db1fa366702bb 4,111-124
+src/components/interactions/__tests__/graph-truncation-notice.test.tsx
+  s_f5bc8975cfd981::t_f189867519e2f7 3,27-39
+src/components/interactions/graph-detail-panel.tsx
+  s_f5bc8975cfd981::t_7c99fc1318e2f3 2,132-133
+src/components/interactions/graph-edge-panel.tsx
+  s_f5bc8975cfd981::t_c5621cc84db43e 18,294
+src/components/interactions/graph-node-list.tsx
+  s_f5bc8975cfd981::t_88090febd45292 33,309
+src/components/interactions/graph-node-panel.tsx
+  s_f5bc8975cfd981::t_ced16c94e4daf8 18,148,296
+src/components/interactions/graph-truncation-notice.tsx
+  s_f5bc8975cfd981::t_80eb9265543fbe 12,17-18
+src/components/jobs/__tests__/job-status-pill.test.tsx
+  s_f5bc8975cfd981::t_7b3dade57ce353 12
+src/components/jobs/job-status-pill.tsx
+  s_f5bc8975cfd981::t_1c694707092bf9 48
+src/components/jobs/jobs-browser.tsx
+  s_f5bc8975cfd981::t_b4f0c719331da1 99
+src/components/navbars/mobile-workspace-section.tsx
+  s_f5bc8975cfd981::t_c7ba291d5dbdb0 16,139
+src/components/navbars/navbar-links.ts
+  s_f5bc8975cfd981::t_eb44492027bd99 1,343,349,355,366,372,378,384
+src/components/navbars/workspace-nav-utils.ts
+  s_f5bc8975cfd981::t_ff4bf630e73be3 2,15
+src/components/organisms/data-summary/data-summary.tsx
+  s_f5bc8975cfd981::t_25e99e814b0f00 7,61
+src/components/organisms/genera-grid/avatar-colors.ts
+  s_f5bc8975cfd981::t_70780b77b0b2d9 1
+src/components/organisms/genera-grid/genera-card.tsx
+  s_f5bc8975cfd981::t_2c1f5f26a005d2 6,58
+src/components/organisms/geo-distribution/color-legend.tsx
+  s_f5bc8975cfd981::t_5967509d0c74af 3,25-26
+src/components/organisms/geo-distribution/geo-distribution.tsx
+  s_f5bc8975cfd981::t_78cd7ee65e48db 6,8
+src/components/organisms/geo-distribution/map-empty-state.tsx
+  s_f5bc8975cfd981::t_6f8777243db9bb 5,45
+src/components/organisms/geo-distribution/map-tooltip.tsx
+  s_f5bc8975cfd981::t_c90d51148c5736 3,35,47,62
+src/components/organisms/landing-shell/landing-shell.tsx
+  s_f5bc8975cfd981::t_d20b05574c2419 9
+src/components/organisms/metadata-distributions/_shared/__tests__/y-axis-ticks.test.tsx
+  s_f5bc8975cfd981::t_efa80dd8895430 19
+src/components/organisms/metadata-distributions/_shared/y-axis-ticks.tsx
+  s_f5bc8975cfd981::t_a4c557dc59fd1b 1,31
+src/components/organisms/metadata-distributions/amr-bar-stack-chart.tsx
+  s_f5bc8975cfd981::t_2be7233750abf9 21,322,452
+src/components/organisms/metadata-distributions/bar-chart.tsx
+  s_f5bc8975cfd981::t_36e28e2c7259bd 12,95,208
+src/components/organisms/metadata-distributions/donut-chart.tsx
+  s_f5bc8975cfd981::t_886c184212d823 19,613,627,954,1052
+src/components/organisms/reference-genomes/reference-genomes-client.tsx
+  s_f5bc8975cfd981::t_95f845e3cc15c8 20,283,290,326,330
+src/components/organisms/shared/pdb-count.tsx
+  s_f5bc8975cfd981::t_26c7b4c8641d0b 10,21
+src/components/organisms/taxonomy-summary/taxonomy-summary.tsx
+  s_f5bc8975cfd981::t_64b3552f6883ce 10,32
+src/components/quick-links/quick-viral-content.tsx
+  s_f5bc8975cfd981::t_3ee18bef68ca3e 9,59
+src/components/search/__tests__/search-action-bar.test.tsx
+  s_f5bc8975cfd981::t_fd82e76cbdbf33 4-5
+src/components/search/advanced-search-dropdown.tsx
+  s_f5bc8975cfd981::t_53d102e3b86101 74
+src/components/search/all-types/search-results-header.tsx
+  s_f5bc8975cfd981::t_0bf8d81399aa25 18-19,41
+src/components/search/all-types/timeline-node.tsx
+  s_f5bc8975cfd981::t_d63adfbba2ad30 2-3,29
+src/components/search/all-types/type-results-card.tsx
+  s_f5bc8975cfd981::t_1979650a0d71af 21-22,189,357
+src/components/search/search-action-bar.tsx
+  s_f5bc8975cfd981::t_d32646b9ba06c2 19
+src/components/search/search-bar.tsx
+  s_f5bc8975cfd981::t_a73cf1056cb1cb 308,310,318-324
+src/components/services/genome-name-selector.tsx
+  s_f5bc8975cfd981::t_16c41eec0577d9 11,19-20,38,181
+src/components/services/single-genome-selector.tsx
+  s_f5bc8975cfd981::t_cca783668bf824 11,19-20,257
+src/components/shared/__tests__/data-table-render-scope.test.tsx
+  s_f5bc8975cfd981::t_8e9ff91b37fa6d 552
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_f5bc8975cfd981::t_0a9d2ced99f5e7 124-125,143-145,152,156,953-954
+src/components/shared/data-table.tsx
+  s_f5bc8975cfd981::t_131f3e00988bf2 1095,1098
+src/components/shared/file-table-header.tsx
+  s_f5bc8975cfd981::t_42794682f34e69 88-89
+src/components/shared/file-table.tsx
+  s_f5bc8975cfd981::t_9f47cc76a25014 1007
+src/components/statistics/db-statistics.tsx
+  s_f5bc8975cfd981::t_1f185cc834b056 2,15
+src/components/taxonomy/__tests__/tax-id-selector.test.tsx
+  s_f5bc8975cfd981::t_eb1b3823753623 124
+src/components/taxonomy/__tests__/taxon-name-selector.test.tsx
+  s_f5bc8975cfd981::t_03b6204e6b73f6 13,217,226-228
+src/components/taxonomy/tax-id-selector.tsx
+  s_f5bc8975cfd981::t_101b89e44b43d3 33,75-77,85,87,118,126,129-130,135,139-142,145,147,150-162
+src/components/taxonomy/taxon-name-selector.tsx
+  s_f5bc8975cfd981::t_248fc2dbf9631d 54,67-68,70,73,88-98,100,130-131,203
+src/components/taxonomy/taxonomy-tree-columns.tsx
+  s_f5bc8975cfd981::t_30fd9ba5bca4c6 20,191
+src/components/views/__tests__/resource-collection-clear-draft.test.tsx
+  s_f5bc8975cfd981::t_3bf491589b3122 12
+src/components/views/collection-filters/__tests__/filters-menu.test.tsx
+  s_f5bc8975cfd981::t_c973873f3ac5f3 4,440-477
+src/components/views/collection-filters/facet-value-list.tsx
+  s_f5bc8975cfd981::t_6131131fabf8fa 14,427,468,497,499
+src/components/views/collection-filters/filters-menu.tsx
+  s_f5bc8975cfd981::t_2506ec788c3738 19,428
+src/components/views/collection-selection-actions.tsx
+  s_f5bc8975cfd981::t_8d1f872017c5f8 17,31,371,428,476
+src/components/views/epitope-resource-collection.tsx
+  s_f5bc8975cfd981::t_5e31a56a412bf6 35-37,40
+src/components/views/experiment-bioset-collection.tsx
+  s_f5bc8975cfd981::t_ccfce3d624f85a 17,132,144
+src/components/views/protein-feature-resource-collection.tsx
+  s_f5bc8975cfd981::t_5ffa662c04e5a1 38-40,44
+src/components/views/resource-child-collection.tsx
+  s_f5bc8975cfd981::t_06b664d637c14d 31-34
+src/components/views/serology-resource-collection.tsx
+  s_f5bc8975cfd981::t_087955446fca6d 36-38,42
+src/components/views/strain-resource-collection.tsx
+  s_f5bc8975cfd981::t_745fd50f8482de 36-38,42
+src/components/views/surveillance-resource-collection.tsx
+  s_f5bc8975cfd981::t_9a37d367287213 37-39,43
+src/components/views/use-resource-collection-row-resolution.ts
+  s_f5bc8975cfd981::t_0371b6d0d5fd5c 12,138
+src/components/workspace/folder-picker/__tests__/folder-picker-info.test.tsx
+  s_f5bc8975cfd981::t_40627e4ec87341 180-188
+src/components/workspace/folder-picker/folder-picker-preview.tsx
+  s_f5bc8975cfd981::t_b8941ef05dfc38 17,171
+src/components/workspace/selection-to-group-dialog.tsx
+  s_f5bc8975cfd981::t_93262e4eac72ff 19,23-24,150
+src/constants/resources.ts
+  s_f5bc8975cfd981::t_94441633bd12b6 1-4
+src/hooks/__tests__/use-debounced-draft.test.tsx
+  s_f5bc8975cfd981::t_32d49a4fec1bb0 3
+src/hooks/__tests__/use-media-query.test.tsx
+  s_f5bc8975cfd981::t_8fdc58ec460079 81-84,90-92,94
+src/hooks/services/use-genome-typeahead.ts
+  s_f5bc8975cfd981::t_9a7516ce8f964c 19,38,94-112,131,137,215
+src/hooks/services/vaxpipe/__tests__/use-cancel-vaxpipe-run.test.tsx
+  s_f5bc8975cfd981::t_babe022570a881 7
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-run-jobs.test.ts
+  s_f5bc8975cfd981::t_8184da95a86e4e 4
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-runs.test.tsx
+  s_f5bc8975cfd981::t_ccfde9a6d60c07 6
+src/hooks/services/vaxpipe/use-cancel-vaxpipe-run.ts
+  s_f5bc8975cfd981::t_80baf92e7edfa5 10
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_f5bc8975cfd981::t_a5fde9f951a9c3 49
+src/hooks/use-debounced-draft.ts
+  s_f5bc8975cfd981::t_e930c076fbd9b3 6-13,74,78
+src/hooks/use-media-query.ts
+  s_f5bc8975cfd981::t_532d101c47b37f 26-27,30-31
+src/lib/__tests__/env.test.ts
+  s_f5bc8975cfd981::t_52ed4fc1172ae8 1-6,104-124
+src/lib/__tests__/number-format.test.ts
+  s_f5bc8975cfd981::t_6606ae218fe023 3,30-40
+src/lib/__tests__/rate-limit.test.ts
+  s_f5bc8975cfd981::t_900d7a17f68eb5 36-39
+src/lib/api/upstream-failure.ts
+  s_f5bc8975cfd981::t_ab84c50a5672a0 7,465
+src/lib/auth/__tests__/routes.test.ts
+  s_f5bc8975cfd981::t_48102363a3d108 1,70-86
+src/lib/auth/routes.ts
+  s_f5bc8975cfd981::t_8e8bd4913d437f 1-2,27-30
+src/lib/auth/server/errors.ts
+  s_f5bc8975cfd981::t_2f0fe522996e07 152
+src/lib/auth/server/page-auth.ts
+  s_f5bc8975cfd981::t_7d5426ee817903 6,28
+src/lib/auth/server/route.ts
+  s_f5bc8975cfd981::t_03a7ab904fa44d 5-6,35,45
+src/lib/blast/__tests__/hit-selection.test.ts
+  s_f5bc8975cfd981::t_a3367d44a13a0e 11,317-318
+src/lib/blast/hit-selection.ts
+  s_f5bc8975cfd981::t_09525abfe5f3f1 1-2,56
+src/lib/blast/parse-blast-output.ts
+  s_f5bc8975cfd981::t_5d3b2d99397473 2
+src/lib/circular-viewer/item-fields.ts
+  s_f5bc8975cfd981::t_5f6085f07fd639 1,29,39
+src/lib/circular-viewer/server.ts
+  s_f5bc8975cfd981::t_18ac81af0a9abe 15,472
+src/lib/compare-region/genome-labels.ts
+  s_f5bc8975cfd981::t_905746dc39dc14 1,75,77
+src/lib/compare-region/ruler.ts
+  s_f5bc8975cfd981::t_79dd7889b28712 2,42
+src/lib/data-api/__tests__/validation.test.ts
+  s_f5bc8975cfd981::t_5e93ec7e4d3b87 2,5-6,382-394
+src/lib/data-api/downloads.ts
+  s_f5bc8975cfd981::t_aaa137e5f84b8a 1,283,285,287,293
+src/lib/data-api/errors.ts
+  s_f5bc8975cfd981::t_4628b10e962ee2 2
+src/lib/data-api/index.ts
+  s_f5bc8975cfd981::t_1341b6fe23f0f2 8-10
+src/lib/data-api/repository.ts
+  s_f5bc8975cfd981::t_b3b8c0935b34c0 12,53,747,847
+src/lib/data-api/resource-ids.ts
+  s_f5bc8975cfd981::t_4168f9cc0d0f40 1-21
+src/lib/data-api/resources.ts
+  s_f5bc8975cfd981::t_703451ed5e5f2c 24,46
+src/lib/data-api/rql.ts
+  s_f5bc8975cfd981::t_3cc790a9ef1482 1,263,359
+src/lib/data-api/taxonomy-tree.ts
+  s_f5bc8975cfd981::t_767266660bff37 5,177
+src/lib/data-api/validation.ts
+  s_f5bc8975cfd981::t_e9745d7b24cce6 2,35-36,140,155,188
+src/lib/e2e-fixtures/__tests__/fixtures/genome-amr-record.ts
+  s_f5bc8975cfd981::t_63e6bf5d32c18c 1-39
+src/lib/e2e-fixtures/__tests__/records.test.ts
+  s_f5bc8975cfd981::t_5903109f011344 41
+src/lib/env.ts
+  s_f5bc8975cfd981::t_6de2d888edbae3 20-24
+src/lib/forms/(utilities)/fastq-utilities/fastq-utilities-form-schema.ts
+  s_f5bc8975cfd981::t_9d4cfe9ebb5db6 19
+src/lib/forms/__tests__/tanstack-library-selection.test.ts
+  s_f5bc8975cfd981::t_d1394770f5adaf 192
+src/lib/forms/tanstack-library-selection.ts
+  s_f5bc8975cfd981::t_de1c4996656b40 3,140,145,152,172,182
+src/lib/genome-amr-view/__tests__/genome-amr-view.test.ts
+  s_f5bc8975cfd981::t_f3895864b3a589 2
+src/lib/genome-browser/client.ts
+  s_f5bc8975cfd981::t_273f99325b88e6 7,113
+src/lib/genome-browser/server.ts
+  s_f5bc8975cfd981::t_4c2f72752aa3b9 10,91,251,403
+src/lib/genome-view/genome-group-href.ts
+  s_f5bc8975cfd981::t_3915e9c6eef3be 2,26
+src/lib/genome-view/profile.ts
+  s_f5bc8975cfd981::t_20867ed0cc5f9c 2,21
+src/lib/interactions/__tests__/url-state.test.ts
+  s_f5bc8975cfd981::t_cbfea823a1648b 12-19,27,59,77
+src/lib/jobs/__tests__/external-runs-paging.test.ts
+  s_f5bc8975cfd981::t_687efb52a62d69 3-4
+src/lib/jobs/__tests__/external-runs.test.ts
+  s_f5bc8975cfd981::t_6d2393b966dca8 11
+src/lib/number-format.ts
+  s_f5bc8975cfd981::t_bb9a8071cbf29e 33-37
+src/lib/rate-limit.ts
+  s_f5bc8975cfd981::t_f2e6950c702498 44,48,52
+src/lib/search/__tests__/all-types-search.test.ts
+  s_f5bc8975cfd981::t_47d2b923a79a1f 13
+src/lib/search/all-types-search.ts
+  s_f5bc8975cfd981::t_8a0e69a4c9eea8 7,266,271
+src/lib/services/organisms/__tests__/geo-distribution.test.ts
+  s_f5bc8975cfd981::t_33a396381a698a 6-8
+src/lib/shared-cache.ts
+  s_f5bc8975cfd981::t_16f0136b77efc7 3,302
+src/lib/taxon-view/__tests__/phylo-manifest.test.ts
+  s_f5bc8975cfd981::t_f63b895699afc6 6,16,24,36,43,55,65
+src/lib/vaxpipe/results/__tests__/csv.test.ts
+  s_f5bc8975cfd981::t_2d5d7b24750d12 21-25,27-29,34-35,40,44-45,50,53-54,58-60,65,69,73,77-82,88-89,91-92,97-98,103-107,113,115-116,123,127-129,133,139,146,160,166,179,186,196,204-205,209,211,217
+src/lib/vaxpipe/results/__tests__/format.test.ts
+  s_f5bc8975cfd981::t_67bdaa16993b20 1
+src/lib/views/__tests__/collection-field-contract.test.ts
+  s_f5bc8975cfd981::t_c0a4fc02704de7 34-35,40,454,468-471,523
+src/lib/views/__tests__/field-metadata.test.ts
+  s_f5bc8975cfd981::t_549eefdd0eb813 2-3
+src/lib/views/__tests__/legacy-redirect.test.ts
+  s_f5bc8975cfd981::t_7c0f506fc70374 1-2
+src/lib/views/__tests__/public-facet.test.ts
+  s_f5bc8975cfd981::t_e6f435354be9bd 5
+src/proxy.ts
+  s_f5bc8975cfd981::t_6d45c01c3f3271 5,9,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0b2f7b7f97510293b4fe46aa56aac32ff5c3f72b",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

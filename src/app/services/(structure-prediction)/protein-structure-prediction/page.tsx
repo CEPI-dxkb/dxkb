@@ -1,8 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { HelpCircle } from "lucide-react";
-
 import { useProteinStructurePredictionPage } from "./use-protein-structure-prediction-page";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
 import { fieldErrorMessage } from "@/components/ui/field-error-message";
@@ -14,17 +11,11 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
@@ -34,6 +25,7 @@ import {
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
 import { ServiceFieldLabel } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInfoLabel } from "@/components/services/form-ui/service-label";
 import { ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
@@ -63,20 +55,6 @@ const quickReference =
   "https://www.bv-brc.org/docs/quick_references/services/predict_structure_service.html";
 const tutorial =
   "https://www.bv-brc.org/docs/tutorial/predict_structure/predict_structure.html";
-
-/** A field's help: legacy showed it as the picker's prompt message. */
-function FieldHelp({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger aria-label={`${label} help`}>
-          <HelpCircle className="service-card-tooltip-icon" />
-        </TooltipTrigger>
-        <TooltipContent className="max-w-sm">{children}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
 
 export default function ProteinStructurePredictionPage() {
   const {
@@ -179,14 +157,14 @@ export default function ProteinStructurePredictionPage() {
                     <ServiceInfoLabel
                       field={field}
                       info={
-                        <FieldHelp label="Protein">
+                        <ServiceHelpTip label="Protein">
                           Protein sequence(s) in FASTA format (.fasta, .fa).
                           Multi-chain complexes: include multiple sequences in
                           one file. Maximum 26 sequences and 10,000 total
                           residues per job. Each engine&apos;s own residue cap
                           is lower and is the one that applies. Boltz also
                           accepts a YAML manifest for full feature support.
-                        </FieldHelp>
+                        </ServiceHelpTip>
                       }
                     >
                       Protein
@@ -212,10 +190,10 @@ export default function ProteinStructurePredictionPage() {
                     <ServiceInfoLabel
                       field={field}
                       info={
-                        <FieldHelp label="DNA">
+                        <ServiceHelpTip label="DNA">
                           DNA sequence(s) in FASTA format. Supported by Boltz-2,
                           OpenFold 3, Chai-1, and ESMFold2.
-                        </FieldHelp>
+                        </ServiceHelpTip>
                       }
                     >
                       DNA
@@ -241,10 +219,10 @@ export default function ProteinStructurePredictionPage() {
                     <ServiceInfoLabel
                       field={field}
                       info={
-                        <FieldHelp label="RNA">
+                        <ServiceHelpTip label="RNA">
                           RNA sequence(s) in FASTA format. Supported by Boltz-2,
                           OpenFold 3, Chai-1, and ESMFold2.
-                        </FieldHelp>
+                        </ServiceHelpTip>
                       }
                     >
                       RNA
@@ -403,11 +381,11 @@ export default function ProteinStructurePredictionPage() {
                       <ServiceInfoLabel
                         field={field}
                         info={
-                          <FieldHelp label="MSA File">
+                          <ServiceHelpTip label="MSA File">
                             Pre-computed Multiple Sequence Alignment (.a3m or
                             .sto). The service converts it to each
                             engine&apos;s format; ESMFold2 takes .a3m only.
-                          </FieldHelp>
+                          </ServiceHelpTip>
                         }
                       >
                         MSA File
@@ -440,30 +418,11 @@ export default function ProteinStructurePredictionPage() {
               </ServiceCardTitle>
             </ServiceCardHeader>
             <ServiceCardContent className="space-y-4">
-              <form.Field name="output_path">
-                {(outputPathField) => (
-                  <form.Field name="output_file">
-                    {(outputNameField) => (
-                      <ServiceOutputFields
-                        layout="row"
-                        outputPath={{
-                          value: outputPathField.state.value,
-                          onChange: outputPathField.handleChange,
-                          errors: <FieldErrors field={outputPathField} />,
-                          invalid: fieldErrorMessage(outputPathField) !== null,
-                        }}
-                        outputName={{
-                          value: outputNameField.state.value,
-                          onChange: outputNameField.handleChange,
-                          errors: <FieldErrors field={outputNameField} />,
-                          invalid: fieldErrorMessage(outputNameField) !== null,
-                        }}
-                        onOutputNameValidationChange={setIsOutputNameValid}
-                      />
-                    )}
-                  </form.Field>
-                )}
-              </form.Field>
+              <ServiceFormOutputFields
+                form={form}
+                layout="row"
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
               <p className="rounded-md border-l-4 border-primary bg-muted px-3 py-2 font-mono text-xs break-all">
                 <span className="font-semibold">Result location:</span>{" "}
                 <span>{resultLocation}</span>

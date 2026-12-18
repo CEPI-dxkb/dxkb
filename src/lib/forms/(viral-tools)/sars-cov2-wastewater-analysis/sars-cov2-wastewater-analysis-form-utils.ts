@@ -1,14 +1,4 @@
 import type { SarsCov2WastewaterAnalysisFormData } from "./sars-cov2-wastewater-analysis-form-schema";
-import type { BuildLibraryResult } from "@/lib/forms/tanstack-library-selection";
-import {
-  getPairedLibraryName,
-  getSingleLibraryName,
-} from "@/lib/forms/tanstack-library-selection";
-import type { Library } from "@/types/services";
-
-export interface ToastLike {
-  error: (message: string, opts?: { description?: string }) => void;
-}
 
 /** Invalid chars: - : @ " ' ; [ ] { } | ` */
 export function sanitizeSampleId(value: string): string {
@@ -31,53 +21,6 @@ export function getDefaultSampleIdFromSrr(accession: string): string {
   return sanitizeSampleId(base);
 }
 
-export function handleLibraryError(message: string, toast: ToastLike): void {
-  if (
-    message === "This paired library has already been added" ||
-    message === "This single library has already been added"
-  ) {
-    toast.error("Duplicate library", { description: message });
-    return;
-  }
-  toast.error(message);
-}
-
-export function getPairedLibraryBuildFn(
-  sampleId: string,
-  sampleLevelDate?: string
-): (read1: string, read2: string, id: string) => BuildLibraryResult {
-  return (read1, read2, id) => ({
-    library: {
-      id,
-      name: getPairedLibraryName(read1, read2),
-      type: "paired",
-      files: [read1, read2],
-      sampleId: sampleId.trim() || getDefaultSampleIdFromPath(read1),
-      ...(sampleLevelDate?.trim() && { sampleLevelDate: sampleLevelDate.trim() }),
-    },
-  });
-}
-
-export function getSingleLibraryBuildFn(
-  sampleId: string,
-  sampleLevelDate?: string
-): (read: string) => BuildLibraryResult {
-  return (read) => ({
-    library: {
-      id: read,
-      name: getSingleLibraryName(read),
-      type: "single",
-      files: [read],
-      sampleId: sampleId.trim() || getDefaultSampleIdFromPath(read),
-      ...(sampleLevelDate?.trim() && { sampleLevelDate: sampleLevelDate.trim() }),
-    },
-  });
-}
-
-export function singleLibraryDuplicateMatcher(library: Library, read: string): boolean {
-  return library.id === read && library.type === "single";
-}
-
 export { findNewSraLibraries } from "@/lib/forms/tanstack-library-selection";
 
 export function resolveSampleIdAndDate(
@@ -88,8 +31,8 @@ export function resolveSampleIdAndDate(
   const sampleId =
     sanitizeSampleId(currentSampleId.trim()) ||
     (fallbackPath ? getDefaultSampleIdFromPath(fallbackPath) : "");
-  const sampleLevelDate = currentSampleDate.trim() || undefined;
-  return { sampleId, sampleLevelDate };
+  const sampleLevelDate = currentSampleDate.trim();
+  return sampleLevelDate ? { sampleId, sampleLevelDate } : { sampleId };
 }
 
 export function transformSarsCov2WastewaterParams(

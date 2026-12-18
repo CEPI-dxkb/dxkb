@@ -3,9 +3,9 @@ import { z } from "zod";
 import {
   assemblyAdvancedShape,
   assemblyLibrariesShape,
-  hasReadLibrary,
   needsCanuGenomeSize,
 } from "@/lib/forms/assembly-params";
+import { hasReadLibrary, missingLibraryMessage } from "@/lib/forms/shared-schemas";
 import { formatInteger } from "@/lib/number-format";
 
 export const mobileElementRecipeValues = [
@@ -120,7 +120,7 @@ export const mobileElementDetectionFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["paired_end_libs"],
-        message: "At least one library (paired, single, or SRA) must be provided",
+        message: missingLibraryMessage,
       });
     }
 

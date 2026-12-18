@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/select";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { SingleGenomeSelector } from "@/components/services/single-genome-selector";
 import {
   ServiceCardContent,
@@ -33,7 +33,7 @@ export function ParametersSection({
 }: {
   controller: VariationAnalysisController;
 }) {
-  const { form, outputPath, setIsOutputNameValid } = controller;
+  const { form, setIsOutputNameValid } = controller;
   return (
     <Card>
       <ServiceCardHeader>
@@ -116,33 +116,11 @@ export function ParametersSection({
               </FieldItem>
             )}
           </form.Field>
-          <form.Field name="output_path">
-            {(field) => (
-              <FieldItem>
-                <OutputFolder
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
-          <form.Field name="output_file">
-            {(field) => (
-              <FieldItem>
-                <OutputFolder
-                  variant="name"
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  outputFolderPath={outputPath}
-                  onValidationChange={setIsOutputNameValid}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
+          <ServiceFormOutputFields
+            form={form}
+            className="space-y-6"
+            onOutputNameValidationChange={setIsOutputNameValid}
+          />
         </div>
       </ServiceCardContent>
     </Card>

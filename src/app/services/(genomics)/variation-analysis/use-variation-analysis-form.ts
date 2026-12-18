@@ -13,8 +13,8 @@ import {
 import { variationAnalysisService } from "@/lib/forms/(genomics)/variation-analysis/variation-analysis-service";
 import {
   buildBaseLibraryItem,
-  getPairedLibraryName,
-  getSingleLibraryName,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 
@@ -52,10 +52,6 @@ export function useVariationAnalysisForm() {
       syncLibraries: selection.setLibraries,
     },
   });
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   function handleReset() {
@@ -71,14 +67,7 @@ export function useVariationAnalysisForm() {
     selection.addPairedLibrary({
       read1: pairedRead1,
       read2: pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-        },
-      }),
+      buildLibrary: pairedLibraryBuilder(),
       onError: toast.error,
       onAfterAdd: () => {
         setPairedRead1(null);
@@ -90,14 +79,7 @@ export function useVariationAnalysisForm() {
   function handleSingleLibraryAdd() {
     selection.addSingleLibrary({
       read: singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-        },
-      }),
+      buildLibrary: singleLibraryBuilder(),
       onError: toast.error,
       onAfterAdd: () => { setSingleRead(null); },
     });
@@ -111,7 +93,6 @@ export function useVariationAnalysisForm() {
     pairedRead2,
     singleRead,
     sraResetKey,
-    outputPath,
     canSubmit,
     isOutputNameValid,
     setPairedRead1,

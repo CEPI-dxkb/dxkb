@@ -126,11 +126,8 @@ export function SarsGenomeReadInputs({ page }: { page: SarsGenomePage }) {
             </div>
             <SraRunAccessionWithValidation
               key={page.sraResetKey}
-              title="SRA Run Accession"
-              placeholder="SRR..."
               selectedLibraries={page.selectedLibraries}
               setSelectedLibraries={page.setLibraries}
-              allowDuplicates={false}
             />
             <page.form.Field name="paired_end_libs">
               {(field) => (

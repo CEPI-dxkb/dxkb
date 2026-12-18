@@ -5,7 +5,15 @@ import {
   getPairedLibraryName,
   getSingleLibraryName,
   buildBaseLibraryItem,
+  duplicatePairedLibraryMessage,
+  duplicateSingleLibraryMessage,
   findNewSraLibraries,
+  libraryErrorToast,
+  pairedLibrary,
+  pairedLibraryBuilder,
+  singleLibrary,
+  singleLibraryBuilder,
+  singleLibraryDuplicateMatcher,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 import type { Library } from "@/types/services";
@@ -31,6 +39,119 @@ describe("getSingleLibraryName", () => {
     expect(getSingleLibraryName("/workspace/user/reads.fastq")).toBe(
       "S(reads.fastq)",
     );
+  });
+});
+
+describe("library builders", () => {
+  const read1 = "/ws/r1.fq";
+  const read2 = "/ws/r2.fq";
+
+  it("pairedLibrary builds the core paired library and keeps the extras", () => {
+    expect(pairedLibrary(read1, read2)).toEqual({
+      id: getPairedLibraryId(read1, read2),
+      name: "P(r1.fq, r2.fq)",
+      type: "paired",
+      files: [read1, read2],
+    });
+    expect(pairedLibrary(read1, read2, { platform: "illumina" })).toEqual(
+      expect.objectContaining({ platform: "illumina", type: "paired" }),
+    );
+  });
+
+  it("singleLibrary builds the core single library and keeps the extras", () => {
+    expect(singleLibrary(read1)).toEqual({
+      id: read1,
+      name: "S(r1.fq)",
+      type: "single",
+      files: [read1],
+    });
+    expect(singleLibrary(read1, { sampleId: "s1" })).toEqual(
+      expect.objectContaining({ sampleId: "s1", type: "single" }),
+    );
+  });
+
+  it("pairedLibraryBuilder answers addPairedLibrary's callback with the library", () => {
+    const id = getPairedLibraryId(read1, read2);
+    expect(pairedLibraryBuilder()(read1, read2, id)).toEqual({
+      library: pairedLibrary(read1, read2),
+    });
+    expect(
+      pairedLibraryBuilder({ platform: "infer", interleaved: false })(read1, read2, id)
+        .library,
+    ).toEqual(
+      expect.objectContaining({ id, platform: "infer", interleaved: false }),
+    );
+  });
+
+  it("singleLibraryBuilder answers addSingleLibrary's callback with the library", () => {
+    expect(singleLibraryBuilder()(read1)).toEqual({ library: singleLibrary(read1) });
+    expect(singleLibraryBuilder({ platform: "infer" })(read1).library).toEqual(
+      expect.objectContaining({ id: read1, platform: "infer" }),
+    );
+  });
+
+  it("adds a library through the hook with a shared builder", () => {
+    const form = { setFieldValue: vi.fn() };
+    const { result } = renderHook(() =>
+      useTanstackLibrarySelection({
+        form: form as never,
+        mapLibraryToItem: buildBaseLibraryItem,
+        fields: { paired: "paired", single: "single", srr: "srr" },
+      }),
+    );
+
+    act(() => {
+      result.current.addPairedLibrary({
+        read1,
+        read2,
+        buildLibrary: pairedLibraryBuilder({ platform: "illumina" }),
+      });
+    });
+
+    expect(result.current.selectedLibraries).toEqual([
+      pairedLibrary(read1, read2, { platform: "illumina" }),
+    ]);
+  });
+});
+
+describe("libraryErrorToast", () => {
+  it("shows a duplicate library toast for the paired duplicate message", () => {
+    const toast = { error: vi.fn() };
+    libraryErrorToast(duplicatePairedLibraryMessage, toast);
+    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
+      description: "This paired library has already been added",
+    });
+  });
+
+  it("shows a duplicate library toast for the single duplicate message", () => {
+    const toast = { error: vi.fn() };
+    libraryErrorToast(duplicateSingleLibraryMessage, toast);
+    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
+      description: "This single library has already been added",
+    });
+  });
+
+  it("shows any other message as it is", () => {
+    const toast = { error: vi.fn() };
+    libraryErrorToast("File not found", toast);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("File not found");
+  });
+});
+
+describe("singleLibraryDuplicateMatcher", () => {
+  it("returns true when id and type match", () => {
+    const library = { id: "/ws/reads.fq", type: "single" } as Library;
+    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(true);
+  });
+
+  it("returns false when id matches but type is not single", () => {
+    const library = { id: "/ws/reads.fq", type: "paired" } as Library;
+    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
+  });
+
+  it("returns false when type matches but id differs", () => {
+    const library = { id: "/ws/other.fq", type: "single" } as Library;
+    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
   });
 });
 

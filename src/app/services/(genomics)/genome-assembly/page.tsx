@@ -17,8 +17,10 @@ import {
   type GenomeAssemblyFormData,
 } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema";
 import { genomeAssemblyService } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-service";
-import { rerunGenomeAssemblyAdvancedOptions } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
-import { assemblyLibraryExtra } from "@/lib/forms/assembly-params";
+import {
+  assemblyLibraryExtra,
+  rerunAssemblyAdvancedOptions,
+} from "@/lib/forms/assembly-params";
 import {
   assemblyUiReducer,
   initialAssemblyUiState,
@@ -68,7 +70,7 @@ export default function GenomeAssemblyPage() {
       getLibraryExtra: assemblyLibraryExtra,
       syncLibraries: setLibraries,
       onApply: (data, targetForm) => {
-        const { values, genomeSize } = rerunGenomeAssemblyAdvancedOptions(data);
+        const { values, genomeSize } = rerunAssemblyAdvancedOptions(data);
         for (const [name, value] of Object.entries(values)) {
           targetForm.setFieldValue(name as keyof typeof values, value);
         }
@@ -76,10 +78,6 @@ export default function GenomeAssemblyPage() {
       },
     },
   });
-  const outputPath = useSelector(
-    form.store,
-    (value) => value.values.output_path,
-  );
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
   useEffect(() => {
     submitRef.current = (value) => runtime.submitFormData(value);
@@ -117,7 +115,6 @@ export default function GenomeAssemblyPage() {
             form={form}
             state={state}
             dispatch={dispatch}
-            outputPath={outputPath}
           />
         </div>
         <SelectedLibraries

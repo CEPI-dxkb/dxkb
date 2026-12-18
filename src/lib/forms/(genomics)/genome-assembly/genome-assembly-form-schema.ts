@@ -2,9 +2,12 @@ import { z } from "zod";
 import {
   assemblyAdvancedShape,
   assemblyLibrariesShape,
-  hasReadLibrary,
   needsCanuGenomeSize,
 } from "@/lib/forms/assembly-params";
+import {
+  hasReadLibrary,
+  missingLibraryMessage,
+} from "@/lib/forms/shared-schemas";
 
 export const genomeAssemblyFormSchema = z
   .object({
@@ -18,7 +21,7 @@ export const genomeAssemblyFormSchema = z
   })
   .refine((data) => hasReadLibrary(data), {
     path: ["paired_end_libs"],
-    error: "At least one library (paired, single, or SRA) must be provided",
+    error: missingLibraryMessage,
   })
   .refine((data) => !needsCanuGenomeSize(data), {
     path: ["genome_size"],

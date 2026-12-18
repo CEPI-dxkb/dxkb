@@ -1,6 +1,5 @@
 import type { GenomeAssemblyFormData } from "./genome-assembly-form-schema";
 import {
-  rerunAssemblyAdvancedOptions,
   transformAssemblyAdvanced,
   transformAssemblyLibraries,
 } from "@/lib/forms/assembly-params";
@@ -28,5 +27,3 @@ export function transformGenomeAssemblyParams(
     ...transformAssemblyAdvanced(data),
   };
 }
-
-export const rerunGenomeAssemblyAdvancedOptions = rerunAssemblyAdvancedOptions;

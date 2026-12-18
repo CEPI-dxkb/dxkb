@@ -1,5 +1,4 @@
 import { useSelector } from "@tanstack/react-store";
-import { HelpCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -10,14 +9,8 @@ import {
 } from "@/components/ui/select";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import { fieldErrorMessage } from "@/components/ui/field-error-message";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { TaxIDSelector } from "@/components/taxonomy/tax-id-selector";
 import { TaxonNameSelector } from "@/components/taxonomy/taxon-name-selector";
@@ -28,6 +21,7 @@ import {
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
 import { ServiceFieldLabel } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceRequiredLabel } from "@/components/services/form-ui/service-required-label";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
@@ -49,10 +43,6 @@ export function GenomeAnnotationParameters({
   form,
   onOutputNameValidationChange,
 }: Props) {
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const taxonomyId = useSelector(
     form.store,
     (state) => state.values.taxonomy_id,
@@ -128,19 +118,10 @@ export function GenomeAnnotationParameters({
                 <FieldItem className="sm:w-9/12">
                   <ServiceRequiredLabel>
                     Taxonomy Name
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger aria-label="Help: taxon must be genus level or below">
-                          <HelpCircle className="service-card-tooltip-icon ml-1" />
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-sm">
-                          <p>
-                            Taxon must be specified at the genus level or below
-                            to get the latest protein family predictions.
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    <ServiceHelpTip label="Taxonomy Name" className="ml-1">
+                      Taxon must be specified at the genus level or below
+                      to get the latest protein family predictions.
+                    </ServiceHelpTip>
                   </ServiceRequiredLabel>
                   <TaxonNameSelector
                     value={
@@ -215,33 +196,12 @@ export function GenomeAnnotationParameters({
               </FieldItem>
             )}
           </form.Field>
-          <form.Field name="output_path">
-            {(field) => (
-              <FieldItem>
-                <OutputFolder
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
-          <form.Field name="output_file">
-            {(field) => (
-              <FieldItem>
-                <OutputFolder
-                  variant="name"
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  disabled
-                  outputFolderPath={outputPath}
-                  onValidationChange={onOutputNameValidationChange}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
+          <ServiceFormOutputFields
+            form={form}
+            nameDisabled
+            className="space-y-6"
+            onOutputNameValidationChange={onOutputNameValidationChange}
+          />
         </div>
       </ServiceCardContent>
     </Card>

@@ -52,40 +52,23 @@ vi.mock("@/components/forms/required-form-components", () => ({
   ),
 }));
 
-vi.mock("@/components/services/service-output-fields", () => ({
-  ServiceOutputFields: ({
-    outputPath,
-    outputName,
+vi.mock("@/components/services/output-folder", () => ({
+  default: ({
+    variant,
+    value,
+    onChange,
   }: {
-    outputPath: {
-      value: string;
-      onChange: (value: string) => void;
-      errors?: ReactNode;
-    };
-    outputName: {
-      value: string;
-      onChange: (value: string) => void;
-      errors?: ReactNode;
-    };
+    variant?: "name";
+    value: string;
+    onChange: (value: string) => void;
   }) => (
-    <div>
-      <input
-        aria-label="Output folder"
-        value={outputPath.value}
-        onChange={(e) => {
-          outputPath.onChange(e.target.value);
-        }}
-      />
-      {outputPath.errors}
-      <input
-        aria-label="Output name"
-        value={outputName.value}
-        onChange={(e) => {
-          outputName.onChange(e.target.value);
-        }}
-      />
-      {outputName.errors}
-    </div>
+    <input
+      aria-label={variant === "name" ? "Output name" : "Output folder"}
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+    />
   ),
 }));
 

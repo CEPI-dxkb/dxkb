@@ -3,7 +3,6 @@
 import { Card } from "@/components/ui/card";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { ReadLibraryInputSection } from "@/components/services/read-library-input-section";
 import {
   ServiceCardContent,
@@ -52,14 +51,9 @@ export function LibraryInputSection({
           onSingleReadChange={setSingleRead}
           onAddPairedLibrary={handlePairedLibraryAdd}
           onAddSingleLibrary={handleSingleLibraryAdd}
-        />
-        <SraRunAccessionWithValidation
-          key={sraResetKey}
-          title="SRA Run Accession"
-          placeholder="SRR..."
+          sraResetKey={sraResetKey}
           selectedLibraries={selectedLibraries}
           setSelectedLibraries={setLibraries}
-          allowDuplicates={false}
         />
       </ServiceCardContent>
     </Card>

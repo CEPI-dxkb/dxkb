@@ -1,14 +1,6 @@
-import { HelpCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import SelectedItemsTable from "@/components/services/selected-items-table";
 import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
@@ -19,6 +11,7 @@ import {
   ServiceCardHeader,
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import {
   ServiceLibraryAddButton,
   ServiceLibraryHeader,
@@ -118,11 +111,8 @@ export function AssemblyInputs({
         </ReadInput>
         <SraRunAccessionWithValidation
           key={state.sraResetKey}
-          title="SRA Run Accession"
-          placeholder="SRR..."
           selectedLibraries={libraries}
           setSelectedLibraries={setLibraries}
-          allowDuplicates={false}
         />
       </ServiceCardContent>
     </Card>
@@ -168,18 +158,9 @@ export function SelectedLibraries({
         <ServiceCardHeader>
           <ServiceCardTitle>
             Selected Libraries
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger aria-label="Selected libraries help">
-                  <HelpCircle className="service-card-tooltip-icon" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>
-                    Read files placed here will contribute to a single analysis.
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <ServiceHelpTip label="Selected Libraries">
+              Read files placed here will contribute to a single analysis.
+            </ServiceHelpTip>
           </ServiceCardTitle>
           <ServiceCardDescription>
             Place read files here using the arrow buttons.
@@ -205,13 +186,11 @@ interface ParametersProps {
   form: AssemblyForm;
   state: AssemblyUiState;
   dispatch: React.Dispatch<AssemblyAction>;
-  outputPath: string;
 }
 export function AssemblyParameters({
   form,
   state,
   dispatch,
-  outputPath,
 }: ParametersProps) {
   const paramsForm = asAssemblyParamsForm(form);
   return (
@@ -232,35 +211,13 @@ export function AssemblyParameters({
             form={paramsForm}
             recipes={genomeAssemblyRecipes}
           />
-          <form.Field name="output_path">
-            {(field) => (
-              <FieldItem>
-                <OutputFolder
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
-          <form.Field name="output_file">
-            {(field) => (
-              <FieldItem>
-                <OutputFolder
-                  variant="name"
-                  required
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  outputFolderPath={outputPath}
-                  onValidationChange={(valid) => {
-                    dispatch({ type: "set-output-valid", value: valid });
-                  }}
-                />
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
+          <ServiceFormOutputFields
+            form={form}
+            className="space-y-6"
+            onOutputNameValidationChange={(valid) => {
+              dispatch({ type: "set-output-valid", value: valid });
+            }}
+          />
           <AssemblyAdvancedOptions
             form={paramsForm}
             state={state}

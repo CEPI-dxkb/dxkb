@@ -2,21 +2,14 @@
 
 import React from "react";
 
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from "@/components/ui/tooltip";
 import { RetryButton } from "@/components/errors/retry-button";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { useOutputNameValidation } from "@/hooks/services/use-output-name-validation";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { Spinner } from "@/components/ui/spinner";
 import { isSelectableOutputFolder } from "@/lib/services/workspace/picker-views";
-
-import { HelpCircle } from "lucide-react";
 
 const nameTakenMessage =
   "An object with this name already exists in the selected folder.";
@@ -126,16 +119,9 @@ const OutputFolder = ({
         <div className="flex flex-row items-center gap-2">
           <ServiceLabel>{resolvedTitle}</ServiceLabel>
           {tooltipContent && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger aria-label={`${resolvedTitle} help`}>
-                  <HelpCircle className="service-card-tooltip-icon mb-2" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-sm">
-                  {resolvedTooltipText}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <ServiceHelpTip label={resolvedTitle} className="mb-2">
+              {resolvedTooltipText}
+            </ServiceHelpTip>
           )}
           {required && <span className="text-destructive">*</span>}
         </div>

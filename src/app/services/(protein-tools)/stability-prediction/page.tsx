@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
@@ -57,7 +57,6 @@ const quickReference =
 export default function StabilityPredictionPage() {
   const {
     form,
-    outputPath,
     pdbSource,
     mode,
     isDistanceApplicable,
@@ -409,40 +408,12 @@ export default function StabilityPredictionPage() {
                 />
               </RequiredFormCardTitle>
             </ServiceCardHeader>
-
-            <ServiceCardContent className="space-y-6">
-              <form.Field name="output_path">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      required
-                      value={field.state.value}
-                      onChange={(value) => {
-                        field.handleChange(value);
-                      }}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-
-              <form.Field name="output_file">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      variant="name"
-                      required
-                      value={field.state.value}
-                      onChange={(value) => {
-                        field.handleChange(value);
-                      }}
-                      outputFolderPath={outputPath}
-                      onValidationChange={setIsOutputNameValid}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
+            <ServiceCardContent>
+              <ServiceFormOutputFields
+                form={form}
+                className="space-y-6"
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </ServiceCardContent>
           </Card>
         </div>

@@ -1,5 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useForm } from "@tanstack/react-form";
+import {
+  ServiceFormOutputFields,
+  ServiceOutputFields,
+} from "@/components/services/service-output-fields";
 
 vi.mock("@/components/services/output-folder", () => ({
   default: ({
@@ -10,9 +14,11 @@ vi.mock("@/components/services/output-folder", () => ({
     onValidationChange,
     required,
     invalid,
+    disabled,
   }: {
     required?: boolean;
     invalid?: boolean;
+    disabled?: boolean;
     variant?: "name";
     value: string;
     onChange: (value: string) => void;
@@ -26,6 +32,7 @@ vi.mock("@/components/services/output-folder", () => ({
       <input
         aria-label={variant === "name" ? "output name" : "output path"}
         value={value}
+        disabled={disabled}
         data-output-path={outputFolderPath}
         onChange={(event) => {
           onChange(event.target.value);
@@ -150,5 +157,106 @@ describe("ServiceOutputFields", () => {
         "true",
       );
     });
+  });
+});
+
+describe("ServiceOutputFields nameDisabled", () => {
+  it("disables the name and drops its required mark only", () => {
+    const { container } = render(
+      <ServiceOutputFields
+        nameDisabled
+        outputPath={{ value: "/alice/home", onChange: vi.fn() }}
+        outputName={{ value: "generated", onChange: vi.fn() }}
+        onOutputNameValidationChange={vi.fn()}
+      />,
+    );
+    const [pathFolder, nameFolder] = Array.from(
+      container.querySelectorAll("[data-required]"),
+    );
+    expect(pathFolder).toHaveAttribute("data-required", "true");
+    expect(nameFolder).toHaveAttribute("data-required", "false");
+    expect(screen.getByRole("textbox", { name: "output name" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "output path" })).toBeEnabled();
+  });
+});
+
+describe("ServiceFormOutputFields", () => {
+  function OutputForm({
+    onValidationChange,
+  }: {
+    onValidationChange: (valid: boolean) => void;
+  }) {
+    const form = useForm({
+      defaultValues: { output_path: "", output_file: "", other: 1 },
+      validators: {
+        onSubmit: ({ value }) => ({
+          fields: {
+            ...(value.output_path ? {} : { output_path: "Pick a folder." }),
+            ...(value.output_file ? {} : { output_file: "Name the output." }),
+          },
+        }),
+      },
+    });
+    return (
+      <>
+        <ServiceFormOutputFields
+          form={form}
+          layout="row"
+          onOutputNameValidationChange={onValidationChange}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            void form.handleSubmit();
+          }}
+        >
+          Submit
+        </button>
+      </>
+    );
+  }
+
+  it("binds both fields to the form and passes the name check through", () => {
+    const onValidationChange = vi.fn();
+    render(<OutputForm onValidationChange={onValidationChange} />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "output path" }), {
+      target: { value: "/alice/home/results" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "output name" }), {
+      target: { value: "analysis" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "invalidate" }));
+
+    expect(screen.getByRole("textbox", { name: "output name" })).toHaveAttribute(
+      "data-output-path",
+      "/alice/home/results",
+    );
+    expect(screen.getByRole("textbox", { name: "output path" })).toHaveValue(
+      "/alice/home/results",
+    );
+    expect(screen.getByRole("textbox", { name: "output name" })).toHaveValue("analysis");
+    expect(onValidationChange).toHaveBeenCalledWith(false);
+  });
+
+  it("shows each field's error and marks it invalid after a submit", async () => {
+    const { container } = render(<OutputForm onValidationChange={vi.fn()} />);
+    const folders = () => Array.from(container.querySelectorAll("[data-invalid]"));
+    expect(folders().map((folder) => folder.getAttribute("data-invalid"))).toEqual([
+      "false",
+      "false",
+    ]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText("Pick a folder.")).toBeVisible();
+    expect(screen.getByText("Name the output.")).toBeVisible();
+    expect(folders().map((folder) => folder.getAttribute("data-invalid"))).toEqual([
+      "true",
+      "true",
+    ]);
   });
 });

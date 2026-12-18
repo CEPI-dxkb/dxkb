@@ -1,17 +1,9 @@
-vi.mock("@/lib/forms/tanstack-library-selection", () => ({
-  getPairedLibraryName: vi.fn((r1: string, r2: string) => r1 + " & " + r2),
-  getSingleLibraryName: vi.fn((r: string) => r),
-}));
 vi.mock("@/types/services", () => ({}));
 
 import {
   sanitizeSampleId,
   getDefaultSampleIdFromPath,
   getDefaultSampleIdFromSrr,
-  handleLibraryError,
-  getPairedLibraryBuildFn,
-  getSingleLibraryBuildFn,
-  singleLibraryDuplicateMatcher,
   resolveSampleIdAndDate,
   transformSarsCov2WastewaterParams,
 } from "../sars-cov2-wastewater-analysis-form-utils";
@@ -65,36 +57,6 @@ describe("getDefaultSampleIdFromSrr", () => {
   });
 });
 
-describe("handleLibraryError", () => {
-  it("shows duplicate library toast for paired duplicate message", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError(
-      "This paired library has already been added",
-      toast,
-    );
-    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
-      description: "This paired library has already been added",
-    });
-  });
-
-  it("shows duplicate library toast for single duplicate message", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError(
-      "This single library has already been added",
-      toast,
-    );
-    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
-      description: "This single library has already been added",
-    });
-  });
-
-  it("shows generic error toast for other messages", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError("Something went wrong", toast);
-    expect(toast.error).toHaveBeenCalledWith("Something went wrong");
-  });
-});
-
 describe("resolveSampleIdAndDate", () => {
   it("sanitizes and returns the provided sample id", () => {
     const result = resolveSampleIdAndDate("my-sample", "");
@@ -116,9 +78,15 @@ describe("resolveSampleIdAndDate", () => {
     expect(result.sampleLevelDate).toBe("2024-01-15");
   });
 
-  it("omits sampleLevelDate when date is whitespace-only", () => {
+  it("trims sampleLevelDate", () => {
+    const result = resolveSampleIdAndDate("sample", " 2024-01-15 ");
+    expect(result).toEqual({ sampleId: "sample", sampleLevelDate: "2024-01-15" });
+  });
+
+  it("omits the sampleLevelDate key when date is whitespace-only", () => {
     const result = resolveSampleIdAndDate("sample", "   ");
-    expect(result.sampleLevelDate).toBeUndefined();
+    expect(result).toEqual({ sampleId: "sample" });
+    expect(result).not.toHaveProperty("sampleLevelDate");
   });
 });
 
@@ -270,73 +238,5 @@ describe("transformSarsCov2WastewaterParams", () => {
 
     expect(lib).not.toHaveProperty("title");
     expect(lib).not.toHaveProperty("sample_level_date");
-  });
-});
-
-describe("getPairedLibraryBuildFn", () => {
-  it("builds a paired library with sampleId and sampleLevelDate", () => {
-    const buildFn = getPairedLibraryBuildFn("mySample", "2024-01-15");
-    const result = buildFn("/ws/r1.fq", "/ws/r2.fq", "p1");
-
-    expect(result.library).toEqual(
-      expect.objectContaining({
-        id: "p1",
-        type: "paired",
-        files: ["/ws/r1.fq", "/ws/r2.fq"],
-        sampleId: "mySample",
-        sampleLevelDate: "2024-01-15",
-      }),
-    );
-  });
-
-  it("falls back to path-derived sampleId when sampleId is empty", () => {
-    const buildFn = getPairedLibraryBuildFn("", undefined);
-    const result = buildFn("/ws/reads_R1.fq", "/ws/reads_R2.fq", "p1");
-
-    expect(result.library).toEqual(
-      expect.objectContaining({
-        sampleId: "reads_R1",
-      }),
-    );
-    expect((result.library as unknown as Record<string, unknown>).sampleLevelDate).toBeUndefined();
-  });
-});
-
-describe("getSingleLibraryBuildFn", () => {
-  it("builds a single library with sampleId", () => {
-    const buildFn = getSingleLibraryBuildFn("mySample", "2024-06-01");
-    const result = buildFn("/ws/reads.fq");
-
-    expect(result.library).toEqual(
-      expect.objectContaining({
-        id: "/ws/reads.fq",
-        type: "single",
-        sampleId: "mySample",
-        sampleLevelDate: "2024-06-01",
-      }),
-    );
-  });
-
-  it("falls back to path-derived sampleId when empty", () => {
-    const buildFn = getSingleLibraryBuildFn("");
-    const result = buildFn("/ws/sample.fq");
-
-    expect(result.library).toEqual(
-      expect.objectContaining({
-        sampleId: "sample",
-      }),
-    );
-  });
-});
-
-describe("singleLibraryDuplicateMatcher", () => {
-  it("returns true when id and type match", () => {
-    const library = { id: "/ws/reads.fq", type: "single" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(true);
-  });
-
-  it("returns false when id matches but type differs", () => {
-    const library = { id: "/ws/reads.fq", type: "paired" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
   });
 });

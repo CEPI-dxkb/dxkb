@@ -43,13 +43,6 @@ export type AssemblyAdvancedValues = z.infer<
   z.ZodObject<typeof assemblyAdvancedShape>
 >;
 
-export function hasReadLibrary(data: AssemblyLibrariesValues): boolean {
-  const hasPaired = (data.paired_end_libs?.length ?? 0) > 0;
-  const hasSingle = (data.single_end_libs?.length ?? 0) > 0;
-  const hasSrr = (data.srr_ids?.length ?? 0) > 0;
-  return hasPaired || hasSingle || hasSrr;
-}
-
 /** Canu cannot run without an expected genome size. */
 export function needsCanuGenomeSize(data: {
   recipe?: string;

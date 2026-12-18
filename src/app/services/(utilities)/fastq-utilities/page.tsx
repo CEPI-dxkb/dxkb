@@ -172,11 +172,8 @@ export default function FastqUtilitiesPage() {
 
               <SraRunAccessionWithValidation
                 key={sraResetKey}
-                title="SRA Run Accession"
-                placeholder="SRR..."
                 selectedLibraries={selectedLibraries}
                 setSelectedLibraries={setLibraries}
-                allowDuplicates={false}
               />
 
               <form.Field name="paired_end_libs">

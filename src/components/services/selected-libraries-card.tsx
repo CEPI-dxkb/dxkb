@@ -1,18 +1,12 @@
-import { HelpCircle } from "lucide-react";
 import SelectedItemsTable from "@/components/services/selected-items-table";
 import { Card } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   ServiceCardContent,
   ServiceCardDescription,
   ServiceCardHeader,
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { getLibraryTypeLabel } from "@/lib/forms/shared-schemas";
 
 interface SelectedLibrary {
@@ -37,16 +31,9 @@ export function SelectedLibrariesCard({
       <ServiceCardHeader>
         <ServiceCardTitle>
           Selected Libraries
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger aria-label="Help: place read files using arrow buttons">
-                <HelpCircle className="service-card-tooltip-icon" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Place read files here using the arrow buttons</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <ServiceHelpTip label="Selected Libraries">
+            Place read files here using the arrow buttons
+          </ServiceHelpTip>
         </ServiceCardTitle>
         <ServiceCardDescription>
           Place read files here using the arrow buttons.

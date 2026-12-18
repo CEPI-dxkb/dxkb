@@ -1,18 +1,11 @@
 "use client";
 
-import { HelpCircle } from "lucide-react";
 import { useProteinMpnnPage } from "./use-proteinmpnn-page";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
 import { fieldErrorMessage } from "@/components/ui/field-error-message";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -25,7 +18,7 @@ import { RadioGroupItem } from "@/components/ui/radio-group";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
@@ -36,6 +29,7 @@ import {
   ServiceCardTitle,
 } from "@/components/services/form-ui/service-card";
 import { ServiceFieldLabel } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceNumberInput } from "@/components/services/form-ui/service-number-input";
 import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
@@ -257,18 +251,11 @@ export default function ProteinMpnnPage() {
                         <ServiceFieldLabel field={field} className="mb-0!">
                           Chains
                         </ServiceFieldLabel>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger aria-label="Chains help">
-                              <HelpCircle className="service-card-tooltip-icon" />
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-sm">
-                              Leave blank to design all chains. To design only
-                              some, enter their chain letters separated by
-                              spaces, e.g. A B C.
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
+                        <ServiceHelpTip label="Chains">
+                          Leave blank to design all chains. To design only
+                          some, enter their chain letters separated by
+                          spaces, e.g. A B C.
+                        </ServiceHelpTip>
                       </div>
                       <ServiceInput
                         id={field.name}
@@ -494,30 +481,11 @@ export default function ProteinMpnnPage() {
         <div className="md:col-span-12">
           <Card>
             <ServiceCardContent>
-              <form.Field name="output_path">
-                {(outputPathField) => (
-                  <form.Field name="output_file">
-                    {(outputNameField) => (
-                      <ServiceOutputFields
-                        layout="row"
-                        outputPath={{
-                          value: outputPathField.state.value,
-                          onChange: outputPathField.handleChange,
-                          errors: <FieldErrors field={outputPathField} />,
-                          invalid: fieldErrorMessage(outputPathField) !== null,
-                        }}
-                        outputName={{
-                          value: outputNameField.state.value,
-                          onChange: outputNameField.handleChange,
-                          errors: <FieldErrors field={outputNameField} />,
-                          invalid: fieldErrorMessage(outputNameField) !== null,
-                        }}
-                        onOutputNameValidationChange={setIsOutputNameValid}
-                      />
-                    )}
-                  </form.Field>
-                )}
-              </form.Field>
+              <ServiceFormOutputFields
+                form={form}
+                layout="row"
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </ServiceCardContent>
           </Card>
         </div>

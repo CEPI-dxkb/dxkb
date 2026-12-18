@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { baseLibrarySchema } from "@/lib/forms/shared-schemas";
+import {
+  baseLibrarySchema,
+  hasReadLibrary,
+  missingLibraryMessage,
+} from "@/lib/forms/shared-schemas";
 
 export const sarsCov2PlatformSchema = z.enum([
   "illumina",
@@ -128,13 +132,10 @@ export const sarsCov2GenomeAnalysisFormSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.input_type === "reads") {
-      const hasPaired = data.paired_end_libs && data.paired_end_libs.length > 0;
-      const hasSingle = data.single_end_libs && data.single_end_libs.length > 0;
-      const hasSrr = data.srr_ids && data.srr_ids.length > 0;
-      if (!hasPaired && !hasSingle && !hasSrr) {
+      if (!hasReadLibrary(data)) {
         ctx.addIssue({
           code: "custom",
-          message: "At least one library (paired, single, or SRA) must be provided",
+          message: missingLibraryMessage,
           path: ["paired_end_libs"],
         });
       }

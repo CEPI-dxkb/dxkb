@@ -1,10 +1,9 @@
 "use client";
 
-import { HelpCircle } from "lucide-react";
 import type { TaxonomicClassificationController } from "./use-taxonomic-classification-controller";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
@@ -16,14 +15,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { ServiceCardHeader } from "@/components/services/form-ui/service-card";
 import { ServiceFieldLabel } from "@/components/services/form-ui/service-field";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInfoLabel } from "@/components/services/form-ui/service-label";
 import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
@@ -137,7 +131,6 @@ export function ClassificationParametersCard({
     sequenceType,
     analysisTypeOptions,
     databaseOptions,
-    outputPath,
     setState,
   } = controller;
   return (
@@ -163,19 +156,10 @@ export function ClassificationParametersCard({
                     id={`${field.name}-label`}
                     htmlFor={undefined}
                     info={
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger aria-label="Help: select sequencing type for input reads">
-                            <HelpCircle className="service-card-tooltip-icon" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>
-                              Select the sequencing type according to your
-                              input reads
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                      <ServiceHelpTip label="Sequencing Type">
+                        Select the sequencing type according to your input
+                        reads
+                      </ServiceHelpTip>
                     }
                   >
                     Sequencing Type
@@ -366,39 +350,10 @@ export function ClassificationParametersCard({
                 )}
               </form.Field>
             </div>
-            <div className="flex flex-col space-y-4">
-              <form.Field name="output_path">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      required
-                      value={field.state.value}
-                      onChange={(value) => {
-                        field.handleChange(value);
-                      }}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-              <form.Field name="output_file">
-                {(field) => (
-                  <FieldItem className="w-full">
-                    <OutputFolder
-                      variant="name"
-                      required
-                      value={field.state.value}
-                      onChange={(value) => {
-                        field.handleChange(value);
-                      }}
-                      outputFolderPath={outputPath}
-                      onValidationChange={setState("isOutputNameValid")}
-                    />
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-            </div>
+            <ServiceFormOutputFields
+              form={form}
+              onOutputNameValidationChange={setState("isOutputNameValid")}
+            />
           </div>
         </CardContent>
       </Card>

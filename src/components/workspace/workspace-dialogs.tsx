@@ -3,6 +3,7 @@
 import type { RefObject } from "react";
 import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
 import { useDeleteFolderCheck } from "@/hooks/services/workspace/use-delete-folder-check";
+import type { WorkspaceDialogBusy } from "@/hooks/services/workspace/use-workspace-dialog-handlers";
 import type { WorkspaceActionId } from "./workspace-action-bar";
 import {
   LazyCopyToDialog,
@@ -44,7 +45,7 @@ export function preloadTileDialog(actionId: WorkspaceActionId): void {
 interface WorkspaceDialogsProps {
   currentUserWorkspaceRoot: string;
   currentDirectoryPath: string;
-  isDialogLoading: boolean;
+  dialogBusy: WorkspaceDialogBusy;
   onConfirmDelete: () => Promise<void>;
   onCopyConfirm: (destPath: string) => Promise<void>;
   onCreateFolder: (name: string) => Promise<void>;
@@ -62,7 +63,7 @@ interface WorkspaceDialogsProps {
 export function WorkspaceDialogs({
   currentUserWorkspaceRoot,
   currentDirectoryPath,
-  isDialogLoading,
+  dialogBusy,
   onConfirmDelete,
   onCopyConfirm,
   onCreateFolder,
@@ -79,7 +80,7 @@ export function WorkspaceDialogs({
   // The folder check starts with the dialog's open, while its code may still be loading.
   const deleteFolderCheck = useDeleteFolderCheck(
     opened.delete?.items ?? [],
-    activeType === "delete" && !isDialogLoading,
+    activeType === "delete" && !dialogBusy.delete,
   );
 
   const closeDialog = (open: boolean) => {
@@ -95,7 +96,7 @@ export function WorkspaceDialogs({
           sourceItems={opened.copy.items}
           currentUserWorkspaceRoot={currentUserWorkspaceRoot}
           onConfirm={onCopyConfirm}
-          isCopying={activeType === "copy" && isDialogLoading}
+          isCopying={dialogBusy.copy}
           mode={opened.copy.mode}
           finalFocus={
             opened.copy.mode === "move" ? tileRefs.move : tileRefs.copy
@@ -108,7 +109,7 @@ export function WorkspaceDialogs({
           onOpenChange={closeDialog}
           item={opened.editType.item}
           onConfirm={onEditTypeConfirm}
-          isUpdating={activeType === "editType" && isDialogLoading}
+          isUpdating={dialogBusy.editType}
           finalFocus={tileRefs.editType}
         />
       )}
@@ -118,7 +119,7 @@ export function WorkspaceDialogs({
           open={activeType === "createFolder"}
           onOpenChange={closeDialog}
           onCreate={onCreateFolder}
-          isCreating={activeType === "createFolder" && isDialogLoading}
+          isCreating={dialogBusy.createFolder}
         />
       )}
       {opened.createWorkspace && (
@@ -127,7 +128,7 @@ export function WorkspaceDialogs({
           open={activeType === "createWorkspace"}
           onOpenChange={closeDialog}
           onCreate={onCreateWorkspace}
-          isCreating={activeType === "createWorkspace" && isDialogLoading}
+          isCreating={dialogBusy.createWorkspace}
         />
       )}
       {opened.upload && (
@@ -155,7 +156,7 @@ export function WorkspaceDialogs({
         <LazyDeleteConfirmDialog
           open={activeType === "delete"}
           onOpenChange={closeDialog}
-          isDeleting={activeType === "delete" && isDialogLoading}
+          isDeleting={dialogBusy.delete}
           pendingDeleteSelection={opened.delete.items}
           folderCheck={deleteFolderCheck}
           onConfirmDelete={() => {

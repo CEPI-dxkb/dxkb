@@ -617,6 +617,94 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
+  describe("dialogBusy", () => {
+    const idle = {
+      delete: false,
+      copy: false,
+      editType: false,
+      createFolder: false,
+      createWorkspace: false,
+    };
+    const item = makeItem({ name: "busy.txt", path: "/testuser/home/busy.txt" });
+    type Handlers = ReturnType<typeof useWorkspaceDialogHandlers>;
+
+    it.each([
+      {
+        busy: "delete" as const,
+        method: "delete" as const,
+        dialog: { type: "delete", items: [item] },
+        start: (handlers: Handlers) => {
+          void handlers.handleConfirmDelete();
+        },
+      },
+      {
+        busy: "copy" as const,
+        method: "copy" as const,
+        dialog: { type: "copy", items: [item], mode: "copy" },
+        start: (handlers: Handlers) => {
+          void handlers.handleCopyConfirm("/testuser/home/dest");
+        },
+      },
+      {
+        busy: "editType" as const,
+        method: "updateObjectType" as const,
+        dialog: { type: "editType", item },
+        start: (handlers: Handlers) => {
+          handlers.handleEditTypeConfirm("csv");
+        },
+      },
+      {
+        busy: "createFolder" as const,
+        method: "createFolder" as const,
+        dialog: { type: "createFolder" },
+        start: (handlers: Handlers) => {
+          void handlers.handleCreateFolder("New Folder");
+        },
+      },
+      {
+        busy: "createWorkspace" as const,
+        method: "createFolder" as const,
+        dialog: { type: "createWorkspace" },
+        start: (handlers: Handlers) => {
+          void handlers.handleCreateWorkspace("New Workspace");
+        },
+      },
+    ])(
+      "marks only the $busy dialog busy while its own mutation is pending",
+      async ({ busy, method, dialog, start }) => {
+        mockActiveDialog.value = dialog;
+        const repo = new InMemoryWorkspaceRepository();
+        let finish: () => void = () => undefined;
+        vi.spyOn(repo, method).mockReturnValue(
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+        );
+
+        const { result } = renderHook(
+          () => useWorkspaceDialogHandlers(defaultOptions()),
+          { wrapper: makeWrapper(repo) },
+        );
+        expect(result.current.dialogBusy).toEqual(idle);
+
+        act(() => {
+          start(result.current);
+        });
+        await waitFor(() => {
+          expect(result.current.dialogBusy).toEqual({ ...idle, [busy]: true });
+        });
+
+        await act(async () => {
+          finish();
+          await Promise.resolve();
+        });
+        await waitFor(() => {
+          expect(result.current.dialogBusy).toEqual(idle);
+        });
+      },
+    );
+  });
+
   it("handleConfirmDelete returns early when dialog type is not delete", async () => {
     mockActiveDialog.value = { type: "copy", items: [], mode: "copy" };
     const repo = new InMemoryWorkspaceRepository();

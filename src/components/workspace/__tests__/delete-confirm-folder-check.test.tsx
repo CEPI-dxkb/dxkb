@@ -70,7 +70,13 @@ function Harness({ onConfirmDelete }: { onConfirmDelete: () => Promise<void> }) 
       <WorkspaceDialogs
         currentUserWorkspaceRoot="/alice@bvbrc"
         currentDirectoryPath="/alice@bvbrc/home"
-        isDialogLoading={false}
+        dialogBusy={{
+          delete: false,
+          copy: false,
+          editType: false,
+          createFolder: false,
+          createWorkspace: false,
+        }}
         onConfirmDelete={onConfirmDelete}
         onCopyConfirm={vi.fn(() => Promise.resolve())}
         onCreateFolder={vi.fn(() => Promise.resolve())}

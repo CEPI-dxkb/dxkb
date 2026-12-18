@@ -21,6 +21,14 @@ import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
 import { useUpdateObjectType } from "@/hooks/services/workspace/use-update-object-type";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 
+export interface WorkspaceDialogBusy {
+  delete: boolean;
+  copy: boolean;
+  editType: boolean;
+  createFolder: boolean;
+  createWorkspace: boolean;
+}
+
 export interface UseWorkspaceDialogHandlersOptions {
   currentDirectoryPath: string;
   currentUserWorkspaceRoot: string;
@@ -267,17 +275,18 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
     updateObjectType.mutate({ item, newType });
   };
 
-  const isDialogLoading =
-    deleteMutation.isPending ||
-    copyMutation.isPending ||
-    createFolderMutation.isPending ||
-    createWorkspaceMutation.isPending ||
-    updateObjectType.isPending;
+  const dialogBusy: WorkspaceDialogBusy = {
+    delete: deleteMutation.isPending,
+    copy: copyMutation.isPending,
+    editType: updateObjectType.isPending,
+    createFolder: createFolderMutation.isPending,
+    createWorkspace: createWorkspaceMutation.isPending,
+  };
 
   return {
     dialogState: state,
     dialogDispatch: dispatch,
-    isDialogLoading,
+    dialogBusy,
     handleConfirmDelete,
     handleCopyConfirm,
     handleCreateFolder,

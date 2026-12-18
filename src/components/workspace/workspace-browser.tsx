@@ -386,7 +386,7 @@ function useWorkspaceBrowser({
   });
 
   const {
-    isDialogLoading,
+    dialogBusy,
     handleConfirmDelete,
     handleCopyConfirm,
     handleCreateFolder,
@@ -539,15 +539,9 @@ function useWorkspaceBrowser({
   const loadingActionIds: WorkspaceActionId[] = [
     ...(isDownloading ? (["download"] as const) : []),
     ...(isViewingGroup ? (["view"] as const) : []),
-    ...(isDialogLoading && activeDialog?.type === "delete"
-      ? (["delete"] as const)
-      : []),
-    ...(isDialogLoading && activeDialog?.type === "copy"
-      ? (["copy", "move"] as const)
-      : []),
-    ...(isDialogLoading && activeDialog?.type === "editType"
-      ? (["editType"] as const)
-      : []),
+    ...(dialogBusy.delete ? (["delete"] as const) : []),
+    ...(dialogBusy.copy ? (["copy", "move"] as const) : []),
+    ...(dialogBusy.editType ? (["editType"] as const) : []),
     ...(isFavoriting ? (["favorite"] as const) : []),
   ];
   const busyTile = dialogPending ? dialogTile(activeDialog) : undefined;
@@ -594,7 +588,7 @@ function useWorkspaceBrowser({
         <WorkspaceDialogs
           currentUserWorkspaceRoot={currentUserWorkspaceRoot}
           currentDirectoryPath={currentDirectoryPath}
-          isDialogLoading={isDialogLoading}
+          dialogBusy={dialogBusy}
           onConfirmDelete={handleConfirmDelete}
           onCopyConfirm={handleCopyConfirm}
           onCreateFolder={handleCreateFolder}

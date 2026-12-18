@@ -102,7 +102,7 @@ function CreateNamedForm({
         >
           {isCreating ? (
             <>
-              <Spinner className="mr-2 size-3.5 shrink-0" />
+              <Spinner aria-hidden className="mr-2 size-3.5 shrink-0" />
               Creating…
             </>
           ) : (

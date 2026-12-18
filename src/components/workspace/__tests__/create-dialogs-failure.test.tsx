@@ -43,7 +43,7 @@ const outage = () =>
 
 function Harness({ kind }: { kind: "folder" | "workspace" }) {
   const { state, dispatch } = useWorkspaceDialog();
-  const { handleCreateFolder, handleCreateWorkspace, isDialogLoading } =
+  const { handleCreateFolder, handleCreateWorkspace, dialogBusy } =
     useWorkspaceDialogHandlers({
       currentDirectoryPath: "/alice@bvbrc/home",
       currentUserWorkspaceRoot: "/alice@bvbrc",
@@ -71,14 +71,14 @@ function Harness({ kind }: { kind: "folder" | "workspace" }) {
         open={state.activeDialog?.type === "createFolder"}
         onOpenChange={close}
         onCreate={handleCreateFolder}
-        isCreating={isDialogLoading}
+        isCreating={dialogBusy.createFolder}
       />
       <CreateNamedDialog
         noun="Workspace"
         open={state.activeDialog?.type === "createWorkspace"}
         onOpenChange={close}
         onCreate={handleCreateWorkspace}
-        isCreating={isDialogLoading}
+        isCreating={dialogBusy.createWorkspace}
       />
     </>
   );

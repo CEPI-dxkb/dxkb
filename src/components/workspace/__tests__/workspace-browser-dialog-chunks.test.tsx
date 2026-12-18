@@ -8,11 +8,12 @@ import {
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
+import type { InMemoryFixtures } from "@/test-helpers/in-memory-workspace-repository";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 // A control whose dialog's chunk is still on its way. Every test takes a fresh copy of the
 // Workspace (`vi.resetModules()`), so each dialog's chunk starts cold whatever ran before, and
-// holds the Delete, Copy, Upload, Edit type and Download options chunks until it releases or fails them.
+// holds the Delete, Copy, Upload, Edit type, Share and Download options chunks until it releases or fails them.
 
 // jsdom lays nothing out, so the real virtualizer would draw no table rows.
 vi.mock("@tanstack/react-virtual", async () =>
@@ -85,6 +86,7 @@ type GatedDialog =
   | "copy"
   | "upload"
   | "editType"
+  | "share"
   | "downloadOptions";
 
 let gates: Record<GatedDialog, ChunkGate>;
@@ -104,6 +106,7 @@ beforeEach(async () => {
     copy: heldGate(),
     upload: heldGate(),
     editType: heldGate(),
+    share: heldGate(),
     downloadOptions: heldGate(),
   };
   editTypeLoads = 0;
@@ -129,6 +132,10 @@ beforeEach(async () => {
     await gates.downloadOptions.promise;
     return importOriginal();
   });
+  vi.doMock("../share-dialog", async (importOriginal) => {
+    await gates.share.promise;
+    return importOriginal();
+  });
   fresh = {
     browser: await import("../workspace-browser"),
     panelContext: await import("@/contexts/workspace-panel-context"),
@@ -149,15 +156,31 @@ afterEach(async () => {
 
 const loadTimeout = { timeout: 5_000 };
 
+const homeFixtures: InMemoryFixtures = {
+  directories: {
+    "/alice@bvbrc/home": [
+      { name: "a.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
+      { name: "b.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
+    ],
+  },
+};
+
+// The workspace list: one workspace of Alice's own, the only kind Share opens for.
+const workspaceListFixtures: InMemoryFixtures = {
+  directories: {
+    "/alice@bvbrc": [
+      { name: "Project", type: "folder", size: 0, ownerId: "alice@bvbrc" },
+    ],
+  },
+  permissions: { "/alice@bvbrc/Project": [["global_permission", "n"]] },
+};
+
 function renderHome() {
-  const repository = new fresh.repository.InMemoryWorkspaceRepository({
-    directories: {
-      "/alice@bvbrc/home": [
-        { name: "a.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
-        { name: "b.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
-      ],
-    },
-  });
+  renderBrowser("home", homeFixtures);
+}
+
+function renderBrowser(mode: "home" | "shared", fixtures: InMemoryFixtures) {
+  const repository = new fresh.repository.InMemoryWorkspaceRepository(fixtures);
   const { queryClient } = fresh.react.createQueryClientHarness();
   const UiPreferencesWrapper = fresh.react.createUiPreferencesWrapper({});
   const { WorkspacePanelProvider } = fresh.panelContext;
@@ -178,8 +201,8 @@ function renderHome() {
   const { WorkspaceBrowser } = fresh.browser;
   render(
     <WorkspaceBrowser
-      key="home-"
-      mode="home"
+      key={`${mode}-`}
+      mode={mode}
       username="alice@bvbrc"
       path=""
       workspaceGuideUrl="https://example.test/workspace-guide"
@@ -319,6 +342,29 @@ describe("a Workspace control whose dialog's chunk is still loading", { timeout:
       ),
     ).toBeInTheDocument();
     expect(downloadTile).not.toHaveAttribute("aria-busy");
+  });
+
+  it("spins the Share tile on the workspace list until the Share dialog mounts", async () => {
+    renderBrowser("shared", workspaceListFixtures);
+    fireEvent.click(
+      await screen.findByRole("row", { name: /Project/ }, loadTimeout),
+    );
+    const shareTile = await runnableTile("Share");
+    const deleteTile = await runnableTile("Delete");
+
+    fireEvent.click(shareTile);
+    await waitFor(() => {
+      expect(shareTile).toHaveAttribute("aria-busy", "true");
+    }, loadTimeout);
+    expect(shareTile).not.toHaveAttribute("aria-disabled", "true");
+    expect(deleteTile).not.toHaveAttribute("aria-busy");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    gates.share.release();
+    expect(
+      await screen.findByRole("dialog", { name: "Share Project" }, loadTimeout),
+    ).toBeInTheDocument();
+    expect(shareTile).not.toHaveAttribute("aria-busy");
   });
 
   it("spins Upload, pressed in the toolbar, until its dialog mounts", async () => {

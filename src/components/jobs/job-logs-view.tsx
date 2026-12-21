@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
@@ -11,8 +10,8 @@ import { formatFileSize } from "@/lib/services/workspace/helpers";
 import {
   JobOutputError,
   outputLabels,
-  refetchFinalOutput,
   tailLog,
+  useRefreshEarlierOutput,
   type OutputType,
 } from "./job-log-tail";
 import { TextPaneActions } from "./text-pane-actions";
@@ -82,18 +81,12 @@ function LogBody({
  * when someone looks.
  */
 export function JobLogsView({ jobId }: { jobId: string }) {
-  const queryClient = useQueryClient();
+  useRefreshEarlierOutput(jobId, true);
   const [outputType, setOutputType] = useState<OutputType>("stdout");
   const [wrap, setWrap] = useState(true);
   const stdout = useJobOutput(jobId, "stdout", true);
   const stderr = useJobOutput(jobId, "stderr", true);
   const outputs = { stdout, stderr };
-
-  // An output cached for 60 s from an earlier view may predate the job's last lines, so refresh once, as
-  // `JobLogTail` does; the first read just started is cancelled too, since it could be answered without them.
-  useEffect(() => {
-    void refetchFinalOutput(queryClient, jobId);
-  }, [jobId, queryClient]);
 
   const current = outputs[outputType].data;
   const label = outputLabels[outputType];

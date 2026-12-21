@@ -654,6 +654,27 @@ describe("JobLiveView", () => {
     });
   });
 
+  it("reads a failed job's error output once when the page opens on it", async () => {
+    serveTasks([task("failed")]);
+    const requests = { stdout: 0, stderr: 0 };
+    server.use(
+      http.get(stdoutUrl, () => {
+        requests.stdout += 1;
+        return text("");
+      }),
+      http.get(stderrUrl, () => {
+        requests.stderr += 1;
+        return text("Running blastp\nFATAL: database not found\n");
+      }),
+    );
+
+    renderView();
+
+    await findCodeMirrorText(excerptName);
+    await settleBackgroundWork();
+    expect(requests).toEqual({ stdout: 0, stderr: 1 });
+  });
+
   it("condenses an errored job's error output to its last 20 lines, numbered from where they start in the whole output", async () => {
     const lines = Array.from({ length: 200 }, (_, i) => `stderr line ${String(i)}`);
     // `error` is a failed status as `failed` is: it gets the alert and the excerpt.

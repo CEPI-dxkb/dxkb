@@ -308,6 +308,44 @@ describe("RcsbEntryIdInput", () => {
       });
     });
 
+    it("reloads with retry=1 when Retry is pressed while the next prefix's read is unanswered", async () => {
+      const reads: string[] = [];
+      const user = await typeDuringOutage(reads);
+      const arrived: string[] = [];
+      let release = noop;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get("*/api/rcsb/entry-ids", async ({ request }) => {
+          const { search, searchParams } = new URL(request.url);
+          arrived.push(search);
+          if (!searchParams.has("retry")) await held;
+        }),
+        ...rcsbEntryIdHandlers(manyIds, reads),
+      );
+      await user.type(box(), "1");
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(arrived).toEqual(["?prefix=1A41&page=0"]);
+      });
+      expect(screen.getByText(outage)).toBeVisible();
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+
+      await waitFor(() => {
+        expect(reads.at(-1)).toBe("?prefix=1A41&page=0&retry=1");
+      });
+      await waitFor(() => {
+        expect(screen.queryByText(outage)).toBeNull();
+      });
+      await user.click(box());
+      await waitFor(() => {
+        expect(optionTexts()).toEqual(["1A41"]);
+      });
+      release();
+    });
+
     it("keeps the alert, and Retry works again, when the reload fails too", async () => {
       const reads: string[] = [];
       const user = await typeDuringOutage(reads);

@@ -54,6 +54,24 @@ function heldList(listed: readonly string[]) {
   };
 }
 
+/** Reads of the route without `retry=1` wait for `release`; every read is noted in `arrived` and falls through to the next handler. */
+function normalReadsHeld(arrived: string[]) {
+  let release = noop;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    release: () => {
+      release();
+    },
+    handler: http.get("*/api/rcsb/entry-ids", async ({ request }) => {
+      const { search, searchParams } = new URL(request.url);
+      arrived.push(search);
+      if (!searchParams.has("retry")) await held;
+    }),
+  };
+}
+
 describe("usePdbIdUnknown", () => {
   it("flags a well-formed ID that RCSB does not list", async () => {
     server.use(...rcsbEntryIdHandlers(ids));
@@ -259,6 +277,100 @@ describe("useRcsbEntryIdPage", () => {
       expect(result.current).toMatchObject({
         page: { prefix: "1AB", items: ["1ABC", "1ABD"] },
         error: null,
+      });
+    });
+  });
+
+  it("sends the retry with retry=1 while the next prefix's read is unanswered, then lists its IDs", async () => {
+    server.use(...rcsbEntryIdHandlers(rcsbDown));
+    const { queryClient, wrapper } = createQueryClientHarness();
+    const { result, rerender } = renderHook(
+      ({ prefix }) => useRcsbEntryIdPage(prefix, 0),
+      { initialProps: { prefix: "1A" }, wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.error).toMatch(outage);
+    });
+
+    const arrived: string[] = [];
+    const gate = normalReadsHeld(arrived);
+    server.use(gate.handler, ...rcsbEntryIdHandlers(ids));
+    rerender({ prefix: "1AB" });
+    await waitFor(() => {
+      expect(arrived).toEqual(["?prefix=1AB&page=0"]);
+    });
+    expect(result.current.error).toMatch(outage);
+
+    const failedAfterRetry: unknown[] = [];
+    const unsubscribe = queryClient.getQueryCache().subscribe(({ query }) => {
+      if (query.state.status === "error") failedAfterRetry.push(query.state.error);
+    });
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => {
+      expect(arrived.at(-1)).toBe("?prefix=1AB&page=0&retry=1");
+    });
+    await waitFor(() => {
+      expect(result.current).toMatchObject({
+        page: { prefix: "1AB", items: ["1ABC", "1ABD"] },
+        error: null,
+        retrying: false,
+      });
+    });
+
+    gate.release();
+    await settleBackgroundWork();
+    expect(result.current).toMatchObject({
+      page: { prefix: "1AB" },
+      error: null,
+      retrying: false,
+    });
+
+    rerender({ prefix: "1ABC" });
+    await waitFor(() => {
+      expect(result.current.page).toMatchObject({
+        prefix: "1ABC",
+        items: ["1ABC"],
+      });
+    });
+    expect(result.current.error).toBeNull();
+    unsubscribe();
+    expect(failedAfterRetry).toEqual([]);
+  });
+
+  it("sends the retry with retry=1 while a refresh of the failed read is unanswered", async () => {
+    server.use(...rcsbEntryIdHandlers(rcsbDown));
+    const { queryClient, wrapper } = createQueryClientHarness();
+    const { result } = renderHook(() => useRcsbEntryIdPage("1A", 0), {
+      wrapper,
+    });
+    await waitFor(() => {
+      expect(result.current.error).toMatch(outage);
+    });
+
+    const arrived: string[] = [];
+    const gate = normalReadsHeld(arrived);
+    server.use(gate.handler, ...rcsbEntryIdHandlers(ids));
+    act(() => {
+      void queryClient.refetchQueries({ queryKey: ["rcsb", "entryIds", "page"] });
+    });
+    await waitFor(() => {
+      expect(arrived).toEqual(["?prefix=1A&page=0"]);
+    });
+    expect(result.current.error).toMatch(outage);
+
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => {
+      expect(arrived.at(-1)).toBe("?prefix=1A&page=0&retry=1");
+    });
+    await waitFor(() => {
+      expect(result.current).toMatchObject({
+        page: { items: ["1ABC", "1ABD"] },
+        error: null,
+        retrying: false,
       });
     });
   });

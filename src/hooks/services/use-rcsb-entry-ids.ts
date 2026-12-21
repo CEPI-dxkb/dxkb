@@ -66,10 +66,16 @@ export function useRcsbEntryIdPage(prefix: string, page: number) {
       error: query.error ?? heldError,
       isFetching: query.isFetching,
       // `retry=1` makes the route forget its cached failure; failed verdicts then ask again.
-      refetch: () =>
-        queryClient
+      // A read of this key already in flight would be joined and send no `retry=1`, so this one silently replaces it.
+      refetch: () => {
+        const queryKey = pageKey(prefix, page);
+        void queryClient.cancelQueries(
+          { queryKey, exact: true },
+          { revert: false, silent: true },
+        );
+        return queryClient
           .query({
-            queryKey: pageKey(prefix, page),
+            queryKey,
             queryFn: ({ signal }) =>
               fetchEntryIdPage(prefix, page, signal, true),
             staleTime: 0,
@@ -78,7 +84,8 @@ export function useRcsbEntryIdPage(prefix: string, page: number) {
           .then(
             () => queryClient.invalidateQueries({ queryKey: verdictKeyRoot }),
             noop,
-          ),
+          );
+      },
     },
     `${prefix}:${String(page)}`,
   );

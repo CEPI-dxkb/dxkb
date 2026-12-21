@@ -63,7 +63,7 @@ test.describe("Follow the system color mode", () => {
           subtree: true,
         });
         new PerformanceObserver((list, observer) => {
-          if (list.getEntriesByName("first-paint").length === 0) return;
+          if (list.getEntries().length === 0) return;
           Object.assign(window, {
             firstFrameTheme: {
               value: document.documentElement.getAttribute("data-theme"),

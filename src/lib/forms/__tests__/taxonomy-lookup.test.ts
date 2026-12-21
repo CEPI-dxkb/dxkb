@@ -8,7 +8,6 @@ import {
   useTaxonomyLookupFailure,
 } from "@/lib/forms/taxonomy-lookup";
 import { server } from "@/test-helpers/msw-server";
-import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const taxonomyUrl = "*/api/services/taxonomy";
 const outage = () =>
@@ -128,6 +127,7 @@ describe("applyTaxonomyIdWithLookup", () => {
       }),
     );
     const form = fakeTaxonomyForm();
+    const getFieldValue = vi.spyOn(form, "getFieldValue");
     const onResolved = vi.fn();
 
     applyTaxonomyIdWithLookup("83332", form, { onResolved });
@@ -135,7 +135,9 @@ describe("applyTaxonomyIdWithLookup", () => {
     form.setFieldValue("taxonomy_id", "1773");
     form.setFieldValue("scientific_name", "Mycobacterium tuberculosis");
     releaseLookup.resolve(undefined);
-    await settleBackgroundWork();
+    await vi.waitFor(() => {
+      expect(getFieldValue).toHaveBeenCalledWith("taxonomy_id");
+    });
 
     expect(form.getFieldValue("scientific_name")).toBe(
       "Mycobacterium tuberculosis",

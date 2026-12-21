@@ -25,6 +25,7 @@ import {
   parseIdGroupContent,
   type IdGroupContent,
 } from "../id-group";
+import type { ShareChanges } from "../share-rules";
 import type {
   AppendToIdGroupInput,
   ArchiveRequest,
@@ -170,6 +171,26 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
       baseUrl: this.baseUrl,
     });
     return parseListPermissions(raw);
+  }
+
+  async setPermissions(path: string, changes: ShareChanges): Promise<void> {
+    await rpc({
+      method: "Workspace.set_permissions",
+      params: [
+        {
+          path,
+          permissions: changes.users.map(({ user, permission }) => [
+            user,
+            permission,
+          ]),
+          ...(changes.global === null
+            ? {}
+            : { new_global_permission: changes.global }),
+        },
+      ],
+      baseUrl: this.baseUrl,
+      allowMissingResult: true,
+    });
   }
 
   async createFolder(path: string): Promise<void> {

@@ -6,10 +6,10 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 const workspaceDir = resolve(__dirname, "..");
 
 // The Workspace's dialogs load on first open through `lazy-workspace-dialogs.tsx`: a value import
-// puts them (the copy dialog with its folder browser, the download, type, delete, upload and
+// puts them (the copy dialog with its folder browser, the download, type, share, delete, upload and
 // create dialogs) back in the Workspace route's first-load chunk.
 const dialogModule =
-  /^@\/components\/workspace\/(?:copy-to-dialog|create-named-dialog|delete-confirm-dialog|download-options-dialog|edit-type-dialog|upload-dialog)$/;
+  /^@\/components\/workspace\/(?:copy-to-dialog|create-named-dialog|delete-confirm-dialog|download-options-dialog|edit-type-dialog|share-dialog|upload-dialog)$/;
 
 // The Columns menu's list and the Type pill (with the value list both draw) load on first use,
 // through `lazy-columns-menu.tsx` and `lazy-active-filter-pill.tsx`.

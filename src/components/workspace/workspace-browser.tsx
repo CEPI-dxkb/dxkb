@@ -104,6 +104,8 @@ function dialogTile(dialog: ActiveDialog): WorkspaceActionId | undefined {
       return "delete";
     case "editType":
       return "editType";
+    case "share":
+      return "share";
     case "downloadOptions":
       return "download";
     case "copy":
@@ -193,6 +195,7 @@ function useWorkspaceBrowser({
   const copyTileRef = useRef<HTMLButtonElement>(null);
   const moveTileRef = useRef<HTMLButtonElement>(null);
   const editTypeTileRef = useRef<HTMLButtonElement>(null);
+  const shareTileRef = useRef<HTMLButtonElement>(null);
   const deleteTileRef = useRef<HTMLButtonElement>(null);
 
   const isHome = mode === "home";
@@ -522,6 +525,7 @@ function useWorkspaceBrowser({
           username={username}
           viewMode="shared"
           sort={sort}
+          listsWorkspaces={isAtSharedRoot}
         />
       );
     }
@@ -562,6 +566,7 @@ function useWorkspaceBrowser({
     copy: copyTileRef,
     move: moveTileRef,
     editType: editTypeTileRef,
+    share: shareTileRef,
     delete: deleteTileRef,
   };
 
@@ -577,6 +582,7 @@ function useWorkspaceBrowser({
           loadingActionIds={loadingActionIds}
           busyActionIds={busyTile ? [busyTile] : []}
           readOnly={isPublic}
+          listsWorkspaces={isAtSharedRoot}
           onAction={handleAction}
           onActionIntent={preloadTileDialog}
           actionRefs={tileRefs}

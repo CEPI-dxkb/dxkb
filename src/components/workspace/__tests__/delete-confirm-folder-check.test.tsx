@@ -88,6 +88,7 @@ function Harness({ onConfirmDelete }: { onConfirmDelete: () => Promise<void> }) 
           copy: tileRef,
           move: tileRef,
           editType: tileRef,
+          share: tileRef,
           delete: tileRef,
         }}
       />

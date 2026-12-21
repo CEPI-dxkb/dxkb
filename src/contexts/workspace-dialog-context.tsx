@@ -13,6 +13,7 @@ export type ActiveDialog =
   | { type: "delete"; items: WorkspaceItem[] }
   | { type: "copy"; items: WorkspaceItem[]; mode: "copy" | "move" }
   | { type: "editType"; item: WorkspaceItem }
+  | { type: "share"; item: WorkspaceItem }
   | { type: "createFolder" }
   | { type: "createWorkspace" }
   | { type: "upload"; files?: File[] }
@@ -41,6 +42,7 @@ export type WorkspaceDialogAction =
   | { type: "OPEN_DELETE"; items: WorkspaceItem[] }
   | { type: "OPEN_COPY"; items: WorkspaceItem[]; mode: "copy" | "move" }
   | { type: "OPEN_EDIT_TYPE"; item: WorkspaceItem }
+  | { type: "OPEN_SHARE"; item: WorkspaceItem }
   | { type: "OPEN_CREATE_FOLDER" }
   | { type: "OPEN_CREATE_WORKSPACE" }
   | { type: "OPEN_UPLOAD"; files?: File[] }
@@ -64,6 +66,8 @@ function nextActiveDialog(
       return { type: "copy", items: action.items, mode: action.mode };
     case "OPEN_EDIT_TYPE":
       return { type: "editType", item: action.item };
+    case "OPEN_SHARE":
+      return { type: "share", item: action.item };
     case "OPEN_CREATE_FOLDER":
       return { type: "createFolder" };
     case "OPEN_CREATE_WORKSPACE":

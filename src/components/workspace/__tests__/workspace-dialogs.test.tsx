@@ -11,6 +11,7 @@ type DialogsModule = typeof import("../workspace-dialogs");
 type ContextModule = typeof import("@/contexts/workspace-dialog-context");
 type LazyModule = typeof import("../lazy-workspace-dialogs");
 type QueryModule = typeof import("@tanstack/react-query");
+type AuthModule = typeof import("@/lib/auth/provider");
 
 interface Gate {
   promise: Promise<void>;
@@ -34,11 +35,12 @@ function createGate(): Gate {
 // The Delete dialog's module resolves only once its gate opens; the others load at once. Each test
 // starts with a fresh module registry, fresh mocks and a closed gate.
 const deleteGate = createGate();
-const loads = { delete: 0, editType: 0, copy: 0, downloadOptions: 0 };
+const loads = { delete: 0, editType: 0, copy: 0, downloadOptions: 0, share: 0 };
 let dialogs: DialogsModule;
 let context: ContextModule;
 let lazy: LazyModule;
 let query: QueryModule;
+let auth: AuthModule;
 
 beforeEach(async () => {
   deleteGate.reset();
@@ -46,6 +48,7 @@ beforeEach(async () => {
   loads.editType = 0;
   loads.copy = 0;
   loads.downloadOptions = 0;
+  loads.share = 0;
   vi.resetModules();
   vi.doMock("../delete-confirm-dialog", async (importOriginal) => {
     loads.delete += 1;
@@ -54,6 +57,10 @@ beforeEach(async () => {
   });
   vi.doMock("../edit-type-dialog", async (importOriginal) => {
     loads.editType += 1;
+    return importOriginal();
+  });
+  vi.doMock("../share-dialog", async (importOriginal) => {
+    loads.share += 1;
     return importOriginal();
   });
   vi.doMock("../download-options-dialog", async (importOriginal) => {
@@ -90,9 +97,15 @@ beforeEach(async () => {
   lazy = await import("../lazy-workspace-dialogs");
   // From the same fresh registry as the dialogs, so its provider is the one their hooks read.
   query = await import("@tanstack/react-query");
-  // The Delete dialog lists the selected folder to learn whether it is empty.
+  auth = await import("@/lib/auth/provider");
+  // The Delete dialog lists the selected folder to learn whether it is empty; Share reads who has access.
   server.use(
-    jsonRpcHandler("*/api/services/workspace", { "Workspace.ls": [{}] }).handler,
+    jsonRpcHandler("*/api/services/workspace", {
+      "Workspace.ls": [{}],
+      "Workspace.list_permissions": [
+        { "/alice@bvbrc/Project": [["global_permission", "n"]] },
+      ],
+    }).handler,
   );
 });
 
@@ -106,6 +119,16 @@ const folder: WorkspaceItem = {
   path: "/alice@bvbrc/home/My Project",
   type: "folder",
   size: 0,
+  permissions: { user: "o" },
+};
+
+const workspace: WorkspaceItem = {
+  id: "workspace-1",
+  name: "Project",
+  path: "/alice@bvbrc/Project",
+  type: "folder",
+  size: 0,
+  ownerId: "alice@bvbrc",
   permissions: { user: "o" },
 };
 
@@ -124,6 +147,7 @@ function Harness({ dialogBusy }: { dialogBusy: WorkspaceDialogBusy }) {
   const copyRef = useRef<HTMLButtonElement>(null);
   const moveRef = useRef<HTMLButtonElement>(null);
   const editTypeRef = useRef<HTMLButtonElement>(null);
+  const shareRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
   return (
     <>
@@ -153,6 +177,15 @@ function Harness({ dialogBusy }: { dialogBusy: WorkspaceDialogBusy }) {
         }}
       >
         Edit type
+      </button>
+      <button
+        ref={shareRef}
+        type="button"
+        onClick={() => {
+          dispatch({ type: "OPEN_SHARE", item: workspace });
+        }}
+      >
+        Share
       </button>
       <button
         ref={deleteRef}
@@ -186,6 +219,7 @@ function Harness({ dialogBusy }: { dialogBusy: WorkspaceDialogBusy }) {
           copy: copyRef,
           move: moveRef,
           editType: editTypeRef,
+          share: shareRef,
           delete: deleteRef,
         }}
       />
@@ -198,11 +232,15 @@ function renderDialogs(busy: Partial<WorkspaceDialogBusy> = {}) {
     defaultOptions: { queries: { retry: false } },
   });
   return render(
-    <query.QueryClientProvider client={queryClient}>
-      <context.WorkspaceDialogProvider>
-        <Harness dialogBusy={{ ...idleBusy, ...busy }} />
-      </context.WorkspaceDialogProvider>
-    </query.QueryClientProvider>,
+    <auth.AuthBoundary
+      user={{ id: "alice", username: "alice", realm: "bvbrc", email: "alice@example.test" }}
+    >
+      <query.QueryClientProvider client={queryClient}>
+        <context.WorkspaceDialogProvider>
+          <Harness dialogBusy={{ ...idleBusy, ...busy }} />
+        </context.WorkspaceDialogProvider>
+      </query.QueryClientProvider>
+    </auth.AuthBoundary>,
   );
 }
 
@@ -214,7 +252,13 @@ describe("WorkspaceDialogs", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
 
-    expect(loads).toEqual({ delete: 0, editType: 0, copy: 0, downloadOptions: 0 });
+    expect(loads).toEqual({
+      delete: 0,
+      editType: 0,
+      copy: 0,
+      downloadOptions: 0,
+      share: 0,
+    });
   });
 
   it("opens Delete on the first press once its code lands, with focus inside, and Escape hands focus back to the tile", async () => {
@@ -271,6 +315,30 @@ describe("WorkspaceDialogs", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(editTypeTile).toHaveFocus();
+  });
+
+  it("hands focus back to Share when its dialog closes", async () => {
+    deleteGate.open();
+    const user = userEvent.setup();
+    renderDialogs();
+
+    const shareTile = screen.getByRole("button", { name: "Share" });
+    await user.click(shareTile);
+    const dialog = await screen.findByRole(
+      "dialog",
+      { name: "Share Project" },
+      importWait,
+    );
+    expect(
+      await within(dialog).findByText("Not shared with anyone yet."),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(shareTile).toHaveFocus();
+    expect(loads.share).toBe(1);
   });
 
   it("keeps Edit type's Save disabled while a dialog update is in flight", async () => {
@@ -364,7 +432,7 @@ describe("WorkspaceDialogs", () => {
     ["msaViewer", null],
     ["rename", null],
     ["favorite", null],
-    ["share", null],
+    ["share", "share"],
   ] as const)("a %s tile's intent loads %s", async (actionId, loaded) => {
     dialogs.preloadTileDialog(actionId);
 
@@ -379,6 +447,7 @@ describe("WorkspaceDialogs", () => {
       editType: loaded === "editType" ? 1 : 0,
       copy: loaded === "copy" ? 1 : 0,
       downloadOptions: loaded === "downloadOptions" ? 1 : 0,
+      share: loaded === "share" ? 1 : 0,
     });
   });
 });

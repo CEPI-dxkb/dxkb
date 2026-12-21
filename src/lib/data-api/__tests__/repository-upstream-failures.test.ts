@@ -131,7 +131,7 @@ describe("ServerDataRepository upstream failures", () => {
   it("keeps the newer Data API's own message when it refuses a scope as too broad", async () => {
     // Past 150,000 genomes the newer Data API answers a cross-collection join
     // with a 400 and an actionable message; the tab's error Alert must show it
-    // as written, not a generic failure. The status mapping is not pinned here.
+    // as written, not a generic failure.
     const joinTooBroad = {
       status: 400,
       message:
@@ -146,6 +146,7 @@ describe("ServerDataRepository upstream failures", () => {
         HttpResponse.json(joinTooBroad, {
           status: 400,
           statusText: "Bad Request",
+          headers: { "cf-ray": "a6be00dd2bee1103-ORD" },
         }),
       ),
     );
@@ -160,10 +161,111 @@ describe("ServerDataRepository upstream failures", () => {
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(DataApiError);
-    expect((error as Error).message).toBe(joinTooBroad.message);
-    // The route hands the browser the same text, which the client shows as is.
-    await expect(dataApiErrorResponse(error).json()).resolves.toMatchObject({
+    expect(error).toMatchObject({
+      status: 400,
+      code: "join_too_broad",
+      message: joinTooBroad.message,
+      upstreamStatus: 400,
+      reference: "a6be00dd2bee1103-ORD",
+      details: { genomeCount: 1319386, limit: 150000, taxonId: "2" },
+    });
+    const response = dataApiErrorResponse(error);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
       error: joinTooBroad.message,
+      code: "join_too_broad",
+      upstreamStatus: 400,
+      reference: "a6be00dd2bee1103-ORD",
+      genomeCount: 1319386,
+      limit: 150000,
+      taxonId: "2",
+    });
+  });
+
+  it("keeps a refusal whose counts are unreadable as a message-only 502", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(
+          { status: 400, message: "Too broad.", error: "join_too_broad" },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_error",
+      message: "Too broad.",
+    });
+  });
+
+  it("keeps a 400 with counts but no join_too_broad marker as a 502", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(
+          {
+            status: 400,
+            message: "Bad request.",
+            genomeCount: 1319386,
+            limit: 150000,
+            taxonId: "2",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_error",
+      message: "Bad request.",
+    });
+  });
+
+  it("keeps a marked refusal answered with a 500 as a 502", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(
+          {
+            status: 500,
+            message: "Too broad.",
+            error: "join_too_broad",
+            genomeCount: 1319386,
+            limit: 150000,
+            taxonId: "2",
+          },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_error",
     });
   });
 
@@ -351,6 +453,54 @@ describe("ServerDataRepository upstream failures", () => {
       code: "upstream_error",
       message: "undefined field genus_x",
     });
+  });
+
+  it("reports the status the data service answered and its edge reference beside the route's own", async () => {
+    server.use(
+      http.get(genomeUrl, () =>
+        HttpResponse.json(
+          { error: { msg: "undefined field genus_x" } },
+          { status: 500, headers: { "cf-ray": "a6be00dd2bee1103-ORD" } },
+        ),
+      ),
+    );
+
+    const error = await readCollection().catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      status: 502,
+      upstreamStatus: 500,
+      reference: "a6be00dd2bee1103-ORD",
+    });
+    await expect(dataApiErrorResponse(error).json()).resolves.toMatchObject({
+      upstreamStatus: 500,
+      reference: "a6be00dd2bee1103-ORD",
+    });
+  });
+
+  it("falls back to a gateway's request id and drops a reference that is not plain text", async () => {
+    server.use(
+      http.get(genomeUrl, () =>
+        HttpResponse.json(
+          { error: "boom" },
+          { status: 500, headers: { "x-request-id": "req-7f3a.9" } },
+        ),
+      ),
+    );
+    await expect(readCollection()).rejects.toMatchObject({
+      reference: "req-7f3a.9",
+    });
+
+    server.use(
+      http.get(genomeUrl, () =>
+        HttpResponse.json(
+          { error: "boom" },
+          { status: 500, headers: { "x-request-id": "bad value <b>" } },
+        ),
+      ),
+    );
+    const error = await readCollection().catch((caught: unknown) => caught);
+    expect(error).toHaveProperty("reference", undefined);
   });
 
   it("keeps the failed host on the cause, for the route's log", async () => {

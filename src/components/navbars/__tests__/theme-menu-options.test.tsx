@@ -43,35 +43,33 @@ describe("NavbarThemeSwitcher / ThemeMenuOptions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lists the three themes with the current one checked", async () => {
-    localStorage.setItem("theme", "bvbrc-light");
+  it("lists Light and Dark with the current mode checked and no Theme group", async () => {
+    localStorage.setItem("theme", "dxkb-light");
     renderSwitcher();
     await openMenu();
 
-    const themes = screen.getByRole("group", { name: "Theme" });
+    const modes = screen.getByRole("group", { name: "Color mode" });
     const options = Array.from(
-      themes.querySelectorAll('[role="menuitemradio"]'),
+      modes.querySelectorAll('[role="menuitemradio"]'),
     ).map((option) => option.textContent);
-    expect(options).toEqual(["DXKB", "BV-BRC", "Violet"]);
-    expect(screen.getByRole("menuitemradio", { name: "BV-BRC" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(options).toEqual(["Light", "Dark"]);
     expect(screen.getByRole("menuitemradio", { name: "Light" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.queryByRole("group", { name: "Theme" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(2);
   });
 
-  it("checks Dark and the current theme when a dark theme is active", async () => {
-    localStorage.setItem("theme", "bvbrc-dark");
+  it("checks Dark when a dark theme is active", async () => {
+    localStorage.setItem("theme", "dxkb-dark");
     renderSwitcher();
     await openMenu();
 
-    expect(screen.getByRole("menuitemradio", { name: "BV-BRC" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
     expect(screen.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -82,8 +80,8 @@ describe("NavbarThemeSwitcher / ThemeMenuOptions", () => {
     );
   });
 
-  it("switches the mode and keeps the theme", async () => {
-    localStorage.setItem("theme", "violet-light");
+  it("switches the mode", async () => {
+    localStorage.setItem("theme", "dxkb-light");
     renderSwitcher();
     const user = await openMenu();
 
@@ -92,36 +90,10 @@ describe("NavbarThemeSwitcher / ThemeMenuOptions", () => {
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute(
         "data-theme",
-        "violet-dark",
+        "dxkb-dark",
       );
     });
-    expect(localStorage.getItem("theme")).toBe("violet-dark");
-  });
-
-  it("switches the theme and keeps the mode", async () => {
-    localStorage.setItem("theme", "dxkb-dark");
-    renderSwitcher();
-    const user = await openMenu();
-
-    await user.click(screen.getByRole("menuitemradio", { name: "BV-BRC" }));
-
-    await waitFor(() => {
-      expect(document.documentElement).toHaveAttribute(
-        "data-theme",
-        "bvbrc-dark",
-      );
-    });
-  });
-
-  it("paints each preview with its own theme in the current mode", async () => {
-    localStorage.setItem("theme", "dxkb-dark");
-    const { baseElement } = renderSwitcher();
-    await openMenu();
-
-    const previews = Array.from(
-      baseElement.querySelectorAll('[role="menuitemradio"] [data-theme]'),
-    ).map((preview) => preview.getAttribute("data-theme"));
-    expect(previews).toEqual(["dxkb-dark", "bvbrc-dark", "violet-dark"]);
+    expect(localStorage.getItem("theme")).toBe("dxkb-dark");
   });
 
   it("moves a visitor on a retired theme to DXKB in the same mode", async () => {

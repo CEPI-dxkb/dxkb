@@ -1,10 +1,15 @@
-const { useNextstrainInventory, useViralFamily, useViralTreeXml } = vi.hoisted(
-  () => ({
+const { preloadArchaeopteryx, useNextstrainInventory, useViralFamily, useViralTreeXml } =
+  vi.hoisted(() => ({
+    preloadArchaeopteryx: vi.fn(),
     useNextstrainInventory: vi.fn(),
     useViralFamily: vi.fn(),
     useViralTreeXml: vi.fn(),
-  }),
-);
+  }));
+
+vi.mock("@/lib/phylogeny/archaeopteryx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/phylogeny/archaeopteryx")>()),
+  preloadArchaeopteryx,
+}));
 
 vi.mock("../use-phylogeny-data", () => ({
   useNextstrainInventory,
@@ -131,6 +136,27 @@ describe("ViralPhylogenyPanel", () => {
     expect(screen.getByText("Archaeopteryx: XML HA (HA)")).toBeInTheDocument();
   });
 
+  it("starts loading Archaeopteryx when an Archaeopteryx tree opens, and not for Auspice", () => {
+    render(
+      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
+    );
+
+    fireEvent.click(
+      within(row("XML HA (HA)")).getByRole("button", {
+        name: "Open Auspice HA (HA) in Auspice",
+      }),
+    );
+    expect(preloadArchaeopteryx).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /back to trees/i }));
+    fireEvent.click(
+      within(row("XML HA (HA)")).getByRole("button", {
+        name: "Open XML HA (HA) in Archaeopteryx",
+      }),
+    );
+    expect(preloadArchaeopteryx).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a defensive dead state for an invalid inventoried identifier", () => {
     useViralFamily.mockReturnValue({
       data: {
@@ -200,6 +226,7 @@ describe("ViralPhylogenyPanel", () => {
         screen.getByText("The tree reference contains an invalid URL."),
       ).toBeInTheDocument();
       expect(useViralTreeXml).toHaveBeenLastCalledWith(null);
+      expect(preloadArchaeopteryx).not.toHaveBeenCalled();
       expect(screen.queryByText(/^Archaeopteryx:/)).toBeNull();
     },
   );

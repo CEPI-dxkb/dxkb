@@ -7,6 +7,7 @@ import { SectionError } from "@/components/organisms/shared/section-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
+import { preloadArchaeopteryx } from "@/lib/phylogeny/archaeopteryx";
 import { viewerUrl } from "@/lib/phylogeny/nextstrain-dataset";
 import { choiceKey, type ViralTreeChoice } from "@/lib/phylogeny/viral-facets";
 import { resolvePhylogenyUrl } from "@/lib/services/organisms/phylogeny";
@@ -88,6 +89,12 @@ export function ViralPhylogenyPanel({
         }
         focusChoiceKey={lastChoiceKey}
         onOpen={(nextChoice) => {
+          if (
+            nextChoice.viewer === "archaeopteryx" &&
+            resolvePhylogenyUrl(nextChoice.ref.path) !== null
+          ) {
+            preloadArchaeopteryx();
+          }
           setLastChoiceKey(choiceKey(nextChoice));
           setChoice(nextChoice);
         }}

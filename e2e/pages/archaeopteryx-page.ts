@@ -31,9 +31,21 @@ export class ArchaeopteryxPage {
     this.loadingOverlay = this.frame.locator(":scope > .absolute.inset-0");
   }
 
-  async goto(taxonId: string): Promise<void> {
+  /** Opens the Phylogeny tab without waiting for the tree. */
+  async visit(taxonId: string): Promise<void> {
     await this.page.goto(`/taxonomy/${taxonId}?tab=phylogeny`);
+  }
+
+  async goto(taxonId: string): Promise<void> {
+    await this.visit(taxonId);
     await this.waitForTree();
+  }
+
+  /** The loader publishes `window.forester` once the viewer's first batch of libraries is in. */
+  async waitForViewerLibraries(): Promise<void> {
+    await this.page.waitForFunction(() => "forester" in window, undefined, {
+      timeout: 30_000,
+    });
   }
 
   async waitForTree(): Promise<void> {

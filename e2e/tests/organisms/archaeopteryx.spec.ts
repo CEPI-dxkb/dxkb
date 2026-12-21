@@ -213,4 +213,30 @@ test.describe("Archaeopteryx phylogeny viewer", () => {
     expect(svgText).toContain("<svg");
     expect(svgText).toContain("Leaf A");
   });
+
+  test("loads the viewer's libraries while the tree file is still downloading", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page);
+    await page.route("**/api/phylogeny/bacterial-trees/**", (route) =>
+      route.continue(),
+    );
+    let releaseTree: () => void = () => undefined;
+    const treeHeld = new Promise<void>((resolve) => {
+      releaseTree = resolve;
+    });
+    await page.route(
+      /\/api\/content\/bvbrc_phylogeny_tab\/phyloxml\/regression\.xml$/,
+      async (route) => {
+        await treeHeld;
+        await route.fulfill({ contentType: "application/xml", body: treeXml });
+      },
+    );
+
+    const tree = new ArchaeopteryxPage(page);
+    await tree.visit("234");
+    await tree.waitForViewerLibraries();
+    releaseTree();
+    await tree.waitForTree();
+  });
 });

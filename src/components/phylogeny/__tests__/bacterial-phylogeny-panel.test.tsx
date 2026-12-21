@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -11,6 +12,15 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { BacterialPhylogenyPanel } from "../bacterial-phylogeny-panel";
+import { preloadArchaeopteryx } from "@/lib/phylogeny/archaeopteryx";
+
+vi.mock("@/lib/phylogeny/archaeopteryx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/phylogeny/archaeopteryx")>()),
+  preloadArchaeopteryx: vi.fn(),
+}));
+
+const treeFileUrl =
+  "https://www.bv-brc.org/api/content/bvbrc_phylogeny_tab/phyloxml/ecoli.xml";
 
 const treePath = "/api/phylogeny/bacterial-trees/562";
 const outageMessage =
@@ -43,6 +53,7 @@ describe("BacterialPhylogenyPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("No published tree")).toBeInTheDocument();
+    expect(preloadArchaeopteryx).not.toHaveBeenCalled();
     expect(calls).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -86,5 +97,35 @@ describe("BacterialPhylogenyPanel", () => {
 
     expect(await screen.findByText("No published tree")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts the viewer's download once the dictionary names a tree, before the file arrives", async () => {
+    let releaseTree: () => void = () => undefined;
+    const treeHeld = new Promise<void>((resolve) => {
+      releaseTree = resolve;
+    });
+    server.use(
+      http.get(treePath, () => HttpResponse.json({ filename: "ecoli.xml" })),
+      http.get(treeFileUrl, async () => {
+        await treeHeld;
+        return new HttpResponse("missing", { status: 404 });
+      }),
+    );
+
+    render(<BacterialPhylogenyPanel taxonId={562} taxonName="Escherichia coli" />, {
+      wrapper: createQueryClientWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(preloadArchaeopteryx).toHaveBeenCalledTimes(1);
+    });
+    expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+
+    act(() => {
+      releaseTree();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Phylogeny could not be loaded",
+    );
   });
 });

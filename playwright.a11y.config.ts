@@ -42,6 +42,7 @@ export default defineConfig({
   outputDir: ".misc/a11y-results",
   use: {
     baseURL,
+    colorScheme: "light",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

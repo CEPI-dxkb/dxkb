@@ -54,6 +54,7 @@ e2e/
     viewer-3d.spec.ts           # Mol* /viewer/structure container + WebGL canvas paint
     viewer-msa.spec.ts          # /viewer/msa: alignment + derived tree, tree notices, refused `..` path (no read), legacy /view/MSATree link, toolbar, Shift + drag selection
     search-keyboard.spec.ts     # Navbar SearchBar and command palette keyboard journeys
+    theme-system.spec.ts        # Follow the OS color mode: pre-paint `data-theme`, live OS flips, Light/Dark vs System, saved explicit theme
     visual/visual.spec.ts       # Screenshot baselines
   __snapshots__/                # Visual regression baselines (per browser)
 ```
@@ -214,6 +215,8 @@ The workflow has two matrix groups:
 Each group opens its own PR (`chore/e2e-har-refresh-read-only` / `chore/e2e-har-refresh-write`). Some journeys depend on seeded fixtures on the test account — see [`e2e/scripts/journeys/README.md`](./scripts/journeys/README.md) for the catalogue and seeding requirements.
 
 ## Visual regression
+
+Both Playwright configs set `colorScheme: "light"` explicitly (Playwright's default): a visitor with no saved theme follows the OS (`dxkb-dark` under a dark OS), so the pin keeps every context on `dxkb-light` whatever a future default or project override does. Visual specs never switch theme and stay on `dxkb-light`; a spec that needs a dark OS opts in with `test.use({ colorScheme: "dark" })` (`e2e/tests/theme-system.spec.ts`).
 
 Baselines live in `e2e/__snapshots__/`, one per `(spec, browser, platform)` triple. Chromium is strict (zero-pixel diff). Firefox and WebKit allow `maxDiffPixelRatio: 0.05` to absorb font/AA differences — which also means those two engines keep passing against a materially outdated baseline, so their images need refreshing deliberately rather than when a job goes red.
 

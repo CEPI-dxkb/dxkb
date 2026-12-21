@@ -1,7 +1,5 @@
 const themeContentMapping: Record<string, string> = {
-  violet: "generic",
   dxkb: "dxkb",
-  bvbrc: "bvbrc",
 };
 
 export type ContentType =
@@ -13,17 +11,6 @@ export type ContentType =
   | "funding-statement";
 
 const themeContent: Partial<Record<string, Record<ContentType, string>>> = {
-  generic: {
-    "welcome-title": "Welcome to the XKnowledge Base",
-    "welcome-subtitle":
-      "Access detailed information on viral genomes, proteins, and biological data to accelerate your research and discoveries.",
-    "site-name": "XKnowledge Base",
-    "site-description":
-      "A comprehensive knowledge base for viral and bacterial research.",
-    "funding-title": "An Initiative.",
-    "funding-statement":
-      "This project is funded in whole or in parts with money.",
-  },
   dxkb: {
     "welcome-title": "Welcome to the Disease X Knowledge Base",
     "welcome-subtitle":
@@ -34,18 +21,6 @@ const themeContent: Partial<Record<string, Record<ContentType, string>>> = {
     "funding-title": "A CEPI Initiative.",
     "funding-statement":
       "This project is funded in whole or in parts with Federal funds using grants awarded to the University of Chicago.",
-  },
-  bvbrc: {
-    "welcome-title":
-      "Welcome to the Bacterial and Viral Bioinformatics Resource Center (BV-BRC)",
-    "welcome-subtitle":
-      "Access comprehensive bacterial and viral genomic data, analysis tools, and bioinformatics resources to accelerate your research.",
-    "site-name": "BV-BRC",
-    "site-description":
-      "The Bacterial and Viral Bioinformatics Resource Center provides comprehensive data and analysis tools for bacterial and viral research.",
-    "funding-title": "BRC Program",
-    "funding-statement":
-      "This project has been funded in whole or in part with Federal funds from the National Institute of Allergy and Infectious Diseases, National Institutes of Health, Department of Health and Human Services, under Grant No. U24AI183849, awarded to the University of Chicago.",
   },
 };
 

@@ -308,6 +308,7 @@ describe("data gateway admission and errors", () => {
     await expect(json(response)).resolves.toEqual({
       error: "Access denied",
       code: "forbidden",
+      upstreamStatus: 403,
     });
   });
 

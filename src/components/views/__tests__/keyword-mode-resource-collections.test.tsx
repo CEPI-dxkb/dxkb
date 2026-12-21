@@ -10,6 +10,7 @@ import { SurveillanceResourceCollection } from "../surveillance-resource-collect
 
 interface CapturedCollectionProps {
   profile: { serverKeywordMode?: string };
+  scopeNarrowing?: { tab: string };
 }
 
 const { collectionProps } = vi.hoisted(() => ({
@@ -57,5 +58,23 @@ describe.each<[string, KeywordModeCollection]>([
     render(<Collection serverKeywordMode="exact" />);
 
     expect(collectionProps.current?.profile.serverKeywordMode).toBe("exact");
+  });
+});
+
+describe("ProteinStructureResourceCollection scope narrowing", () => {
+  beforeEach(() => {
+    collectionProps.current = null;
+  });
+
+  it("hands the tab to ResourceCollection so the refusal's taxa link to it", () => {
+    render(
+      <ProteinStructureResourceCollection
+        scopeNarrowing={{ tab: "protein-structures" }}
+      />,
+    );
+
+    expect(collectionProps.current?.scopeNarrowing).toEqual({
+      tab: "protein-structures",
+    });
   });
 });

@@ -1193,6 +1193,45 @@ describe("DataTable empty state", () => {
     expect(screen.queryByText("No results")).not.toBeInTheDocument();
   });
 
+  it("fills the empty body with errorContent, as wide as the scroll region, in place of the one-line message", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        errorMessage="Results could not be loaded."
+        errorContent={<p role="alert">Could not load strains</p>}
+      />,
+    );
+    const content = screen.getByRole("alert");
+    expect(content.closest("td")).toHaveClass("p-0");
+    expect(content.parentElement).toHaveClass("sticky", "w-container-full");
+    expect(
+      content.closest("[data-grid-region]"),
+    ).toHaveClass("@container");
+    expect(
+      screen.queryByText("Results could not be loaded."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+  });
+
+  it("keeps rows over errorContent: a failed refetch has no empty body to fill", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[{ strain_name: "K-12" }]}
+        columns={columns}
+        totalItems={1}
+        resource="strain"
+        errorContent={<p role="alert">Could not load strains</p>}
+      />,
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("region")).not.toHaveClass("@container");
+  });
+
   it("keeps Download and Columns buttons visible when errorMessage is set", () => {
     render(
       <DataTable

@@ -1,6 +1,5 @@
 import "@/app/globals.css";
 
-import type { Result } from "axe-core";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, type RenderResult } from "vitest-browser-react";
@@ -11,8 +10,8 @@ import { formatBlockingViolations, renderWithTheme, runAxeOnContainer } from "@/
 
 import { FluDataTypeChips, FluPresetChips, FluVirusTypeChips } from "../influenza-search-chips";
 
-/** Every theme block in globals.css and src/styles/themes/*.css. */
-const themes = ["dxkb-light", "dxkb-dark", "violet-light", "violet-dark", "bvbrc-light", "bvbrc-dark"] as const;
+/** Every theme block in globals.css. */
+const themes = ["dxkb-light", "dxkb-dark"] as const;
 
 /** The Search Type card's chip rows on the services surface, as the advanced-search layout draws them. */
 function Chips() {
@@ -33,24 +32,6 @@ function Chips() {
       </div>
     </div>
   );
-}
-
-/**
- * violet-light's `--primary` is under 4.5:1 as text and as a fill behind `--primary-foreground` (4.01:1), so a lit chip there (`field-active`, 3.73:1; a lit preset, `default`) fails with the theme, not this page. Only those nodes skip the contrast check, in that theme only, until its token is fixed.
- */
-function withoutVioletPrimaryGap(violations: Result[]): Result[] {
-  return violations
-    .map((violation) =>
-      violation.id === "color-contrast"
-        ? {
-            ...violation,
-            nodes: violation.nodes.filter(
-              (node) => !/data-variant="(?:field-active|default)"/.test(node.html),
-            ),
-          }
-        : violation,
-    )
-    .filter((violation) => violation.nodes.length > 0);
 }
 
 interface State {
@@ -83,8 +64,7 @@ describe("Influenza Search chip rows — a11y", () => {
         document.documentElement.setAttribute("data-theme", theme);
         await state.prepare?.(screen);
         await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
-        const { blocking: found, warnings } = await runAxeOnContainer(document.body);
-        const blocking = theme === "violet-light" ? withoutVioletPrimaryGap(found) : found;
+        const { blocking, warnings } = await runAxeOnContainer(document.body);
         if (warnings.length > 0) console.warn(`[a11y] ${state.label}/${theme}: ${String(warnings.length)} warn-tier`);
         expect(
           blocking,

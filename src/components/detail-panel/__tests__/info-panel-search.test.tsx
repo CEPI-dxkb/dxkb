@@ -69,6 +69,16 @@ describe("InfoPanel on the search pages", () => {
       expect(screen.getByText("2 rows selected")).toBeInTheDocument();
     });
 
+    it("writes a large selection count as the grids do, whatever the browser's locale", () => {
+      stubNumberLocale("de-DE");
+      const selectedIds = Array.from(
+        { length: 10_000 },
+        (_, index) => `genome-${String(index)}`,
+      );
+      render(<InfoPanel selectedIds={selectedIds} activeTab="genome" />);
+      expect(screen.getByText("10,000 rows selected")).toBeInTheDocument();
+    });
+
     it("formats a linked number whether or not its link resolves (DXKBCORE-407)", () => {
       const { unmount } = render(
         <InfoPanel
@@ -666,5 +676,19 @@ describe("InfoPanel — code-like values", () => {
       screen.getByRole("button", { name: "Copy Genome ID A" }),
     );
     expect(writeText).toHaveBeenCalledWith("224914.16");
+  });
+});
+
+describe("InfoPanel — genome Type Info", () => {
+  it("shows a genome's H1 Clade Global", () => {
+    render(
+      <InfoPanel
+        selectedIds={["11320.1"]}
+        activeTab="genome"
+        selectedRow={{ genome_id: "11320.1", h1_clade_global: "1A.3.3.2" }}
+      />,
+    );
+    expect(screen.getByText("H1 Clade Global")).toBeInTheDocument();
+    expect(screen.getByText("1A.3.3.2")).toBeInTheDocument();
   });
 });

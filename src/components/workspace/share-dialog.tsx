@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type RefObject } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryObserverResult } from "@tanstack/react-query";
 import { AlertCircle, Info } from "lucide-react";
 import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -29,7 +29,10 @@ import { useWorkspaceRepository } from "@/contexts/workspace-repository-context"
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
 import { useUserSearch } from "@/hooks/use-user-search";
 import { useAuth } from "@/lib/auth/provider";
-import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import type {
+  ListPermissionsResult,
+  WorkspaceItem,
+} from "@/lib/services/workspace/domain";
 import { formatOwner } from "@/lib/services/workspace/helpers";
 import {
   pathSegments,
@@ -239,6 +242,7 @@ function ShareForm({
     draft: ShareDraft;
   } | null>(null);
   const [saveError, setSaveError] = useState<unknown>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const ownerId = item.ownerId ?? pathSegments(item.path).at(0) ?? "";
@@ -248,7 +252,16 @@ function ShareForm({
   const saved = edit?.saved ?? loaded;
   const draft = edit?.draft ?? loaded;
   const changes = saved && draft ? diffShare(saved, draft) : null;
-  const canSave = changes !== null && hasShareChanges(changes) && !isPending;
+  const canSave =
+    changes !== null && hasShareChanges(changes) && !isPending && !unconfirmed;
+
+  // A failed save may still have been applied, so the next read becomes the baseline; the draft stays.
+  const adoptRead = (read: QueryObserverResult<ListPermissionsResult>) => {
+    if (read.status !== "success") return;
+    const fresh = splitPermissionEntries(read.data[item.path] ?? [], ownerId);
+    setEdit((current) => current && { saved: fresh, draft: current.draft });
+    setUnconfirmed(false);
+  };
 
   const update = (next: (current: ShareDraft) => ShareDraft) => {
     if (!saved || !draft) return;
@@ -288,7 +301,11 @@ function ShareForm({
   const handleSave = () => {
     if (!changes) return;
     setSaveError(null);
-    void save(changes).then(onClose, setSaveError);
+    void save(changes).then(onClose, (error: unknown) => {
+      setSaveError(error);
+      setUnconfirmed(true);
+      void permissions.refetch({ cancelRefetch: false }).then(adoptRead);
+    });
   };
 
   const excluded = new Set(
@@ -315,7 +332,9 @@ function ShareForm({
             )}
             retrying={permissions.isFetching}
             onRetry={() => {
-              void permissions.refetch();
+              void permissions.refetch().then((read) => {
+                if (unconfirmed) adoptRead(read);
+              });
             }}
           />
         )}

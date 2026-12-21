@@ -10,6 +10,7 @@ import {
   type ListPermissionsResult,
   type WorkspaceItem,
 } from "@/lib/services/workspace/domain";
+import type { ShareChanges } from "@/lib/services/workspace/share-rules";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import type { UserSearchHit } from "@/lib/users/user-search";
 import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
@@ -475,6 +476,98 @@ describe("ShareDialog", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
     expect(saveButton()).toBeEnabled();
+  });
+
+  describe("when a save is applied but its reply is lost", () => {
+    class LostReplyRepository extends InMemoryWorkspaceRepository {
+      failReads = false;
+      private lostReplies = 1;
+      override async setPermissions(
+        sharedPath: string,
+        changes: ShareChanges,
+      ): Promise<void> {
+        await super.setPermissions(sharedPath, changes);
+        if (this.lostReplies > 0) {
+          this.lostReplies -= 1;
+          throw new WorkspaceApiError("BV-BRC API error: 502", "Workspace.set_permissions", {
+            message: "_ERROR_Bad gateway_ERROR_",
+          });
+        }
+      }
+      override listPermissions(paths: string[]) {
+        if (this.failReads) {
+          return Promise.reject(
+            new WorkspaceApiError("BV-BRC API error: 500", "Workspace.list_permissions", {
+              message: "_ERROR_Workspace unavailable_ERROR_",
+            }),
+          );
+        }
+        return super.listPermissions(paths);
+      }
+    }
+
+    async function globalPermission(repository: InMemoryWorkspaceRepository) {
+      const rows = (await repository.listPermissions([path]))[path] ?? [];
+      return rows.find(([user]) => user === "global_permission")?.[1];
+    }
+
+    it("diffs the next save against the sharing the Workspace now holds, keeping the draft", async () => {
+      const user = userEvent.setup();
+      const repository = new LostReplyRepository({ permissions: seeded });
+      renderDialog({ repository });
+      const bob = await findMember("bob");
+      const publicSwitch = screen.getByRole("switch", { name: "Publicly readable" });
+      await user.click(publicSwitch);
+      await user.click(saveButton());
+      expect(await screen.findByRole("alert")).toHaveTextContent("Bad gateway");
+      expect(publicSwitch).toBeChecked();
+
+      await user.click(publicSwitch);
+      await user.click(within(bob).getByRole("combobox", { name: "Permission for bob" }));
+      await user.click(await screen.findByRole("option", { name: "Can view" }));
+      await waitFor(() => {
+        expect(saveButton()).toBeEnabled();
+      });
+      await user.click(saveButton());
+
+      await waitFor(() => {
+        expect(setPermissionCalls(repository)).toHaveLength(2);
+      });
+      expect(setPermissionCalls(repository)[1]).toEqual({
+        method: "setPermissions",
+        path,
+        changes: { users: [{ user: "bob@bvbrc", permission: "r" }], global: "n" },
+      });
+      expect(await globalPermission(repository)).toBe("n");
+    });
+
+    it("keeps Save disabled until a read of the sharing succeeds, and takes the Retry's read as the baseline", async () => {
+      const user = userEvent.setup();
+      const repository = new LostReplyRepository({ permissions: seeded });
+      renderDialog({ repository });
+      await findMember("bob");
+      const publicSwitch = screen.getByRole("switch", { name: "Publicly readable" });
+      await user.click(publicSwitch);
+      repository.failReads = true;
+      await user.click(saveButton());
+      expect(await screen.findByText("Sharing could not be refreshed")).toBeInTheDocument();
+
+      await user.click(publicSwitch);
+      expect(saveButton()).toBeDisabled();
+
+      repository.failReads = false;
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => {
+        expect(saveButton()).toBeEnabled();
+      });
+      await user.click(saveButton());
+
+      await waitFor(() => {
+        expect(setPermissionCalls(repository)).toHaveLength(2);
+      });
+      expect(setPermissionCalls(repository)[1]?.changes).toEqual({ users: [], global: "n" });
+      expect(await globalPermission(repository)).toBe("n");
+    });
   });
 
   it("ignores Escape and Cancel while a save is in flight", async () => {

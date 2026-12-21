@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldItem } from "@/components/ui/tanstack-form";
@@ -27,7 +26,6 @@ import {
   resolveDbSource,
   useBlastDatabaseTypes,
   useBlastProgramTracking,
-  useFastaValidation,
 } from "@/lib/forms/(genomics)/blast/blast-form-utils";
 import type { WorkspaceSelectorPreset } from "@/components/workspace/workspace-selector-presets";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
@@ -63,8 +61,6 @@ export default function BlastServicePage() {
   const dbType = useSelector(form.store, (state) => state.values.db_type);
   const source = useSelector(form.store, (state) => state.values.input_source);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
-  const { fastaValidationResult, isFastaValid, handleFastaValidationChange } =
-    useFastaValidation(form, program);
   const previousProgram = useRef(program);
   const applyingRerun = useRef(false);
   useEffect(() => {
@@ -137,18 +133,8 @@ export default function BlastServicePage() {
     },
   });
   useEffect(() => {
-    submitRef.current = async (data) => {
-      if (
-        data.input_source === "fasta_data" &&
-        data.input_fasta_data &&
-        !isFastaValid
-      ) {
-        toast.error(fastaValidationResult?.message || "Invalid FASTA data");
-        return;
-      }
-      await runtime.submitFormData(data);
-    };
-  }, [runtime, isFastaValid, fastaValidationResult]);
+    submitRef.current = (data) => runtime.submitFormData(data);
+  }, [runtime]);
   // `setFieldValue` validates a mounted field even with `dontUpdateMeta`, and the touched flag survives unmount. Strict Mode hides this in dev.
   const untouched = { dontUpdateMeta: true, dontValidate: true };
   const changeSource = (next: BlastFormData["input_source"]) => {
@@ -205,7 +191,6 @@ export default function BlastServicePage() {
           program={program}
           preset={inputPreset}
           onSourceChange={changeSource}
-          onValidationChange={handleFastaValidationChange}
         />
         <BlastParameters
           form={form}

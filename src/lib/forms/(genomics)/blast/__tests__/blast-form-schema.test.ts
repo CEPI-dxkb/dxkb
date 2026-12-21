@@ -87,4 +87,47 @@ describe("blast completeFormSchema", () => {
       ).toEqual([]);
     });
   });
+
+  describe("pasted FASTA", () => {
+    function fastaIssues(overrides: Record<string, unknown>) {
+      const result = completeFormSchema.safeParse({ ...valid, ...overrides });
+      return (result.error?.issues ?? [])
+        .filter((issue) => issue.path[0] === "input_fasta_data")
+        .map((issue) => issue.message);
+    }
+
+    it("names a sequence the program cannot read in the hint's own words", () => {
+      expect(fastaIssues({ input_fasta_data: ">seq\nMEFLQ\n" })).toEqual([
+        "BLASTN requires nucleotide sequences. Invalid nucleotide letters on line 2.",
+      ]);
+    });
+
+    it("checks the sequence against the chosen program", () => {
+      expect(
+        fastaIssues({ blast_program: "blastp", input_fasta_data: ">seq\nMEFLQ\n" }),
+      ).toEqual([]);
+    });
+
+    it("refuses a header with no sequence", () => {
+      expect(fastaIssues({ input_fasta_data: ">seq1" })).toEqual([
+        'A fasta record is at least two lines and starts with ">".',
+      ]);
+    });
+
+    it("treats whitespace as a missing sequence", () => {
+      expect(fastaIssues({ input_fasta_data: "  \n " })).toEqual([
+        "FASTA sequence is required",
+      ]);
+    });
+
+    it("does not check pasted text while another input source is chosen", () => {
+      expect(
+        fastaIssues({
+          input_source: "fasta_file",
+          input_fasta_file: "/ws/query.fa",
+          input_fasta_data: ">seq\nMEFLQ\n",
+        }),
+      ).toEqual([]);
+    });
+  });
 });

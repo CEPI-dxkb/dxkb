@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { type AnyFormApi } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 
@@ -10,30 +9,6 @@ import {
   blastDatabaseTypes,
   blastDatabaseTypeMap,
 } from "@/types/services";
-import { validateFastaForBlast } from "@/lib/fasta-validation";
-import type { FastaValidationResult } from "@/lib/fasta-validation";
-
-// Flat Partial: the discriminated-union Partial hides the input_fasta_*/db_* fields.
-type BlastFormDataPartial = Partial<{
-  input_type: BlastFormData["input_type"];
-  db_type: BlastFormData["db_type"];
-  db_source: BlastFormData["db_source"];
-  db_precomputed_database: BlastFormData["db_precomputed_database"];
-  blast_program: BlastFormData["blast_program"];
-  output_file: string;
-  output_path: string;
-  blast_max_hits: number;
-  blast_evalue_cutoff: number;
-  input_source: "fasta_data" | "fasta_file" | "feature_group";
-  input_fasta_data: string;
-  input_fasta_file: string;
-  input_feature_group: string;
-  db_genome_list: string[];
-  db_genome_group: string;
-  db_feature_group: string;
-  db_taxon_list: string[];
-  db_fasta_file: string;
-}>;
 
 /** Most genomes "Search within selected genome list" accepts (`maxGenomes` in BV-BRC's Homology app). */
 export const blastMaxGenomes = 20;
@@ -202,42 +177,4 @@ export function useBlastProgramTracking(form: AnyFormApi) {
     (s) => (s.values as BlastFormData).blast_program,
   );
   return currentBlastProgram;
-}
-
-export function useFastaValidation(
-  form: AnyFormApi,
-  currentBlastProgram: BlastFormData["blast_program"],
-) {
-  const [fastaValidationResult, setFastaValidationResult] =
-    useState<FastaValidationResult | null>(null);
-  const [isFastaValid, setIsFastaValid] = useState(false);
-  const [prevProgram, setPrevProgram] = useState(currentBlastProgram);
-
-  const handleFastaValidationChange = (
-    isValid: boolean,
-    result: FastaValidationResult | null,
-  ) => {
-    setIsFastaValid(isValid);
-    setFastaValidationResult(result);
-  };
-
-  if (prevProgram !== currentBlastProgram) {
-    setPrevProgram(currentBlastProgram);
-    const values = form.state.values as BlastFormDataPartial;
-    const currentFastaData = values.input_fasta_data;
-    if (currentFastaData && values.input_source === "fasta_data") {
-      const result = validateFastaForBlast(
-        currentFastaData,
-        currentBlastProgram,
-      );
-      setFastaValidationResult(result);
-      setIsFastaValid(result.valid);
-    }
-  }
-
-  return {
-    fastaValidationResult,
-    isFastaValid,
-    handleFastaValidationChange,
-  };
 }

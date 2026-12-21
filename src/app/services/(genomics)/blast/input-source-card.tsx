@@ -7,7 +7,6 @@ import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { blastServiceInputSource } from "@/lib/services/info/blast";
 import type { BlastFormData } from "@/lib/forms/(genomics)/blast/blast-form-schema";
-import type { FastaValidationResult } from "@/lib/fasta-validation";
 import type { WorkspaceSelectorPreset } from "@/components/workspace/workspace-selector-presets";
 import {
   ServiceCardContent,
@@ -23,10 +22,6 @@ interface InputProps {
   program: BlastFormData["blast_program"];
   preset: WorkspaceSelectorPreset;
   onSourceChange: (source: BlastFormData["input_source"]) => void;
-  onValidationChange: (
-    valid: boolean,
-    result: FastaValidationResult | null,
-  ) => void;
 }
 
 export function InputSourceCard({
@@ -35,7 +30,6 @@ export function InputSourceCard({
   program,
   preset,
   onSourceChange,
-  onValidationChange,
 }: InputProps) {
   return (
     <Card>
@@ -89,7 +83,6 @@ export function InputSourceCard({
                         value={item.state.value}
                         onChange={item.handleChange}
                         inputType={program}
-                        onValidationChange={onValidationChange}
                         fieldError={fieldErrorMessage(item)}
                         required
                         showValidationStatus

@@ -7,6 +7,7 @@ import BlastServicePage from "@/app/services/(genomics)/blast/page";
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { createQueryClientWrapper, testAuthUser } from "@/test-helpers/react";
 
@@ -45,6 +46,7 @@ function createProviders() {
 
 const submissions: { app_name?: string; app_params: Record<string, unknown> }[] =
   [];
+const checkedPaths: string[] = [];
 
 /** Opens the form with the output location filled in, as a rerun does, so only the sequence is typed. */
 function openWithOutputs() {
@@ -64,7 +66,7 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
     screen.getByPlaceholderText(/Requires FASTA format/),
     ">seq1{enter}ACGTACGTACGTACGTACGT",
   );
-  // The page refuses a sequence its debounced check has not passed yet.
+  // The debounced hint still reports the parsed sequence.
   expect(
     await screen.findByText(/Valid FASTA with 1 sequence/),
   ).toBeInTheDocument();
@@ -81,15 +83,23 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
 describe("BLAST page View results", () => {
   beforeEach(async () => {
     submissions.length = 0;
+    checkedPaths.length = 0;
     routerPush.mockClear();
     const { toast } = await import("sonner");
     (toast.success as ReturnType<typeof vi.fn>).mockClear();
+    (toast.error as ReturnType<typeof vi.fn>).mockClear();
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
     server.use(
       http.post("*/api/services/workspace", async ({ request }) => {
-        const body = (await request.json()) as { method?: string };
-        if (body.method === "Workspace.get") return workspaceObjectNotFound();
+        const body = (await request.json()) as {
+          method?: string;
+          params?: [{ objects?: string[] }];
+        };
+        if (body.method === "Workspace.get") {
+          checkedPaths.push(...(body.params?.[0].objects ?? []));
+          return workspaceObjectNotFound();
+        }
         return HttpResponse.json([[]]);
       }),
       http.post("*/api/services/app-service/submit", async ({ request }) => {
@@ -186,5 +196,55 @@ describe("BLAST page View results", () => {
     expect(
       screen.getByRole("checkbox", { name: "View results" }),
     ).toBeChecked();
+  });
+
+  describe("a pasted sequence", () => {
+    /** Opens the form and waits for the output name check, so only the sequence can hold Submit back. */
+    async function openReady() {
+      openWithOutputs();
+      render(<BlastServicePage />, { wrapper: createProviders() });
+      await waitFor(() => {
+        expect(checkedPaths).toContain("/ws/testuser/out/blast-1");
+      });
+      await settleBackgroundWork();
+    }
+
+    it("submits a valid sequence pressed straight after it is pasted, with no toast", async () => {
+      const user = userEvent.setup();
+      await openReady();
+
+      await user.click(screen.getByPlaceholderText(/Requires FASTA format/));
+      await user.paste(">seq1\nACGTACGTACGTACGTACGT");
+      const submit = screen.getByRole("button", { name: "Submit" });
+      expect(submit).toBeEnabled();
+      await user.click(submit);
+
+      await waitFor(() => {
+        expect(submissions).toHaveLength(1);
+      });
+      const { toast } = await import("sonner");
+      expect(toast.error as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+      expect(submissions[0]?.app_params).toMatchObject({
+        input_source: "fasta_data",
+        input_fasta_data: ">seq1\nACGTACGTACGTACGTACGT",
+      });
+    }, 15_000);
+
+    it("names a sequence the program cannot read under the box at once and keeps Submit off", async () => {
+      const user = userEvent.setup();
+      await openReady();
+
+      await user.click(screen.getByPlaceholderText(/Requires FASTA format/));
+      await user.paste(">seq1\nMEFLQ");
+
+      expect(
+        screen.getByText(
+          "BLASTN requires nucleotide sequences. Invalid nucleotide letters on line 2.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+      await settleBackgroundWork();
+      expect(submissions).toHaveLength(0);
+    });
   });
 });

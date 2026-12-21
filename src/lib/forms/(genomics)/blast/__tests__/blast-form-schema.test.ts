@@ -120,6 +120,34 @@ describe("blast completeFormSchema", () => {
       ]);
     });
 
+    it("reports whitespace-only text once, as required", () => {
+      expect(fastaIssues({ input_fasta_data: " \t\n\n" })).toEqual([
+        "FASTA sequence is required",
+      ]);
+    });
+
+    it("checks the length of the text as typed, trailing newline included", () => {
+      const header = ">seq\n";
+      const atLimit = header + "A".repeat(63995);
+      expect(atLimit).toHaveLength(64000);
+
+      expect(fastaIssues({ input_fasta_data: atLimit })).toEqual([]);
+      expect(fastaIssues({ input_fasta_data: `${atLimit}\n` })).toEqual([
+        "The text input is too large. Save the data to a file.",
+      ]);
+    });
+
+    it("reports the length issue on input_fasta_data", () => {
+      const result = completeFormSchema.safeParse({
+        ...valid,
+        input_fasta_data: ">seq\n" + "A".repeat(63995) + "\n",
+      });
+      expect(result.success).toBe(false);
+      expect(
+        (result.error?.issues ?? []).map((issue) => issue.path.join(".")),
+      ).toEqual(["input_fasta_data"]);
+    });
+
     it("does not check pasted text while another input source is chosen", () => {
       expect(
         fastaIssues({

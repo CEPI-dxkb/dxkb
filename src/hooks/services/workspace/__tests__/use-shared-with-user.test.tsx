@@ -85,28 +85,42 @@ describe("use-shared-with-user", () => {
     ]);
   });
 
-  it("keeps a legacy @patricbrc.org user's own realm, plain or percent-encoded", async () => {
+  it("appends the realm to the root it is given, without decoding it again", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: { "/a%40b@bvbrc": [{ name: "workspace-a", type: "folder" }] },
+    });
+
+    const { result } = renderHook(
+      () => useUserWorkspaces({ username: "a%40b" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+
+    expect(result.current.data?.map((item) => item.path)).toEqual([
+      "/a%40b@bvbrc/workspace-a",
+    ]);
+    expect(repo.calls).toEqual([
+      { method: "listDirectory", input: { path: "/a%40b@bvbrc" } },
+    ]);
+  });
+
+  it("keeps a legacy @patricbrc.org user's own realm", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {
         "/legacy@patricbrc.org": [{ name: "workspace-l", type: "folder" }],
       },
     });
 
-    const { result, rerender } = renderHook(
-      ({ username }: { username: string }) => useUserWorkspaces({ username }),
-      { wrapper: makeWrapper(repo), initialProps: { username: "legacy@patricbrc.org" } },
+    const { result } = renderHook(
+      () => useUserWorkspaces({ username: "legacy@patricbrc.org" }),
+      { wrapper: makeWrapper(repo) },
     );
     await waitFor(() => { expect(result.current.isLoading).toBe(false); });
     expect(result.current.data?.map((item) => item.path)).toEqual([
       "/legacy@patricbrc.org/workspace-l",
     ]);
-
-    rerender({ username: "legacy%40patricbrc.org" });
-    await waitFor(() => {
-      expect(repo.calls).toEqual([
-        { method: "listDirectory", input: { path: "/legacy@patricbrc.org" } },
-        { method: "listDirectory", input: { path: "/legacy@patricbrc.org" } },
-      ]);
-    });
+    expect(repo.calls).toEqual([
+      { method: "listDirectory", input: { path: "/legacy@patricbrc.org" } },
+    ]);
   });
 });

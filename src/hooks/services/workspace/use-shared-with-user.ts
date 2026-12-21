@@ -52,10 +52,8 @@ export function useUserWorkspaces({
 
   return useQuery<WorkspaceItem[]>({
     queryKey: workspaceQueryKeys.userRoot(username),
-    queryFn: async () => {
-      const decoded = decodeURIComponent(username);
-      return repository.listDirectory({ path: `/${withWorkspaceRealm(decoded)}` });
-    },
+    queryFn: () =>
+      repository.listDirectory({ path: `/${withWorkspaceRealm(username)}` }),
     enabled: enabled && !!username,
     initialData,
     staleTime: 2 * 60 * 1000,

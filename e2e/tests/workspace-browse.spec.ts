@@ -207,6 +207,43 @@ test.describe("workspace browse", () => {
     });
   });
 
+  test.describe("folders whose names hold %", () => {
+    const pathItems = {
+      [e2eHomePath]: [
+        { name: "a%20b", type: "folder", parentPath: e2eHomePath },
+        { name: "50%", type: "folder", parentPath: e2eHomePath },
+      ],
+      [`${e2eHomePath}/a%20b`]: [
+        { name: "inside-a.txt", type: "txt", parentPath: `${e2eHomePath}/a%20b`, size: 12 },
+      ],
+      [`${e2eHomePath}/50%`]: [
+        { name: "inside-50.txt", type: "txt", parentPath: `${e2eHomePath}/50%`, size: 12 },
+      ],
+    };
+
+    test.beforeEach(async ({ page }) => {
+      await applyBackendMocks(page, {
+        overrides: [...buildWorkspaceOverrides({ pathItems }), ...journeyOverrides],
+      });
+    });
+
+    for (const [name, urlSegment, child] of [
+      ["a%20b", "a%2520b", "inside-a.txt"],
+      ["50%", "50%25", "inside-50.txt"],
+    ] as const) {
+      test(`opens the folder ${name} and lists what it holds`, async ({ page }) => {
+        const workspace = new WorkspacePage(page);
+        await workspace.goto();
+
+        await workspace.enterFolder(name);
+
+        await expect(page).toHaveURL(new RegExp(`/home/${urlSegment}$`));
+        await expect(workspace.rowByName(child).first()).toBeVisible();
+        await expect(workspace.notFoundDialog).toBeHidden();
+      });
+    }
+  });
+
   test("toggling FAVORITE on a folder POSTs the updated favorites.json", async ({
     page,
   }) => {

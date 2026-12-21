@@ -352,27 +352,33 @@ describe("useRcsbEntryIdPage", () => {
     const arrived: string[] = [];
     const gate = normalReadsHeld(arrived);
     server.use(gate.handler, ...rcsbEntryIdHandlers(ids));
-    act(() => {
-      void queryClient.refetchQueries({ queryKey: ["rcsb", "entryIds", "page"] });
-    });
-    await waitFor(() => {
-      expect(arrived).toEqual(["?prefix=1A&page=0"]);
-    });
-    expect(result.current.error).toMatch(outage);
-
-    act(() => {
-      result.current.retry();
-    });
-    await waitFor(() => {
-      expect(arrived.at(-1)).toBe("?prefix=1A&page=0&retry=1");
-    });
-    await waitFor(() => {
-      expect(result.current).toMatchObject({
-        page: { items: ["1ABC", "1ABD"] },
-        error: null,
-        retrying: false,
+    try {
+      act(() => {
+        void queryClient.refetchQueries({
+          queryKey: ["rcsb", "entryIds", "page"],
+        });
       });
-    });
+      await waitFor(() => {
+        expect(arrived).toEqual(["?prefix=1A&page=0"]);
+      });
+      expect(result.current.error).toMatch(outage);
+
+      act(() => {
+        result.current.retry();
+      });
+      await waitFor(() => {
+        expect(arrived.at(-1)).toBe("?prefix=1A&page=0&retry=1");
+      });
+      await waitFor(() => {
+        expect(result.current).toMatchObject({
+          page: { items: ["1ABC", "1ABD"] },
+          error: null,
+          retrying: false,
+        });
+      });
+    } finally {
+      gate.release();
+    }
   });
 
   it("drops the failure once the prefix is one the route would refuse", async () => {

@@ -8,11 +8,11 @@ import {
 } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
+import { preloadArchaeopteryx } from "@/lib/phylogeny/archaeopteryx";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { BacterialPhylogenyPanel } from "../bacterial-phylogeny-panel";
-import { preloadArchaeopteryx } from "@/lib/phylogeny/archaeopteryx";
 
 vi.mock("@/lib/phylogeny/archaeopteryx", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/phylogeny/archaeopteryx")>()),

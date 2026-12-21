@@ -30,7 +30,8 @@ const treeXml = `<?xml version="1.0" encoding="UTF-8"?>
   </phylogeny>
 </phyloxml>`;
 
-async function openPhylogeny(page: Page) {
+/** `treeHeld` keeps the tree file unanswered until it resolves. */
+async function routePhylogeny(page: Page, treeHeld?: Promise<undefined>) {
   await applyBackendMocks(page);
   // This route reaches the app's server, whose tree index downloads
   // PHYLO_TREE_DICTIONARY_URL (the loopback's `phylo-tree-dictionary`). Registered
@@ -40,9 +41,15 @@ async function openPhylogeny(page: Page) {
   );
   await page.route(
     /\/api\/content\/bvbrc_phylogeny_tab\/phyloxml\/regression\.xml$/,
-    (route) => route.fulfill({ contentType: "application/xml", body: treeXml }),
+    async (route) => {
+      await treeHeld;
+      await route.fulfill({ contentType: "application/xml", body: treeXml });
+    },
   );
+}
 
+async function openPhylogeny(page: Page) {
+  await routePhylogeny(page);
   const tree = new ArchaeopteryxPage(page);
   await tree.goto("234");
   return tree;
@@ -217,26 +224,13 @@ test.describe("Archaeopteryx phylogeny viewer", () => {
   test("loads the viewer's libraries while the tree file is still downloading", async ({
     page,
   }) => {
-    await applyBackendMocks(page);
-    await page.route("**/api/phylogeny/bacterial-trees/**", (route) =>
-      route.continue(),
-    );
-    let releaseTree: () => void = () => undefined;
-    const treeHeld = new Promise<void>((resolve) => {
-      releaseTree = resolve;
-    });
-    await page.route(
-      /\/api\/content\/bvbrc_phylogeny_tab\/phyloxml\/regression\.xml$/,
-      async (route) => {
-        await treeHeld;
-        await route.fulfill({ contentType: "application/xml", body: treeXml });
-      },
-    );
+    const treeHeld = Promise.withResolvers<undefined>();
+    await routePhylogeny(page, treeHeld.promise);
 
     const tree = new ArchaeopteryxPage(page);
     await tree.visit("234");
     await tree.waitForViewerLibraries();
-    releaseTree();
+    treeHeld.resolve(undefined);
     await tree.waitForTree();
   });
 });

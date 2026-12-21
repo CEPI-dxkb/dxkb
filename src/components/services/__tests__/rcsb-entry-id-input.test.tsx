@@ -324,37 +324,65 @@ describe("RcsbEntryIdInput", () => {
         }),
         ...rcsbEntryIdHandlers(manyIds, reads),
       );
-      await user.type(box(), "1");
-      await user.keyboard("{Escape}");
+      try {
+        await user.type(box(), "1");
+        await user.keyboard("{Escape}");
+        await waitFor(() => {
+          expect(arrived).toEqual(["?prefix=1A41&page=0"]);
+        });
+        expect(screen.getByText(outage)).toBeVisible();
+
+        await user.click(screen.getByRole("button", { name: "Retry" }));
+
+        await waitFor(() => {
+          expect(reads.at(-1)).toBe("?prefix=1A41&page=0&retry=1");
+        });
+        await waitFor(() => {
+          expect(screen.queryByText(outage)).toBeNull();
+        });
+        await user.click(box());
+        await waitFor(() => {
+          expect(optionTexts()).toEqual(["1A41"]);
+        });
+      } finally {
+        release();
+      }
+    });
+
+    it("keeps the alert and a busy Retry while a reload is unanswered, and Retry works again when it fails too", async () => {
+      const reads: string[] = [];
+      const user = await typeDuringOutage(reads);
+      const retryReads = () => reads.filter((read) => read.endsWith("&retry=1"));
+      let release = noop;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get(rcsbEntryIdsUrl, async () => {
+          await held;
+          return new HttpResponse("down", { status: 503 });
+        }),
+      );
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
       await waitFor(() => {
-        expect(arrived).toEqual(["?prefix=1A41&page=0"]);
+        expect(retryReads()).toEqual(["?prefix=1A4&page=0&retry=1"]);
+      });
+      await settleBackgroundWork();
+
+      expect(screen.getByText(outage)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
+
+      release();
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
       });
       expect(screen.getByText(outage)).toBeVisible();
 
       await user.click(screen.getByRole("button", { name: "Retry" }));
-
       await waitFor(() => {
-        expect(reads.at(-1)).toBe("?prefix=1A41&page=0&retry=1");
+        expect(retryReads()).toHaveLength(2);
       });
-      await waitFor(() => {
-        expect(screen.queryByText(outage)).toBeNull();
-      });
-      await user.click(box());
-      await waitFor(() => {
-        expect(optionTexts()).toEqual(["1A41"]);
-      });
-      release();
-    });
-
-    it("keeps the alert, and Retry works again, when the reload fails too", async () => {
-      const reads: string[] = [];
-      const user = await typeDuringOutage(reads);
-
-      await user.click(screen.getByRole("button", { name: "Retry" }));
-      await waitFor(() => {
-        expect(reads.at(-1)).toBe("?prefix=1A4&page=0&retry=1");
-      });
-
       await waitFor(() => {
         expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
       });

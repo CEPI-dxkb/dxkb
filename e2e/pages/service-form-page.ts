@@ -44,9 +44,16 @@ export class ServiceFormPage {
     return this.page.getByRole("combobox", { name: "PDB ID" });
   }
 
-  /** The IDs the PDB ID box lists while it is open. */
-  pdbIdOptions(): Locator {
-    return this.page.getByRole("option");
+  /**
+   * The IDs the PDB ID box lists: the options of the listbox its `aria-controls` names, so no other option list on
+   * the page counts. The box names its list only while the list is open, so open it first.
+   */
+  async pdbIdOptions(): Promise<Locator> {
+    const box = this.pdbIdBox();
+    await expect(box).toHaveAttribute("aria-controls", /\S/);
+    const listId = await box.getAttribute("aria-controls");
+    if (!listId) throw new Error("The PDB ID box names no list");
+    return this.page.locator(`[id="${listId}"]`).getByRole("option");
   }
 
   /** The PDB ID field's error for a well-formed ID that RCSB does not list. */

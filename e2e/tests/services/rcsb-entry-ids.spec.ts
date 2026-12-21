@@ -62,18 +62,29 @@ test.describe("RCSB entry IDs: one page at a time through the app's route", () =
       await form.waitForHydration();
 
       await form.pdbIdBox().click();
-      await expect(form.pdbIdOptions()).toHaveText([...e2eRcsbEntryIds].sort());
+      const options = await form.pdbIdOptions();
+      await expect(options).toHaveText([...e2eRcsbEntryIds].sort());
 
       await form.pdbIdBox().pressSequentially("7");
-      await expect(form.pdbIdOptions()).toHaveText(["7BV2"]);
+      await expect(options).toHaveText(["7BV2"]);
       const verdictRead = page.waitForResponse(/\/api\/rcsb\/entry-ids\?id=7BV2$/);
-      await form.pdbIdOptions().filter({ hasText: "7BV2" }).click();
+      await options.filter({ hasText: "7BV2" }).click();
       await expect(form.pdbIdBox()).toHaveValue("7BV2");
       await verdictRead;
+      // A response is not the render after it. Two frames let React commit the verdict, so a wrong `exists: false` shows its error before the check below.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          }),
+      );
       await expect(form.unknownPdbIdError()).toBeHidden();
 
       await form.pdbIdBox().fill("9ZZZ");
-      await form.pdbIdBox().press("Escape");
       await expect(form.unknownPdbIdError()).toBeVisible();
 
       const settled = await Promise.all(reads);

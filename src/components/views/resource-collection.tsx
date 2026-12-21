@@ -971,7 +971,7 @@ export function ResourceCollection<Row extends DataTableRow>({
               );
             }}
             scrollRegionLabel={`${profile.label} results table`}
-            isLoading={isTableLoading}
+            isLoading={isTableLoading && !errorInTable}
             isRefreshing={collection.isPlaceholderData}
             errorMessage={
               collectionError

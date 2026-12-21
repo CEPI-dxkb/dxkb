@@ -31,6 +31,15 @@ describe("readJoinTooBroadDetails", () => {
     ).toEqual({ genomeCount: 1, limit: 2 });
   });
 
+  it("returns undefined for a zero limit, which no refusal can have", () => {
+    expect(
+      readJoinTooBroadDetails({ genomeCount: 0, limit: 0 }),
+    ).toBeUndefined();
+    expect(
+      readJoinTooBroadDetails({ genomeCount: 5, limit: 0 }),
+    ).toBeUndefined();
+  });
+
   it("returns undefined without usable counts", () => {
     expect(readJoinTooBroadDetails({ limit: 2 })).toBeUndefined();
     expect(

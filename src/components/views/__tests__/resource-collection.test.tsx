@@ -220,7 +220,9 @@ vi.mock("@/components/shared/data-table", () => ({
         {linkColumn?.href && rows.length > 0 ? (
           <a href={linkColumn.href(rows[0])}>{String(rows[0].genome_name)}</a>
         ) : null}
-        {props.errorContent ? (
+        {props.isLoading ? (
+          <div data-testid="table-skeleton" />
+        ) : props.errorContent ? (
           (props.errorContent as ReactNode)
         ) : typeof props.errorMessage === "string" ? (
           <p>{props.errorMessage}</p>
@@ -2101,6 +2103,7 @@ describe("ResourceCollection loading and failure states", () => {
     expect(liveRegion(container)).toHaveTextContent("Loading results…");
     expect(liveRegion(container)).not.toHaveTextContent("0 results");
     expect(dataTableProps.isLoading).toBe(true);
+    expect(screen.getByTestId("table-skeleton")).toBeInTheDocument();
   });
 
   it("announces no count after a failure, leaving the alert to say what failed", () => {
@@ -2157,7 +2160,8 @@ describe("ResourceCollection loading and failure states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(failure.message);
     expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
     expect(screen.getByTestId("data-table")).toBeInTheDocument();
-    expect(dataTableProps.isLoading).toBe(true);
+    expect(screen.queryByTestId("table-skeleton")).not.toBeInTheDocument();
+    expect(dataTableProps.isLoading).toBe(false);
     expect(liveRegion(container)).toHaveTextContent("Retrying…");
 
     useResourceCollection.mockReturnValue(

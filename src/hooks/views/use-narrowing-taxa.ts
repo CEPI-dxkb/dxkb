@@ -11,6 +11,16 @@ const narrowingTaxaCount = 12;
 const narrowingTaxaStaleMs = 10 * 60_000;
 const taxonFields = ["taxon_id", "taxon_name", "genomes"];
 
+function allTooLarge(
+  rows: readonly Record<string, unknown>[],
+  limit: number,
+): boolean {
+  return (
+    rows.length >= narrowingTaxaCount &&
+    rows.every((row) => Number(row.genomes) > limit)
+  );
+}
+
 function popularWithin(taxonId: string): string {
   const ids = popularTaxa.map((taxon) => taxon.taxonId);
   return `and(${serializeInClause("taxonomy", "taxon_id", ids)},${eq("taxonomy", "lineage_ids", taxonId)})`;
@@ -47,7 +57,26 @@ export function useNarrowingTaxa(taxonId: string | undefined, limit: number) {
           signal,
         ),
       ]);
-      return suggestNarrowingTaxa(popular, children.rows, limit);
+      const underLimit = allTooLarge(children.rows, limit)
+        ? await repository
+            .collection(
+              "taxonomy",
+              {
+                rql: `and(${eq("taxonomy", "parent_id", scope)},le(genomes,${String(limit)}))`,
+                sort: { field: "genomes", direction: "desc" },
+                fields: taxonFields,
+                pageSize: narrowingTaxaCount,
+              },
+              signal,
+            )
+            .then((result) => result.rows)
+            .catch(() => [])
+        : [];
+      return suggestNarrowingTaxa(
+        popular,
+        [...children.rows, ...underLimit],
+        limit,
+      );
     },
   });
 }

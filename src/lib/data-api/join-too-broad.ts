@@ -19,7 +19,7 @@ export function readJoinTooBroadDetails(
   const { genomeCount, limit, taxonId } = body as Record<string, unknown>;
   const genomes = count(genomeCount);
   const cap = count(limit);
-  if (genomes === undefined || cap === undefined) return undefined;
+  if (genomes === undefined || cap === undefined || cap === 0) return undefined;
   const id = typeof taxonId === "number" ? String(taxonId) : taxonId;
   return {
     genomeCount: genomes,

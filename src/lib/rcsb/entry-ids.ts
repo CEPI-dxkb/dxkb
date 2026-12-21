@@ -17,6 +17,11 @@ export function parseRcsbEntryIds(body: unknown): string[] {
   return body.map((id: string) => id.toUpperCase());
 }
 
+/** What is typed, as the list is searched: trimmed and in upper case. */
+export function normalizeEntryIdPrefix(text: string): string {
+  return text.trim().toUpperCase();
+}
+
 export async function fetchRcsbEntryIds(
   signal?: AbortSignal,
 ): Promise<string[]> {
@@ -57,6 +62,17 @@ export interface EntryIdPage {
   page: number;
   hasPrevious: boolean;
   hasNext: boolean;
+}
+
+/** `/api/rcsb/entry-ids?prefix=&page=`: one page of the IDs starting with `prefix`. */
+export interface EntryIdPageResponse extends EntryIdPage {
+  prefix: string;
+}
+
+/** `/api/rcsb/entry-ids?id=`; while the server holds no list the route answers an error, never `exists: false`. */
+export interface EntryIdVerdict {
+  id: string;
+  exists: boolean;
 }
 
 export function entryIdPage(

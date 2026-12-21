@@ -50,6 +50,7 @@ export const upstreamServices = {
   gowe: "the GoWe workflow service",
   nextstrain: "the BV-BRC Nextstrain dataset service",
   userService: "the BV-BRC user service",
+  rcsb: "the RCSB PDB data service",
 } as const;
 
 /** Budgets bound the wait for a service that accepts the connection and never answers; they sit above each service's slow successes. */
@@ -93,6 +94,8 @@ export const upstreamTimeoutMs = {
   identityCurrentUser: 5_000,
   /** The user lookup typed ahead in the Share dialog: a hung service must not hold the result list for an identity call's 15 s. */
   userSearch: 10_000,
+  /** RCSB's whole current entry list, about 1.9 MB of JSON, arrives in one response. */
+  rcsb: 30_000,
 } as const;
 
 const timeoutCodes = new Set([

@@ -6,6 +6,7 @@ import {
   entryIdSet,
   fetchRcsbEntryIds,
   filterEntryIds,
+  normalizeEntryIdPrefix,
   parseRcsbEntryIds,
   rcsbEntryIdsUrl,
 } from "@/lib/rcsb/entry-ids";
@@ -104,5 +105,11 @@ describe("entryIdPage", () => {
       hasPrevious: false,
       hasNext: false,
     });
+  });
+});
+
+describe("normalizeEntryIdPrefix", () => {
+  it("trims and upper-cases what is typed", () => {
+    expect(normalizeEntryIdPrefix(" 1ab ")).toBe("1AB");
   });
 });

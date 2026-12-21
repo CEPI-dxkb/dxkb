@@ -94,7 +94,16 @@ function genomeDataResponse({ parsedBody }: { parsedBody: unknown }) {
   return buildGatewayCollectionEnvelope(genomeRows);
 }
 
+/**
+ * The PDB ID box's reads. The app's route answers them from the loopback's list
+ * (`RCSB_ENTRY_IDS_URL`), which a browser-side mock cannot reach.
+ */
+export const rcsbEntryIdOverrides: JsonOverride[] = [
+  { url: /\/api\/rcsb\/entry-ids(?:\?|$)/, method: "GET", passthrough: true },
+];
+
 export const emptyBackendFallbackOverrides: JsonOverride[] = [
+  ...rcsbEntryIdOverrides,
   { url: /\/api\/auth\//, method: "GET", body: {} },
   { url: /\/api\/auth\//, method: "POST", body: {} },
   { url: /\/api\/services\//, method: "GET", body: {} },

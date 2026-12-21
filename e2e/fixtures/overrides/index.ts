@@ -36,6 +36,7 @@ export {
 export {
   a11yBackendOverrides,
   emptyBackendFallbackOverrides,
+  rcsbEntryIdOverrides,
   taxonomyScenarioOverrides,
   taxonomyTreeScenarioOverrides,
   experimentScenarioOverrides,
@@ -121,3 +122,5 @@ export { noCountyTaxonId } from "@/lib/e2e-fixtures/records";
 // The taxon the loopback answers with zero experiments, so its Experiments
 // rail tab is disabled by the data check.
 export { e2eNoExperimentsTaxonId } from "@/lib/e2e-fixtures/records";
+// The IDs the loopback's RCSB entry list holds, for specs of the PDB ID box.
+export { e2eRcsbEntryIds } from "@/lib/e2e-fixtures/rcsb-entry-ids";

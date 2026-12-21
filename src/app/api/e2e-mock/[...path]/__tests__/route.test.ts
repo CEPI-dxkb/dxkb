@@ -8,6 +8,7 @@ import {
 import { server } from "@/test-helpers/msw-server";
 import { parseCepiNews } from "@/lib/cepi-news";
 import { e2eCepiNewsItems } from "@/lib/e2e-fixtures/cepi-news";
+import { e2eRcsbEntryIds } from "@/lib/e2e-fixtures/rcsb-entry-ids";
 import { genomeDownloadTsv } from "@/lib/e2e-fixtures/downloads";
 import {
   brucellaPpiTotal,
@@ -138,6 +139,15 @@ describe("api/e2e-mock catch-all — enabled", () => {
     expect(items.map((item) => item.title)).toEqual(
       e2eCepiNewsItems.map((item) => item.title),
     );
+  });
+
+  it("serves RCSB's entry list for the PDB ID box", async () => {
+    const response = await GET(
+      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/rcsb-entry-ids" }),
+      ctx(["rcsb-entry-ids"]),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(e2eRcsbEntryIds);
   });
 
   describe("GoWe run fixtures", () => {

@@ -26,6 +26,7 @@ import {
   virusesSummaryRecord,
 } from "@/lib/e2e-fixtures/records";
 import { e2eCepiNewsHtml } from "@/lib/e2e-fixtures/cepi-news";
+import { e2eRcsbEntryIds } from "@/lib/e2e-fixtures/rcsb-entry-ids";
 import { jobTaskRecords } from "@/lib/e2e-fixtures/jobs";
 import {
   e2eDownloadFixture,
@@ -1046,6 +1047,9 @@ export async function GET(
     return new NextResponse(e2eCepiNewsHtml(), {
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
+  }
+  if (path === "rcsb-entry-ids") {
+    return NextResponse.json(e2eRcsbEntryIds);
   }
   const identityResponse = handleIdentityGet(path, request);
   if (identityResponse) return identityResponse;

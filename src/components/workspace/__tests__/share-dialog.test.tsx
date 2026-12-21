@@ -14,6 +14,7 @@ import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-key
 import type { UserSearchHit } from "@/lib/users/user-search";
 import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { createQueryClientHarness } from "@/test-helpers/react";
 import { ShareDialog } from "../share-dialog";
 
@@ -360,6 +361,47 @@ describe("ShareDialog", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(box).toHaveFocus();
     expect(answers).toBe(2);
+  });
+
+  it("leaves focus where the user moved it while a retry was running", async () => {
+    let answers = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/users/search", async () => {
+        answers += 1;
+        if (answers === 1) {
+          return HttpResponse.json({ error: "Search is down." }, { status: 504 });
+        }
+        await gate;
+        return HttpResponse.json({ users: [amy] });
+      }),
+    );
+    const user = userEvent.setup();
+    renderDialog();
+    await findMember("bob");
+
+    const box = screen.getByRole("combobox", { name: "Add people" });
+    await user.click(box);
+    await user.type(box, "am");
+    const alert = await screen.findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Retry" }));
+    const publicSwitch = screen.getByRole("switch", { name: "Publicly readable" });
+    act(() => {
+      publicSwitch.focus();
+    });
+    await act(async () => {
+      release();
+      await settleBackgroundWork();
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(publicSwitch).toHaveFocus();
+    expect(box).toHaveAttribute("aria-expanded", "false");
   });
 
   it("keeps the search and Save outside the one region that scrolls", async () => {

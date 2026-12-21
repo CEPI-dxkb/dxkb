@@ -85,6 +85,7 @@ function UserPicker({ excluded, onPick, disabled, inputRef }: UserPickerProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useDebouncedDraft(query, setQuery);
   const search = useUserSearch(query);
   const typed = text.trim();
@@ -96,7 +97,7 @@ function UserPicker({ excluded, onPick, disabled, inputRef }: UserPickerProps) {
     : [];
 
   return (
-    <div className="grid gap-1.5">
+    <div ref={rootRef} className="grid gap-1.5">
       <Label htmlFor={inputId}>Add people</Label>
       <Autocomplete
         items={hits}
@@ -160,9 +161,14 @@ function UserPicker({ excluded, onPick, disabled, inputRef }: UserPickerProps) {
           fallback="The user search did not answer."
           retrying={search.isFetching}
           onRetry={() => {
-            // The Retry button leaves with the alert once the search answers, so the input takes its focus and the results.
+            // The Retry button leaves with the alert once the search answers, so the input takes its focus unless the user moved on meanwhile.
             void search.refetch().then((result) => {
-              if (result.isError) return;
+              const active = document.activeElement;
+              const movedOn =
+                active !== null &&
+                active !== document.body &&
+                !rootRef.current?.contains(active);
+              if (result.isError || movedOn) return;
               inputRef.current?.focus();
               setOpen(true);
             });

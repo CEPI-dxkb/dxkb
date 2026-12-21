@@ -18,7 +18,7 @@ import {
   type GenomeScopeProps,
 } from "@/components/organisms/shared/genome-scope-props";
 import { ChartVisibilityGrid } from "@/components/organisms/overview-chart-visibility/chart-visibility-grid";
-import { ChartVisibilityMenu } from "@/components/organisms/overview-chart-visibility/chart-visibility-menu";
+import { LazyChartVisibilityMenu } from "@/components/organisms/overview-chart-visibility/lazy-chart-visibility-menu";
 import { taxonomicDistributionSentinel } from "@/components/organisms/types";
 import {
   genomeListValueHref,
@@ -248,7 +248,7 @@ export async function MetadataDistributions({
           </p>
         </div>
         {viewType && (
-          <ChartVisibilityMenu
+          <LazyChartVisibilityMenu
             viewType={viewType}
             charts={items.map(({ id, title }) => ({ id, title }))}
           />

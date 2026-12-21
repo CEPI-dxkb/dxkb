@@ -5,10 +5,10 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 const organismsDir = resolve(__dirname, "..");
 
-// The Overview chart clients must stay behind their lazy-* wrappers: a value
+// The Overview chart clients and the Charts menu must stay behind their lazy-* wrappers: a value
 // import puts them back in every route's chunk group.
 const chartModule =
-  /^@\/components\/organisms\/(?:geo-distribution\/geo-distribution-client|reference-genomes\/reference-genomes-client|metadata-distributions\/(?!lazy-charts$|metadata-distributions|_shared\/)[a-z0-9-]+)$/;
+  /^@\/components\/organisms\/(?:geo-distribution\/geo-distribution-client|reference-genomes\/reference-genomes-client|overview-chart-visibility\/chart-visibility-menu|metadata-distributions\/(?!lazy-charts$|metadata-distributions|_shared\/)[a-z0-9-]+)$/;
 
 const serverComponents = [
   "geo-distribution/geo-distribution.tsx",
@@ -25,8 +25,11 @@ describe("Overview server components", () => {
       'import {\n  DonutChart,\n} from "./donut-chart";',
       'import { GeoDistributionClient } from "../geo-distribution/geo-distribution-client";',
       'import { ReferenceGenomesClient } from "../reference-genomes/reference-genomes-client";',
+      'import { ChartVisibilityMenu } from "../overview-chart-visibility/chart-visibility-menu";',
       'import type { DonutDatum } from "./donut-chart";',
       'import { LazyBarChart } from "./lazy-charts";',
+      'import { LazyChartVisibilityMenu } from "../overview-chart-visibility/lazy-chart-visibility-menu";',
+      'import { ChartVisibilityGrid } from "../overview-chart-visibility/chart-visibility-grid";',
       'import { chartDimensions } from "./_shared/chart-dimensions";',
     ].join("\n");
 
@@ -36,6 +39,7 @@ describe("Overview server components", () => {
       "./donut-chart",
       "../geo-distribution/geo-distribution-client",
       "../reference-genomes/reference-genomes-client",
+      "../overview-chart-visibility/chart-visibility-menu",
     ]);
   });
 

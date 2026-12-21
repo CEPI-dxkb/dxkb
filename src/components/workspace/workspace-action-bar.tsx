@@ -22,6 +22,7 @@ import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 import { findProtectedFolders } from "@/lib/services/workspace/protected-folders";
 import { canEditWorkspaceItem } from "@/lib/services/workspace/helpers";
+import { shareBlockedReason } from "@/lib/services/workspace/share-rules";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 
@@ -49,6 +50,7 @@ export interface WorkspaceActionConfig {
   /** Runs in a public (read-only) workspace: it only reads what is selected. */
   readOnlyAllowed?: boolean;
   destructive?: boolean;
+  onlyWhenListingWorkspaces?: boolean;
   /** The tile counts the items it acts on (its bubble and "(N selected)"). */
   counts?: boolean;
 }
@@ -70,7 +72,6 @@ function oneOf(types: readonly string[], typeReason: string) {
   };
 }
 
-/** Every tile is always listed; one the selection blocks is disabled in place with its reason. */
 export const workspaceActions: readonly WorkspaceActionConfig[] = [
   {
     id: "view",
@@ -148,7 +149,8 @@ export const workspaceActions: readonly WorkspaceActionConfig[] = [
     id: "share",
     label: "Share",
     icon: Share2,
-    disabledReason: () => "Feature to be implemented later",
+    onlyWhenListingWorkspaces: true,
+    disabledReason: shareBlockedReason,
   },
   {
     id: "delete",
@@ -164,6 +166,14 @@ export const workspaceActions: readonly WorkspaceActionConfig[] = [
     },
   },
 ];
+
+export function visibleWorkspaceActions(
+  listsWorkspaces: boolean,
+): readonly WorkspaceActionConfig[] {
+  return workspaceActions.filter(
+    (action) => action.onlyWhenListingWorkspaces !== true || listsWorkspaces,
+  );
+}
 
 /** Why `action` cannot run on `selection` here; `null` when it can. A public workspace allows only reading. */
 export function workspaceActionBlockedReason(
@@ -191,6 +201,8 @@ export interface WorkspaceActionBarProps {
   busyActionIds?: readonly WorkspaceActionId[];
   isCurrentSelectionFavorite?: boolean;
   readOnly?: boolean;
+  /** The page lists workspaces (the signed-in user's workspace list), the only place Share applies. */
+  listsWorkspaces?: boolean;
   onAction?: (actionId: WorkspaceActionId, selection: WorkspaceItem[]) => void;
   /** The pointer entered, or focus reached, a tile that can run: what it opens can start loading. */
   onActionIntent?: (actionId: WorkspaceActionId) => void;
@@ -206,6 +218,7 @@ export function WorkspaceActionBar({
   busyActionIds,
   isCurrentSelectionFavorite = false,
   readOnly = false,
+  listsWorkspaces = false,
   onAction,
   onActionIntent,
   actionRefs,
@@ -215,7 +228,7 @@ export function WorkspaceActionBar({
       {/* The rail that holds the tiles (`ActionRail`) makes them its "Actions" group. A row below
          `md`, where the shell stacks and the rail is a row under the table (as `SearchActionBar`). */}
       <div className="flex flex-col items-center gap-1 max-md:flex-row">
-        {workspaceActions.map((action) => {
+        {visibleWorkspaceActions(listsWorkspaces).map((action) => {
           const disabledReason = workspaceActionBlockedReason(
             action,
             selection,

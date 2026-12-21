@@ -13,7 +13,10 @@ import { WorkspaceBrowserLoading } from "@/components/workspace/workspace-browse
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
+import {
+  InMemoryWorkspaceRepository,
+  type InMemoryFixtureItem,
+} from "@/test-helpers/in-memory-workspace-repository";
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
@@ -414,8 +417,8 @@ describe("WorkspaceBrowser rendering", () => {
       "px-gutter",
       "py-flow",
     );
-    // The panel is closed (the context's default): the rail card holds the toggle and eleven
-    // tile placeholders, and no body.
+    // The panel is closed (the context's default): the rail card holds the toggle and ten
+    // tile placeholders (a home folder has no Share tile), and no body.
     const railCard = group?.querySelector<HTMLElement>(
       '[data-slot="action-panel-card"]',
     );
@@ -427,11 +430,34 @@ describe("WorkspaceBrowser rendering", () => {
     ).toBeInTheDocument();
     expect(
       railCard?.querySelectorAll('[data-slot="skeleton"].size-15'),
-    ).toHaveLength(11);
+    ).toHaveLength(10);
     expect(
       railCard?.querySelector('[data-slot="action-panel-body"]'),
     ).toBeNull();
   });
+
+  it.each([
+    { listsWorkspaces: false, tiles: 10 },
+    { listsWorkspaces: true, tiles: 11 },
+  ])(
+    "draws $tiles tile placeholders when the page lists workspaces: $listsWorkspaces",
+    ({ listsWorkspaces, tiles }) => {
+      const { container } = render(
+        <WorkspaceBrowserLoading
+          path=""
+          username="alice@bvbrc"
+          viewMode="shared"
+          sort={{ field: "name", direction: "asc" }}
+          listsWorkspaces={listsWorkspaces}
+        />,
+        { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+      );
+
+      expect(
+        container.querySelectorAll('[data-slot="skeleton"].size-15'),
+      ).toHaveLength(tiles);
+    },
+  );
 
   describe("the skeleton's details panel", () => {
     // Every element 800px wide: the group is 1,600px (the library sums its panels), so the 72px
@@ -1309,5 +1335,132 @@ describe("WorkspaceBrowser rendering", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  describe("the Share tile", () => {
+    const guideUrl = "https://example.test/workspace-guide";
+
+    it("is listed on the workspace list, disabled until a workspace is selected", async () => {
+      const repository = new InMemoryWorkspaceRepository({
+        directories: {
+          "/": [
+            { name: "bob@bvbrc", type: "folder", size: 0, ownerId: "bob@bvbrc" },
+          ],
+        },
+      });
+      render(
+        <WorkspaceBrowser
+          key="shared-"
+          mode="shared"
+          username="alice@bvbrc"
+          path=""
+          workspaceGuideUrl={guideUrl}
+        />,
+        { wrapper: makeWrapper(repository) },
+      );
+      await screen.findByRole(
+        "heading",
+        { name: "Shared with me" },
+        { timeout: 5_000 },
+      );
+
+      const share = screen.getByRole("button", { name: "Share" });
+      expect(share).toHaveAttribute("aria-disabled", "true");
+      expect(share).toHaveAccessibleDescription("Select a workspace to share");
+    });
+
+    interface Place {
+      place: string;
+      props: { mode: "home" | "shared" | "public"; username: string; path: string };
+      directories: Record<string, InMemoryFixtureItem[]>;
+    }
+
+    const folderMetadata = [
+      [
+        [
+          [
+            "shared-data",
+            "folder",
+            "/bob@bvbrc/",
+            "2024-01-01T00:00:00Z",
+            "folder-1",
+            "bob@bvbrc",
+            0,
+            {},
+            {},
+          ],
+        ],
+      ],
+    ];
+
+    const places: Place[] = [
+      {
+        place: "the home folder",
+        props: { mode: "home", username: "alice@bvbrc", path: "" },
+        directories: { "/alice@bvbrc/home": [{ name: "alpha.txt", type: "txt" }] },
+      },
+      {
+        place: "a folder in Shared with me",
+        props: {
+          mode: "shared",
+          username: "alice@bvbrc",
+          path: "bob@bvbrc/shared-data",
+        },
+        directories: {
+          "/bob@bvbrc/shared-data": [{ name: "alpha.txt", type: "txt" }],
+        },
+      },
+      {
+        place: "the public workspaces list",
+        props: { mode: "public", username: "", path: "" },
+        directories: {
+          "/": [
+            { name: "alpha.txt", type: "txt", globalPermission: "r" },
+          ],
+        },
+      },
+      {
+        place: "one user's public workspaces",
+        props: { mode: "public", username: "bob@bvbrc", path: "bob@bvbrc" },
+        directories: {
+          "/bob@bvbrc": [
+            { name: "alpha.txt", type: "txt", globalPermission: "r" },
+          ],
+        },
+      },
+      {
+        place: "a public folder",
+        props: {
+          mode: "public",
+          username: "bob@bvbrc",
+          path: "bob@bvbrc/shared-data",
+        },
+        directories: {
+          "/bob@bvbrc/shared-data": [
+            { name: "alpha.txt", type: "txt", globalPermission: "r" },
+          ],
+        },
+      },
+    ];
+
+    it.each(places)("is absent in $place", async ({ props, directories }) => {
+      vi.mocked(getWorkspaceMetadata).mockResolvedValue(folderMetadata);
+      const repository = new InMemoryWorkspaceRepository({ directories });
+      render(
+        <WorkspaceBrowser
+          {...props}
+          workspaceGuideUrl={guideUrl}
+        />,
+        { wrapper: makeWrapper(repository) },
+      );
+      await screen.findByRole(
+        "row",
+        { name: /alpha\.txt/i },
+        { timeout: 5_000 },
+      );
+
+      expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    });
   });
 });

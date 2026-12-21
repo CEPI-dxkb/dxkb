@@ -22,6 +22,7 @@ export interface UrlCollectionProps {
   initialState?: CollectionState;
   keywordMode?: "server" | "loaded" | "refine";
   serverKeywordMode?: "exact" | "prefix";
+  scopeNarrowing?: { tab: string };
 }
 
 interface UrlResourceCollectionProps<Row extends DataTableRow>
@@ -39,6 +40,7 @@ export function UrlResourceCollection<Row extends DataTableRow>({
   initialState,
   keywordMode = "server",
   serverKeywordMode,
+  scopeNarrowing,
 }: UrlResourceCollectionProps<Row>) {
   const [urlState, setState] = useCollectionUrlState(options);
   const state = initialState ?? urlState;
@@ -55,6 +57,7 @@ export function UrlResourceCollection<Row extends DataTableRow>({
       baseRql={baseRql}
       enableRowLinks={enableRowLinks}
       keywordMode={keywordMode}
+      scopeNarrowing={scopeNarrowing}
     />
   );
 }

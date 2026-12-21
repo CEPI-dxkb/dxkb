@@ -14,6 +14,72 @@ export interface DroppedFile {
 }
 
 /**
+ * The Share dialog ("Share <workspace>"): a search box for people, the list of who has access (the
+ * owner first), the public switch and Save. Search results draw in a popup outside the dialog.
+ */
+export class ShareDialogPage {
+  readonly dialog: Locator;
+  readonly searchBox: Locator;
+  readonly members: Locator;
+  readonly publicSwitch: Locator;
+  readonly saveButton: Locator;
+  readonly cancelButton: Locator;
+  /** The destructive alert a failed save leaves in the dialog. */
+  readonly saveError: Locator;
+
+  constructor(
+    readonly page: Page,
+    workspaceName: string,
+  ) {
+    this.dialog = page.getByRole("dialog", { name: `Share ${workspaceName}` });
+    this.searchBox = this.dialog.getByRole("combobox", {
+      name: "Add people",
+      exact: true,
+    });
+    this.members = this.dialog.getByRole("list", { name: "People with access" });
+    this.publicSwitch = this.dialog.getByRole("switch", {
+      name: "Publicly readable",
+    });
+    this.saveButton = this.dialog.getByRole("button", {
+      name: /^Save/,
+    });
+    this.cancelButton = this.dialog.getByRole("button", {
+      name: "Cancel",
+      exact: true,
+    });
+    this.saveError = this.dialog.getByRole("alert").filter({
+      hasText: "Sharing was not saved",
+    });
+  }
+
+  /** One row of "People with access", by the name it shows (the owner's first). */
+  member(name: string): Locator {
+    return this.members.getByRole("listitem").filter({ hasText: name });
+  }
+
+  /** A member's permission select ("Can view" or "Can edit"). */
+  permissionSelect(name: string): Locator {
+    return this.dialog.getByRole("combobox", {
+      name: `Permission for ${name}`,
+      exact: true,
+    });
+  }
+
+  /** Types `text` and picks the result whose name starts with `result`; the dialog adds it as "Can view". */
+  async addPerson(text: string, result: string): Promise<void> {
+    await this.searchBox.fill(text);
+    await this.page
+      .getByRole("option", { name: new RegExp(`^${escapeRegExp(result)}\\b`) })
+      .click();
+  }
+
+  async setPermission(name: string, label: "Can view" | "Can edit"): Promise<void> {
+    await this.permissionSelect(name).click();
+    await this.page.getByRole("option", { name: label, exact: true }).click();
+  }
+}
+
+/**
  * Page object for `/workspace/*`; rows are found by role "row" and visible
  * text, which is stable across the virtual scroller.
  *
@@ -147,6 +213,16 @@ export class WorkspacePage {
   /** One rail tile by its sentence-case label ("MSA viewer"); a count suffix still matches. */
   tile(label: string): Locator {
     return this.rail.tile(label);
+  }
+
+  /** The dialog the Share tile opens, for the workspace named `workspaceName`. */
+  shareDialog(workspaceName: string): ShareDialogPage {
+    return new ShareDialogPage(this.page, workspaceName);
+  }
+
+  /** A toast whose text contains `text` (sonner's, shown over the page for a few seconds). */
+  toast(text: string): Locator {
+    return this.page.locator("[data-sonner-toast]", { hasText: text });
   }
 
   /** The Hidden files switch, in the toolbar while the card is at least 56rem wide. */

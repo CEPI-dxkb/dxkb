@@ -1047,7 +1047,7 @@ export async function GET(
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
   }
-  const identityResponse = handleIdentityGet(path);
+  const identityResponse = handleIdentityGet(path, request);
   if (identityResponse) return identityResponse;
   const search = new URL(request.url).search;
   const bvBrcWebsite = maybeBvBrcWebsite(path, request);

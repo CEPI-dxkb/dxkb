@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
 import { keywordDebounceMs } from "@/hooks/use-debounced-draft";
+import { rcsbEntryIdsUrl } from "@/lib/rcsb/entry-ids-server";
+import { noop } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
 import { rcsbEntryIdHandlers } from "@/test-helpers/rcsb-entry-ids";
 import { createQueryClientHarness } from "@/test-helpers/react";
@@ -238,33 +240,87 @@ describe("RcsbEntryIdInput", () => {
     ).toBeVisible();
   });
 
-  it("keeps taking text when the list cannot be loaded, and Retry reloads it", async () => {
-    const reads: string[] = [];
-    server.use(
-      ...rcsbEntryIdHandlers(() => new HttpResponse("down", { status: 503 }), reads),
-    );
-    const user = userEvent.setup();
-    render(<Harness />);
-
+  describe("when RCSB's list cannot be loaded", () => {
     const outage =
       /RCSB entry list unavailable: The RCSB PDB data service is unavailable \(HTTP 503/;
-    expect(await screen.findByText(outage)).toBeVisible();
-    await user.type(box(), "9zzz");
-    expect(box()).toHaveValue("9ZZZ");
-    // An open list hides the rest of the page from the accessibility tree.
-    await user.keyboard("{Escape}");
-    await waitFor(() => {
-      expect(reads).toContain("?prefix=9ZZZ&page=0");
-    });
-    await settleBackgroundWork();
-    expect(screen.getByText(outage)).toBeVisible();
 
-    server.use(...rcsbEntryIdHandlers(manyIds, reads));
-    await user.click(screen.getByRole("button", { name: "Retry" }));
+    async function typeDuringOutage(reads: string[]) {
+      server.use(
+        ...rcsbEntryIdHandlers(
+          () => new HttpResponse("down", { status: 503 }),
+          reads,
+        ),
+      );
+      const user = userEvent.setup();
+      render(<Harness />);
+      expect(await screen.findByText(outage)).toBeVisible();
+      await user.type(box(), "1a4");
+      // An open list hides the rest of the page from the accessibility tree.
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(reads).toContain("?prefix=1A4&page=0");
+      });
+      await settleBackgroundWork();
+      expect(screen.getByText(outage)).toBeVisible();
+      return user;
+    }
 
-    await waitFor(() => {
-      expect(screen.queryByText(/RCSB entry list unavailable/)).toBeNull();
+    it("keeps taking text", async () => {
+      const user = await typeDuringOutage([]);
+
+      expect(box()).toHaveValue("1A4");
+      await user.clear(box());
+      await user.type(box(), "9zzz");
+      expect(box()).toHaveValue("9ZZZ");
     });
-    expect(reads.at(-1)).toBe("?prefix=9ZZZ&page=0&retry=1");
+
+    it("keeps the alert and a busy Retry while the reload is unanswered, then lists the IDs", async () => {
+      const reads: string[] = [];
+      const user = await typeDuringOutage(reads);
+      let release = noop;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get(rcsbEntryIdsUrl, async () => {
+          await held;
+          return HttpResponse.json(manyIds);
+        }),
+        ...rcsbEntryIdHandlers(manyIds, reads),
+      );
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => {
+        expect(reads.at(-1)).toBe("?prefix=1A4&page=0&retry=1");
+      });
+      await settleBackgroundWork();
+
+      expect(screen.getByText(outage)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
+
+      release();
+      await waitFor(() => {
+        expect(screen.queryByText(outage)).toBeNull();
+      });
+      await user.click(box());
+      await waitFor(() => {
+        expect(optionTexts()).toEqual(["1A40", "1A41", "1A42", "1A43", "1A44"]);
+      });
+    });
+
+    it("keeps the alert, and Retry works again, when the reload fails too", async () => {
+      const reads: string[] = [];
+      const user = await typeDuringOutage(reads);
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => {
+        expect(reads.at(-1)).toBe("?prefix=1A4&page=0&retry=1");
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+      });
+      expect(screen.getByText(outage)).toBeVisible();
+    });
   });
 });

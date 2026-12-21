@@ -41,10 +41,14 @@ test.describe("RCSB entry IDs: one page at a time through the app's route", () =
     test(`${slug}: the PDB ID box lists, narrows and checks IDs without RCSB's whole list`, async ({
       page,
     }) => {
+      const holdingsRequests: string[] = [];
+      page.on("request", (request) => {
+        if (rcsbHoldings.test(request.url())) holdingsRequests.push(request.url());
+      });
       const reads: Promise<RcsbRead>[] = [];
       page.on("response", (response: Response) => {
         const url = response.url();
-        if (!entryIdRoute.test(url) && !rcsbHoldings.test(url)) return;
+        if (!entryIdRoute.test(url)) return;
         reads.push(
           response
             .request()
@@ -62,8 +66,10 @@ test.describe("RCSB entry IDs: one page at a time through the app's route", () =
 
       await form.pdbIdBox().pressSequentially("7");
       await expect(form.pdbIdOptions()).toHaveText(["7BV2"]);
+      const verdictRead = page.waitForResponse(/\/api\/rcsb\/entry-ids\?id=7BV2$/);
       await form.pdbIdOptions().filter({ hasText: "7BV2" }).click();
       await expect(form.pdbIdBox()).toHaveValue("7BV2");
+      await verdictRead;
       await expect(form.unknownPdbIdError()).toBeHidden();
 
       await form.pdbIdBox().fill("9ZZZ");
@@ -71,7 +77,7 @@ test.describe("RCSB entry IDs: one page at a time through the app's route", () =
       await expect(form.unknownPdbIdError()).toBeVisible();
 
       const settled = await Promise.all(reads);
-      expect(settled.filter(({ url }) => rcsbHoldings.test(url))).toEqual([]);
+      expect(holdingsRequests).toEqual([]);
       expect(settled.length).toBeGreaterThanOrEqual(3);
       for (const read of settled) {
         expect(read.bytes, read.url).toBeLessThan(maxReadBytes);

@@ -29,6 +29,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
           });
     return NextResponse.json(body, {
       headers: {
+        // The e2e spec counts every read, which a cached answer would hide from it.
         "Cache-Control": isE2eMockEnabled()
           ? "private, no-store"
           : "public, max-age=300",

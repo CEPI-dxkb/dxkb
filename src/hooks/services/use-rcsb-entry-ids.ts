@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import {
   keepPreviousData,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { apiGet } from "@/lib/api/client";
 import type { PdbSource } from "@/lib/forms/pdb-structure-source";
 import { isPdbId } from "@/lib/protein-structure-view/mode";
@@ -48,27 +50,47 @@ export function useRcsbEntryIdPage(prefix: string, page: number) {
     staleTime: entryIdStaleMs,
     retry: false,
   });
+  // The last failure stays up until a page arrives or the prefix cannot be asked, so typing on does not flicker the alert.
+  const [heldError, setHeldError] = useState<unknown>(null);
+  if (query.error !== null) {
+    if (query.error !== heldError) setHeldError(query.error);
+  } else if (
+    heldError !== null &&
+    (!isEntryIdPrefix(prefix) ||
+      (query.data !== undefined && !query.isPlaceholderData))
+  ) {
+    setHeldError(null);
+  }
+  const failure = useRetryKeepingError(
+    {
+      error: query.error ?? heldError,
+      isFetching: query.isFetching,
+      // `retry=1` makes the route forget its cached failure; failed verdicts then ask again.
+      refetch: () =>
+        queryClient
+          .query({
+            queryKey: pageKey(prefix, page),
+            queryFn: ({ signal }) =>
+              fetchEntryIdPage(prefix, page, signal, true),
+            staleTime: 0,
+            retry: false,
+          })
+          .then(
+            () => queryClient.invalidateQueries({ queryKey: verdictKeyRoot }),
+            noop,
+          ),
+    },
+    `${prefix}:${String(page)}`,
+  );
 
   return {
     page: query.data,
-    error: query.error
-      ? formatPrefixedErrorMessage("RCSB entry list unavailable", query.error)
-      : null,
-    retrying: query.isError && query.isFetching,
-    retry: () => {
-      // `retry=1` makes the route forget its cached failure; failed verdicts then ask again.
-      void queryClient
-        .query({
-          queryKey: pageKey(prefix, page),
-          queryFn: ({ signal }) => fetchEntryIdPage(prefix, page, signal, true),
-          staleTime: 0,
-          retry: false,
-        })
-        .then(
-          () => queryClient.invalidateQueries({ queryKey: verdictKeyRoot }),
-          noop,
-        );
-    },
+    error:
+      failure.error === null
+        ? null
+        : formatPrefixedErrorMessage("RCSB entry list unavailable", failure.error),
+    retrying: failure.retrying,
+    retry: failure.retry,
   };
 }
 

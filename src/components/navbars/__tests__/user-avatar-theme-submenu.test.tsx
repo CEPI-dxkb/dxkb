@@ -73,7 +73,7 @@ async function openThemeSubmenu() {
   await tap(user, screen.getByText("A"));
   const menu = await screen.findByRole("menu");
   await tap(user, within(menu).getByRole("menuitem", { name: "Theme" }));
-  await screen.findByRole("group", { name: "Theme" });
+  await screen.findByRole("group", { name: "Color mode" });
   return user;
 }
 
@@ -98,24 +98,18 @@ describe("UserAvatarDropdown theme submenu", () => {
     vi.unstubAllGlobals();
   });
 
-  it("applies a tapped theme and mode, staying open between taps", async () => {
+  it("applies a tapped mode, staying open between taps", async () => {
     const user = await openThemeSubmenu();
 
-    await tap(user, screen.getByRole("menuitemradio", { name: "Violet" }));
-    expect(localStorage.getItem("theme")).toBe("violet-light");
-    expect(document.documentElement).toHaveAttribute(
-      "data-theme",
-      "violet-light",
-    );
-
     await tap(user, screen.getByRole("menuitemradio", { name: "Dark" }));
-    expect(localStorage.getItem("theme")).toBe("violet-dark");
-    expect(document.documentElement).toHaveAttribute(
-      "data-theme",
-      "violet-dark",
-    );
+    expect(localStorage.getItem("theme")).toBe("dxkb-dark");
+    expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-dark");
+
+    await tap(user, screen.getByRole("menuitemradio", { name: "Light" }));
+    expect(localStorage.getItem("theme")).toBe("dxkb-light");
+    expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-light");
     expect(
-      screen.getByRole("menuitemradio", { name: "Violet" }),
+      screen.getByRole("menuitemradio", { name: "Light" }),
     ).toHaveAttribute("aria-checked", "true");
   });
 
@@ -135,7 +129,7 @@ describe("UserAvatarDropdown theme submenu", () => {
       within(menu).getByRole("menuitem", { name: "Theme" }),
     );
     await user.keyboard("{ArrowRight}");
-    const themeGroup = await screen.findByRole("group", { name: "Theme" });
+    const modeGroup = await screen.findByRole("group", { name: "Color mode" });
     // ArrowRight opens the submenu and moves focus into it after a render;
     // wait for that before navigating, or ArrowDown acts on the parent menu.
     await waitFor(() => {
@@ -143,7 +137,7 @@ describe("UserAvatarDropdown theme submenu", () => {
         "menuitemradio",
       );
     });
-    expect(themeGroup.closest("[role='menu']")).toContainElement(
+    expect(modeGroup.closest("[role='menu']")).toContainElement(
       document.activeElement as HTMLElement,
     );
 
@@ -153,16 +147,9 @@ describe("UserAvatarDropdown theme submenu", () => {
     );
     await user.keyboard("{Enter}");
     expect(localStorage.getItem("theme")).toBe("dxkb-dark");
-
-    await arrowDownTo(
-      user,
-      screen.getByRole("menuitemradio", { name: "Violet" }),
-    );
-    await user.keyboard("{Enter}");
-    expect(localStorage.getItem("theme")).toBe("violet-dark");
-    expect(document.documentElement).toHaveAttribute(
-      "data-theme",
-      "violet-dark",
-    );
+    expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-dark");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Dark" }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 });

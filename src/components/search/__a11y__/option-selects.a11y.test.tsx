@@ -1,6 +1,5 @@
 import "@/app/globals.css";
 
-import type { Result } from "axe-core";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, type RenderResult } from "vitest-browser-react";
@@ -15,18 +14,11 @@ import {
 } from "@/test-helpers/render-with-theme";
 
 /**
- * Every theme block in globals.css and src/styles/themes/*.css. The stylesheet
- * is imported above so the chips, the muted notes and the destructive error
- * are measured against real theme colors, not the browser defaults.
+ * Every theme block in globals.css. The stylesheet is imported above so the
+ * chips, the muted notes and the destructive error are measured against real
+ * theme colors, not the browser defaults.
  */
-const themes = [
-  "dxkb-light",
-  "dxkb-dark",
-  "violet-light",
-  "violet-dark",
-  "bvbrc-light",
-  "bvbrc-dark",
-] as const;
+const themes = ["dxkb-light", "dxkb-dark"] as const;
 
 const hosts: SelectOption[] = [
   { value: "Chicken", count: 120345 },
@@ -129,29 +121,6 @@ interface State {
   prepare?: (screen: RenderResult) => Promise<void>;
 }
 
-/**
- * The inline error under a control (`ControlMessages`: `<id>-error`): bvbrc-dark
- * reuses the light themes' `--destructive`, 3.2:1 on its dark card, so its
- * destructive text fails contrast. Only these nodes lose that check, and only in
- * that theme, until the token is fixed.
- */
-const errorMessageTargets = new Set(["#host-error", "#source-error"]);
-
-function withoutErrorContrastGap(violations: Result[]): Result[] {
-  return violations
-    .map((violation) =>
-      violation.id === "color-contrast"
-        ? {
-            ...violation,
-            nodes: violation.nodes.filter(
-              (node) => !node.target.some((target) => errorMessageTargets.has(String(target))),
-            ),
-          }
-        : violation,
-    )
-    .filter((violation) => violation.nodes.length > 0);
-}
-
 function noRetry() {
   // Nothing to read again here; the scan only needs the button on the page.
 }
@@ -247,8 +216,7 @@ describe("ChipMultiSelect and SearchableSelect — a11y", () => {
         document.documentElement.setAttribute("data-theme", theme);
         await state.prepare?.(screen);
         // The open list is portalled to the body.
-        const { blocking: found, warnings } = await runAxeOnContainer(document.body);
-        const blocking = theme === "bvbrc-dark" ? withoutErrorContrastGap(found) : found;
+        const { blocking, warnings } = await runAxeOnContainer(document.body);
         if (warnings.length > 0) {
           console.warn(`[a11y] ${state.label}/${theme}: ${String(warnings.length)} warn-tier`);
         }

@@ -44,7 +44,7 @@ test.describe("header hover contrast (desktop, signed out)", () => {
     await page.goto("/");
   });
 
-  for (const name of ["Browse", "Services", "Workspace", "Resources"]) {
+  for (const name of ["Data", "Services", "Workspace", "Resources"]) {
     test(`${name} keeps its label readable when hovered`, async ({ page }) => {
       const navbar = new Navbar(page);
       const trigger = navbar.topLevelTrigger(name);

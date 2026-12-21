@@ -30,7 +30,7 @@ vi.mock("@/components/jobs/job-status-pill", () => ({
   JobStatusPill: () => null,
 }));
 
-describe("DesktopNavbar Browse menu", () => {
+describe("DesktopNavbar Data menu", () => {
   it("groups the CEPI taxa, the organism links and the data types in one panel", async () => {
     const user = userEvent.setup();
     render(
@@ -39,7 +39,7 @@ describe("DesktopNavbar Browse menu", () => {
       </AuthBoundary>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Browse" }));
+    await user.click(screen.getByRole("button", { name: "Data" }));
 
     const first = await screen.findByRole("link", { name: "Bunyaviricetes" });
     const menu = first.closest<HTMLElement>(

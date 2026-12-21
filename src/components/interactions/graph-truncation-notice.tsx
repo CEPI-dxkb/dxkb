@@ -28,8 +28,7 @@ interface GraphTruncationNoticeProps {
 
 /**
  * Its container passes pointer events to the canvas; only the trigger takes them. With no background, dark themes
- * take `destructive-inverse` (plain `destructive` is 2.9:1 on bvbrc-dark, `graph-notice-contrast.test.ts`), and the
- * trigger keeps a 24px hit area (WCAG 2.5.8).
+ * take `destructive-inverse` (`graph-notice-contrast.test.ts`), and the trigger keeps a 24px hit area (WCAG 2.5.8).
  */
 export function GraphTruncationNotice({
   limit,

@@ -32,7 +32,7 @@ describe("MobileSheetNavigation", () => {
     render(<MobileSheetNavigation {...props} />);
 
     expect(screen.getByRole("navigation")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Browse19" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Data19" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
@@ -50,13 +50,13 @@ describe("MobileSheetNavigation", () => {
     );
   });
 
-  it("groups the CEPI taxa, the organism links and the data types in the Browse section", async () => {
+  it("groups the CEPI taxa, the organism links and the data types in the Data section", async () => {
     const user = userEvent.setup();
     render(<MobileSheetNavigation {...props} />);
 
-    await user.click(screen.getByRole("button", { name: "Browse19" }));
+    await user.click(screen.getByRole("button", { name: "Data19" }));
 
-    // Every other section is collapsed, so the navigation's visible links are the Browse items.
+    // Every other section is collapsed, so the navigation's visible links are the Data items.
     const expectedItems = [
       ...featuredVirusItems,
       ...browseOrganismItems,

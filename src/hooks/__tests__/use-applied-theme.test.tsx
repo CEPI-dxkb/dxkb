@@ -17,9 +17,9 @@ describe("useAppliedTheme", () => {
   });
 
   it("reads the theme on <html>", () => {
-    setTheme("bvbrc-dark");
+    setTheme("dxkb-dark");
     const { result } = renderHook(() => useAppliedTheme());
-    expect(result.current).toBe("bvbrc-dark");
+    expect(result.current).toBe("dxkb-dark");
   });
 
   it("is undefined while no theme is applied", () => {

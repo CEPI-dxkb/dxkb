@@ -11,7 +11,7 @@ import { fluVirusTypes, type FluDataType, type FluVirusType } from "@/lib/influe
 import type { FluSectionProps } from "./influenza-search-sections";
 
 // Presets pick zero or one (round pills), Data Type exactly one (radio chips), Virus Type one or more (checkbox chips).
-// The lit preset is filled like a primary button, not `secondary`, which violet-light paints the card's own color; pressing it again clears the form.
+// The lit preset is filled like a primary button, not `secondary`; pressing it again clears the form.
 
 /** A row of chips named by the label above it; `role` is the row's own (group, radiogroup). */
 function ChipRow({

@@ -948,7 +948,7 @@ function expectBlackOverlaysReadable(
 }
 
 /**
- * The header's Browse, Services, Workspace and Resources triggers sit on `bg-primary` under
+ * The header's Data, Services, Workspace and Resources triggers sit on `bg-primary` under
  * `text-white`. Each state paints a black overlay, since a white one lowers the label's contrast.
  */
 describe("theme contrast: the header's navigation triggers", () => {

@@ -6,7 +6,7 @@ import DesktopNavbar from "../desktop-navbar";
 import {
   browseOrganismItems,
   dataTypeItems,
-  featuredVirusItems,
+  virusItems,
 } from "../navbar-links";
 
 vi.mock("next/navigation", () => ({
@@ -53,7 +53,7 @@ describe("DesktopNavbar Data menu", () => {
     ).toEqual(["Viruses", "Organisms", "Data types"]);
 
     const expectedItems = [
-      ...featuredVirusItems,
+      ...virusItems,
       ...browseOrganismItems,
       ...dataTypeItems,
     ];
@@ -64,6 +64,37 @@ describe("DesktopNavbar Data menu", () => {
     expectedItems.forEach((item, index) => {
       expect(links[index]).toHaveAccessibleName(item.title);
     });
+  });
+
+  it("lists All Viruses last under Viruses and leaves Organisms with the bacteria links", async () => {
+    const user = userEvent.setup();
+    render(
+      <AuthBoundary user={null}>
+        <DesktopNavbar />
+      </AuthBoundary>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Data" }));
+
+    const first = await screen.findByRole("link", { name: "Bunyaviricetes" });
+    const menu = first.closest<HTMLElement>(
+      '[data-slot="navigation-menu-content"]',
+    );
+    expect(menu).not.toBeNull();
+
+    expect(linkTitlesUnder(menu as HTMLElement, "Viruses")).toEqual([
+      "Bunyaviricetes",
+      "Coronaviridae",
+      "Filoviridae",
+      "Orthomyxoviridae",
+      "Paramyxoviridae",
+      "Pneumoviridae",
+      "All Viruses",
+    ]);
+    expect(linkTitlesUnder(menu as HTMLElement, "Organisms")).toEqual([
+      "All Bacteria",
+      "Browse all",
+    ]);
   });
 
   it("no longer offers an Organisms trigger", () => {
@@ -78,3 +109,12 @@ describe("DesktopNavbar Data menu", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+function linkTitlesUnder(menu: HTMLElement, heading: string) {
+  const grid = within(menu).getByRole("heading", { name: heading })
+    .nextElementSibling;
+  expect(grid).not.toBeNull();
+  return within(grid as HTMLElement)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+}

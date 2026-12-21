@@ -97,6 +97,19 @@ describe("DesktopNavbar Resources menu", () => {
     },
   );
 
+  it("links Documentation to a real docs page, not the docs site root", async () => {
+    await openResources();
+
+    const link = await screen.findByRole("link", {
+      name: /^Documentation \(opens in a new tab\)/,
+    });
+
+    expect(link).toHaveAttribute(
+      "href",
+      "https://docs.dxkb.org/docs/help/about",
+    );
+  });
+
   it("leaves an in-app Resources row without target, rel, icon or hint", async () => {
     await openResources();
 

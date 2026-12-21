@@ -38,7 +38,7 @@ const footerLinks: FooterSection[] = [
     title: "FAQ",
     titleUrl: "/faq",
     links: [
-      { name: "Documentation", url: "https://docs.dxkb.org" },
+      { name: "Documentation", url: "https://docs.dxkb.org/docs/help/about" },
       { name: "Related Resources", url: "/related-resources" },
     ],
   },

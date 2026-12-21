@@ -15,7 +15,7 @@ const resourcesItems: {
   {
     title: "Documentation",
     description: "DXKB user guide and reference.",
-    href: "https://docs.dxkb.org/",
+    href: "https://docs.dxkb.org/docs/help/about",
     target: "_blank",
   },
   {
@@ -45,18 +45,18 @@ interface MenuLink {
 
 // The major CEPI taxa by NCBI taxon id (`navbar-links.test.ts` checks them against `virusFamilies`).
 // Literal hrefs keep `@/lib/views/hrefs` and the data-api modules out of the navbar bundle every page ships.
-const featuredVirusItems: MenuLink[] = [
+const virusItems: MenuLink[] = [
   { title: "Bunyaviricetes", href: "/taxonomy/3151693" },
   { title: "Coronaviridae", href: "/taxonomy/11118" },
   { title: "Filoviridae", href: "/taxonomy/11266" },
   { title: "Orthomyxoviridae", href: "/taxonomy/11308" },
   { title: "Paramyxoviridae", href: "/taxonomy/11158" },
   { title: "Pneumoviridae", href: "/taxonomy/11244" },
+  { title: "All Viruses", href: "/organisms/viruses" },
 ];
 
 // Bacteria are not featured; they stay reachable from here and through Browse all.
 const browseOrganismItems: MenuLink[] = [
-  { title: "All Viruses", href: "/organisms/viruses" },
   { title: "All Bacteria", href: "/organisms/bacteria" },
   { title: "Browse all", href: "/organisms/all" },
 ];
@@ -402,7 +402,7 @@ export interface NavSection {
 export type { WorkspaceNavItem, WorkspaceNavSection };
 export {
   resourcesItems,
-  featuredVirusItems,
+  virusItems,
   browseOrganismItems,
   dataTypeItems,
   serviceItems,

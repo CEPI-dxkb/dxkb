@@ -1,6 +1,3 @@
-import { type AnyFormApi } from "@tanstack/react-form";
-import { useSelector } from "@tanstack/react-store";
-
 import {
   defaultBlastFormValues,
   type BlastFormData,
@@ -156,25 +153,4 @@ export function resolveDbSource(
   database: BlastFormData["db_precomputed_database"] | undefined,
 ): BlastFormData["db_source"] {
   return dbSourceMap[database ?? defaultBlastFormValues.db_precomputed_database];
-}
-
-export function useBlastDatabaseTypes(form: AnyFormApi) {
-  const blastProgram = useSelector(
-    form.store,
-    (s) => (s.values as BlastFormData).blast_program,
-  );
-  const dbPrecomputedDatabase = useSelector(
-    form.store,
-    (s) => (s.values as BlastFormData).db_precomputed_database,
-  );
-
-  return getAvailableBlastDatabaseTypes(blastProgram, dbPrecomputedDatabase);
-}
-
-export function useBlastProgramTracking(form: AnyFormApi) {
-  const currentBlastProgram = useSelector(
-    form.store,
-    (s) => (s.values as BlastFormData).blast_program,
-  );
-  return currentBlastProgram;
 }

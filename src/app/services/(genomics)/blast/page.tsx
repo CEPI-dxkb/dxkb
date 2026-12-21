@@ -22,10 +22,9 @@ import {
   type BlastFormData,
 } from "@/lib/forms/(genomics)/blast/blast-form-schema";
 import {
+  getAvailableBlastDatabaseTypes,
   getCompatibleBlastDatabaseType,
   resolveDbSource,
-  useBlastDatabaseTypes,
-  useBlastProgramTracking,
 } from "@/lib/forms/(genomics)/blast/blast-form-utils";
 import type { WorkspaceSelectorPreset } from "@/components/workspace/workspace-selector-presets";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
@@ -52,12 +51,12 @@ export default function BlastServicePage() {
     Promise.resolve(),
   );
   const form = useBlastForm((data) => submitRef.current(data));
-  const program = useBlastProgramTracking(form);
-  const databaseTypes = useBlastDatabaseTypes(form);
+  const program = useSelector(form.store, (state) => state.values.blast_program);
   const database = useSelector(
     form.store,
     (state) => state.values.db_precomputed_database,
   );
+  const databaseTypes = getAvailableBlastDatabaseTypes(program, database);
   const dbType = useSelector(form.store, (state) => state.values.db_type);
   const source = useSelector(form.store, (state) => state.values.input_source);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);

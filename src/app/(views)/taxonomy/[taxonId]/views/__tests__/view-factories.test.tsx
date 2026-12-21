@@ -171,15 +171,18 @@ vi.mock("@/components/organisms/taxon-views/lazy-tab-roots", async () => ({
     function ProteinStructureResourceCollection({
       baseRql,
       keywordMode,
+      scopeNarrowing,
     }: {
       baseRql: string;
       keywordMode?: "server" | "loaded";
+      scopeNarrowing?: { tab: string };
     }) {
       return (
         <div
           data-testid="protein-structure-resource-collection"
           data-q={baseRql}
           data-keyword-mode={keywordMode ?? "loaded"}
+          data-narrowing-tab={scopeNarrowing?.tab}
         />
       );
     },
@@ -319,6 +322,13 @@ describe("makeProteinStructuresView", () => {
     );
   });
 
+  it("offers narrower taxa on this same tab when the scope is too broad", () => {
+    const ProteinStructuresView = makeProteinStructuresView({ scope });
+    const { getByTestId } = render(<ProteinStructuresView />);
+    expect(
+      getByTestId("protein-structure-resource-collection"),
+    ).toHaveAttribute("data-narrowing-tab", "protein-structures");
+  });
 });
 
 describe("makeDomainsAndMotifsView", () => {

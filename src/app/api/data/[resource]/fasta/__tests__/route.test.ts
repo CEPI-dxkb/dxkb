@@ -250,6 +250,7 @@ describe("POST /api/data/[resource]/fasta", () => {
     await expect(json(response)).resolves.toEqual({
       error: "Invalid query near feature_id",
       code: "upstream_error",
+      upstreamStatus: 400,
     });
   });
 

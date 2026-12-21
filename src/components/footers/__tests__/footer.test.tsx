@@ -38,6 +38,14 @@ describe("Footer", () => {
     );
   });
 
+  it("links Documentation to a real docs page, not the docs site root", () => {
+    render(<Footer />);
+    expect(screen.getByRole("link", { name: "Documentation" })).toHaveAttribute(
+      "href",
+      "https://docs.dxkb.org/docs/help/about",
+    );
+  });
+
   it("disables viewport prefetching on every footer link", () => {
     render(<Footer />);
     const links = screen.getAllByRole("link");

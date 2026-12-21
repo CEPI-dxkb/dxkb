@@ -15,7 +15,7 @@ const resourcesItems: {
   {
     title: "Documentation",
     description: "DXKB user guide and reference.",
-    href: "https://docs.dxkb.org/",
+    href: "https://docs.dxkb.org/docs/help/about",
     target: "_blank",
   },
   {

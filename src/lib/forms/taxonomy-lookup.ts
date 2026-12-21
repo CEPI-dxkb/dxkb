@@ -41,6 +41,7 @@ export async function fetchTaxonNameById(
 }
 
 interface TaxonomyForm {
+  getFieldValue: (field: "taxonomy_id") => unknown;
   setFieldValue: (
     field: "taxonomy_id" | "scientific_name",
     value: string,
@@ -109,6 +110,8 @@ export function applyTaxonomyIdWithLookup(
       return;
     }
     if (lookup.status !== "found") return;
+    // The user picked another taxon while the lookup ran: its name stands.
+    if (form.getFieldValue("taxonomy_id") !== taxonomyId) return;
     form.setFieldValue("scientific_name", lookup.name);
     callbacks.onResolved?.(lookup.name);
   });

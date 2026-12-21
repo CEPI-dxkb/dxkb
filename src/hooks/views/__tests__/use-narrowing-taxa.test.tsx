@@ -85,6 +85,33 @@ describe("useNarrowingTaxa", () => {
     expect(result.current.data?.tooLarge).toHaveLength(6);
   });
 
+  it("reads the children at or under the limit when only some of the largest twelve are over it", async () => {
+    const reads: string[] = [];
+    const mixedPage = [
+      ...overLimitChildren().slice(0, 11),
+      taxon(50, 140000),
+    ];
+    server.use(
+      taxonomyHandler(reads, (rql) => {
+        if (rql.includes("lineage_ids")) return [];
+        return rql.includes("le(genomes,150000)")
+          ? [taxon(50, 140000), taxon(77, 100000), taxon(78, 90000)]
+          : mixedPage;
+      }),
+    );
+
+    const { result } = render();
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(result.current.data?.selectable.map((row) => row.taxonId)).toEqual([
+      "50",
+      "77",
+      "78",
+    ]);
+  });
+
   it("keeps the over-limit group when the under-limit read fails", async () => {
     server.use(
       http.get("/api/data/taxonomy", ({ request }) => {

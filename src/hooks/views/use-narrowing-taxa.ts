@@ -11,13 +11,13 @@ const narrowingTaxaCount = 12;
 const narrowingTaxaStaleMs = 10 * 60_000;
 const taxonFields = ["taxon_id", "taxon_name", "genomes"];
 
-function allTooLarge(
+function pageMayHideEligible(
   rows: readonly Record<string, unknown>[],
   limit: number,
 ): boolean {
   return (
     rows.length >= narrowingTaxaCount &&
-    rows.every((row) => Number(row.genomes) > limit)
+    rows.some((row) => !(Number(row.genomes) <= limit))
   );
 }
 
@@ -57,7 +57,7 @@ export function useNarrowingTaxa(taxonId: string | undefined, limit: number) {
           signal,
         ),
       ]);
-      const underLimit = allTooLarge(children.rows, limit)
+      const underLimit = pageMayHideEligible(children.rows, limit)
         ? await repository
             .collection(
               "taxonomy",

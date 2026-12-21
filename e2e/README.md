@@ -47,6 +47,7 @@ e2e/
     services/services-smoke.spec.ts  # h1 of the one service without an Output Folder (similar-genome-finder); signed-out preview and in-place sign-in
     services/output-folder-picker.spec.ts  # Folder picker: layout, drag-resize, dialog size, scroll glide, upload, chosen folder in the job; its every-service loop also checks each service's h1
     services/workspace-file-picker.spec.ts  # File picker: Browse on every service file field, chosen file in the job, upload then pick
+    services/rcsb-entry-ids.spec.ts  # RCSB entry IDs: the structure services read one page per settled prefix from /api/rcsb/entry-ids, never RCSB's whole list; an outage is "unknown", not "absent"
     jobs.spec.ts                # Jobs list + detail
     job-page.spec.ts            # Job page (/jobs/<id>): ways in (double-click a running job in the Jobs list)
     blast-live-view.spec.ts     # Job page (/jobs/<id>): pending → completed poll and the live region, the completed job's workspace (header, rail of Hits / Logs / Job details, measured layout and right edge, Hits toolbar, detail panel, Download tile, new tabs, alignment focus, Job details facts, Scheduler settings, Other fields and Readable/JSON), failed job, ways in

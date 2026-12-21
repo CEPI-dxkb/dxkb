@@ -21,10 +21,6 @@ const repoRoot = resolve(__dirname, "..", "..");
 const expectedThemes = [
   "dxkb-light",
   "dxkb-dark",
-  "violet-light",
-  "violet-dark",
-  "bvbrc-light",
-  "bvbrc-dark",
 ];
 
 const minimumContrast = 4.5;
@@ -117,7 +113,7 @@ function servicePagePaint(block: ThemeBlock): Srgb {
 }
 
 describe("theme contrast: secondary surfaces", () => {
-  it("declares --secondary-hover once in each of the six theme blocks", () => {
+  it("declares --secondary-hover once in each theme block", () => {
     expect(themeBlocks.map(themeOf).sort()).toEqual([...expectedThemes].sort());
   });
 
@@ -168,7 +164,6 @@ describe("theme contrast: dark-theme text", () => {
 
 /** Compare Region toggles use `text-foreground/70` because `muted-foreground` on `muted` is under 4.5:1 in the light themes; the strip's unit tests pin these classes. */
 const toggleTextShare = 0.7;
-// `bg-muted/30`: at 40% bvbrc-light's links on the wash were 4.47:1.
 const pinWashShare = 0.3;
 
 describe("theme contrast: the Compare Region Viewer's toggles and pin strip", () => {
@@ -372,7 +367,6 @@ describe("theme contrast: grid tokens", () => {
  */
 const panelTones = [
   { tone: "success", color: "--tone-success", tint: 0.12, border: 0.4 },
-  // 50%: at 40% bvbrc-dark's `--destructive` is 1.35 against its card.
   { tone: "destructive", color: "--destructive", tint: 0.1, border: 0.5 },
   { tone: "warning", color: "--warning", tint: 0.12, border: 0.45 },
   { tone: "info", color: "--info", tint: 0.1, border: 0.35 },
@@ -875,9 +869,8 @@ describe("theme contrast: destructive button", () => {
 
 /**
  * `Button variant="field-active"` (a lit chip) draws its dark-theme text in the
- * link color over a 10% tint of it (`dark:bg-link/10 dark:text-link`). The
- * light themes keep `text-primary` on `bg-primary/5`, which is under 4.5:1 in
- * violet-light, so only the dark themes are checked.
+ * link color over a 10% tint of it (`dark:bg-link/10 dark:text-link`). This block
+ * checks that dark override only, not the light `text-primary` on `bg-primary/5`.
  */
 const activeFieldTintShare = 0.1;
 
@@ -956,7 +949,7 @@ function expectBlackOverlaysReadable(
 
 /**
  * The header's Data, Services, Workspace and Resources triggers sit on `bg-primary` under
- * `text-white`. A white overlay cannot hold 4.5:1 in violet-light, whose header is 4.40:1 at rest.
+ * `text-white`. Each state paints a black overlay, since a white one lowers the label's contrast.
  */
 describe("theme contrast: the header's navigation triggers", () => {
   it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
@@ -968,8 +961,6 @@ describe("theme contrast: the header's navigation triggers", () => {
 });
 
 const minimumPillStateChange = 1.1;
-
-const restingHeaderContrast = 4.4;
 
 const textSizeClass = /^text-(?:\[|(?:\d*xs|sm|base|lg|\d*xl)$)/;
 
@@ -1035,9 +1026,8 @@ describe("theme contrast: the header's Sign In and Sign Up buttons", () => {
     (theme, block) => {
       const classes = navbarClasses("navbar-ghost");
       expect(classes).toContain("text-white");
-      // Violet-light's header is 4.40:1 under white, a known follow-up outside this button.
       expect(srgbContrast(white, headerOf(block)), `${String(theme)} white on the bare header`).toBeGreaterThanOrEqual(
-        restingHeaderContrast,
+        minimumContrast,
       );
       expectBlackOverlaysReadable(theme, block, blackShares(classes, ["hover:", "aria-expanded:"]));
     },

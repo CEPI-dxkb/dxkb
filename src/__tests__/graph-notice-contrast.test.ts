@@ -14,21 +14,11 @@ const repoRoot = resolve(__dirname, "..", "..");
 const expectedThemes = [
   "dxkb-light",
   "dxkb-dark",
-  "violet-light",
-  "violet-dark",
-  "bvbrc-light",
-  "bvbrc-dark",
 ];
 
 const minimumContrast = 4.5;
 
 const noticePath = "src/components/interactions/graph-truncation-notice.tsx";
-
-/**
- * The notice is 11px text straight on the canvas (`--graph-surface`, translucent in the dark themes), so its colour must clear 4.5:1 against that fill.
- * Only dxkb-light guards `--destructive`: violet-light (4.46) and bvbrc-light (4.11) fall short, which needs a design-system decision, and the dark themes use `--destructive-inverse`.
- */
-const guardedLight = ["dxkb-light"];
 
 /** Unlike `theme-contrast.test.ts`, a colour keeps its alpha: the dark canvas depends on it. */
 interface Color {
@@ -131,6 +121,10 @@ function textColor(theme: string, token: string): Srgb {
 
 const noticeSource = readFileSync(join(repoRoot, noticePath), "utf8");
 
+/**
+ * The notice is 11px text straight on the canvas (`--graph-surface`, translucent in the dark themes), so its colour must clear 4.5:1 against that fill.
+ * The light themes keep `--destructive` at 4.5:1, and the dark themes use `--destructive-inverse`.
+ */
 describe("the Graph truncation notice's text contrast on the canvas", () => {
   it("is plain text over the canvas, so the canvas fill is its whole background", () => {
     // Not the `text-destructive` inside `dark:text-destructive-inverse`.
@@ -140,7 +134,7 @@ describe("the Graph truncation notice's text contrast on the canvas", () => {
     expect(noticeSource).not.toMatch(/(?<![\w:-])(?:\w+:)*bg-/);
   });
 
-  it.each(guardedLight)(
+  it.each(expectedThemes.filter((theme) => theme.endsWith("-light")))(
     "%s keeps text-destructive at 4.5:1",
     (theme) => {
       for (const [fill, canvas] of canvasFills(theme)) {

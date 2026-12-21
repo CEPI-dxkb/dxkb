@@ -1,18 +1,7 @@
-import { readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { themeList } from "@/styles/themes";
 import { readThemeBlocks } from "@/test-helpers/theme-css";
 
-const repoRoot = resolve(__dirname, "..", "..");
-
-// Every theme CSS file on disk, so a seventh theme in a new file is read too.
-const themeFiles = [
-  "src/app/globals.css",
-  ...readdirSync(join(repoRoot, "src/styles/themes"))
-    .filter((name) => name.endsWith(".css"))
-    .toSorted()
-    .map((name) => `src/styles/themes/${name}`),
-];
+const themeFiles = ["src/app/globals.css"];
 
 // The themes the app offers, not a hand-kept copy of them.
 const expectedThemes = themeList;

@@ -11,15 +11,14 @@
     var(--dxkb-card, #ffffff)
   );
   /* No single token clears 4.5:1 against every theme's card colour; mixing the
-     primary toward the foreground does (min 5.39:1, bvbrc-dark). */
+     primary toward the foreground does. */
   --dxkb-brand: color-mix(
     in oklab,
     var(--dxkb-primary, #5097ba) 55%,
     var(--dxkb-foreground, #333333)
   );
-  /* Secondary text. Plain --muted-foreground measures 4.24:1 on bvbrc-light,
-     below the 4.5:1 floor; nudging it toward the foreground lifts the worst
-     case to 5.59:1 while staying visibly quieter than body text. */
+  /* Secondary text: --muted-foreground nudged toward the foreground to hold
+     4.5:1 while staying visibly quieter than body text. */
   --dxkb-dim: color-mix(
     in oklab,
     var(--dxkb-foreground, #333333) 25%,
@@ -27,8 +26,8 @@
   );
   /* Outline for controls that float over the tree canvas, where plain
      --border measures 1.09:1 in the light themes. WCAG 1.4.11 wants 3:1 for a
-     UI-component boundary; mixing toward the foreground gives a 3.06:1 worst
-     case (bvbrc-light) without reading as a hard rule. */
+     UI-component boundary; mixing toward the foreground reaches it without
+     reading as a hard rule. */
   --dxkb-edge: color-mix(
     in oklab,
     var(--dxkb-border, #cccccc) 55%,

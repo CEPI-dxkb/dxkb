@@ -62,7 +62,7 @@ const navigationMenuTriggerStyle = cva(
       variant: {
         default:
           "bg-background hover:bg-muted focus:bg-muted data-popup-open:bg-muted/50 data-popup-open:hover:bg-muted",
-        // Black overlays: white ones fall under 4.5:1 in violet-light, whose header is 4.40:1 at rest
+        // Black overlays: a white one lowers the white label's contrast
         // (`theme-contrast.test.ts`, "the header's navigation triggers").
         inverse:
           "bg-primary hover:bg-black/30 focus:bg-black/30 data-popup-open:bg-black/40 data-popup-open:hover:bg-black/40",

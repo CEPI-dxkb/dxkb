@@ -51,9 +51,9 @@ describe("ThemeProvider pre-paint script", () => {
 
   it("leaves an offered theme alone", () => {
     const source = prePaintScriptSource();
-    localStorage.setItem("theme", "violet-dark");
+    localStorage.setItem("theme", "dxkb-dark");
     runScript(source);
-    expect(localStorage.getItem("theme")).toBe("violet-dark");
+    expect(localStorage.getItem("theme")).toBe("dxkb-dark");
   });
 
   it("stores nothing when no theme is stored", () => {

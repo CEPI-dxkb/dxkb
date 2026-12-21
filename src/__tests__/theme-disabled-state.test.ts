@@ -12,10 +12,6 @@ const globals = read("src/app/globals.css");
 const themeSources = {
   "dxkb-light": globals,
   "dxkb-dark": globals,
-  "violet-light": read("src/styles/themes/violet-theme.css"),
-  "violet-dark": read("src/styles/themes/violet-theme.css"),
-  "bvbrc-light": read("src/styles/themes/bvbrc-theme.css"),
-  "bvbrc-dark": read("src/styles/themes/bvbrc-theme.css"),
 };
 
 function themeBlock(css: string, theme: string): string {

@@ -245,6 +245,25 @@ describe("theme contrast: page-title", () => {
   );
 });
 
+describe("theme contrast: notice", () => {
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the notice icon and over-limit bar at 3:1 on the card and on the bar track",
+    (_theme, block) => {
+      const scope = themeScope(block);
+      const srgb = (name: string) => oklabToSrgb(resolveVariable(name, scope));
+      const card = srgb("--card");
+      const track = paintOver(srgb("--foreground"), 0.1, card);
+      const notice = srgb("--notice");
+      expect(srgbContrast(notice, card), "notice on card").toBeGreaterThanOrEqual(
+        largeTextContrast,
+      );
+      expect(srgbContrast(notice, track), "notice on track").toBeGreaterThanOrEqual(
+        largeTextContrast,
+      );
+    },
+  );
+});
+
 describe("theme contrast: grid tokens", () => {
   const fills = [
     "--card",
@@ -948,7 +967,7 @@ function expectBlackOverlaysReadable(
 }
 
 /**
- * The header's Browse, Services, Workspace and Resources triggers sit on `bg-primary` under
+ * The header's Data, Services, Workspace and Resources triggers sit on `bg-primary` under
  * `text-white`. Each state paints a black overlay, since a white one lowers the label's contrast.
  */
 describe("theme contrast: the header's navigation triggers", () => {

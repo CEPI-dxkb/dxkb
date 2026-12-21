@@ -16,6 +16,24 @@ describe("shouldRetryQuery", () => {
     );
   });
 
+  it("does not retry a refused scope", () => {
+    expect(shouldRetryQuery(0, { status: 400, code: "join_too_broad" })).toBe(
+      false,
+    );
+  });
+
+  it("does not retry a join_too_broad refusal carried by a real repository error", () => {
+    expect(
+      shouldRetryQuery(0, new DataRepositoryError("x", 400, "join_too_broad")),
+    ).toBe(false);
+  });
+
+  it("still retries another 400 once", () => {
+    expect(
+      shouldRetryQuery(0, new DataRepositoryError("x", 400, "invalid_request")),
+    ).toBe(true);
+  });
+
   it("retries other failures once", () => {
     const serverBug = new ApiCallError({ message: "boom", status: 500, code: "upstream" });
     expect(shouldRetryQuery(0, serverBug)).toBe(true);

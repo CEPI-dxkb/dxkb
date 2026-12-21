@@ -13,6 +13,7 @@ export function makeProteinStructuresView({
         enableFacets={false}
         enableRowLinks={false}
         keywordMode="loaded"
+        scopeNarrowing={{ tab: "protein-structures" }}
       />
     );
   }

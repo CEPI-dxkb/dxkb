@@ -127,6 +127,13 @@ export function useWorkspaceActionDispatch({
       }
       return;
     }
+    if (actionId === "share") {
+      const single = selection.at(0);
+      if (selection.length === 1 && single?.path) {
+        dispatch({ type: "OPEN_SHARE", item: single });
+      }
+      return;
+    }
     if (actionId === "view") {
       const single = selection.at(0);
       if (single?.path && single.type === "genome_group") {

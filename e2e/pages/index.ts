@@ -2,7 +2,7 @@ export { SignInPage } from "./sign-in-page";
 export { AuthSessionPage } from "./auth-session-page";
 export { ForgotPasswordPage } from "./forgot-password-page";
 export { SignUpPage } from "./sign-up-page";
-export { WorkspacePage } from "./workspace-page";
+export { WorkspacePage, ShareDialogPage } from "./workspace-page";
 export { ServiceFormPage } from "./service-form-page";
 export { ViralGenomeTreePage } from "./viral-genome-tree-page";
 export { CopilotPage } from "./copilot-page";

@@ -33,7 +33,7 @@ import {
 import { preloadWorkspacePanel } from "./lazy-workspace-panel";
 import { WorkspaceShell } from "./workspace-shell";
 import { WorkspaceToolbar } from "./workspace-toolbar";
-import { workspaceActions } from "./workspace-action-bar";
+import { visibleWorkspaceActions } from "./workspace-action-bar";
 import type { WorkspaceDialogKind } from "./lazy-workspace-dialogs";
 
 const loadingNoun = { one: "item", many: "items" };
@@ -62,11 +62,13 @@ export function WorkspaceBrowserLoading({
   username,
   viewMode,
   sort,
+  listsWorkspaces = false,
 }: {
   path: string;
   username: string;
   viewMode: "home" | "shared";
   sort: WorkspaceSortConfig;
+  listsWorkspaces?: boolean;
 }) {
   const place = headerSkeletonPlace(viewMode, path);
   return (
@@ -91,7 +93,7 @@ export function WorkspaceBrowserLoading({
           tiles={
             // As `WorkspaceActionBar` lays its tiles out: one 60px square each.
             <div className="flex flex-col items-center gap-1 max-md:flex-row">
-              {workspaceActions.map((action) => (
+              {visibleWorkspaceActions(listsWorkspaces).map((action) => (
                 <Skeleton
                   key={action.id}
                   className="size-15 shrink-0 rounded-lg"

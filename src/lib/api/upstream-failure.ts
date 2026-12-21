@@ -49,6 +49,7 @@ export const upstreamServices = {
   copilot: "the BV-BRC Copilot service",
   gowe: "the GoWe workflow service",
   nextstrain: "the BV-BRC Nextstrain dataset service",
+  userService: "the BV-BRC user service",
 } as const;
 
 /** Budgets bound the wait for a service that accepts the connection and never answers; they sit above each service's slow successes. */
@@ -90,6 +91,8 @@ export const upstreamTimeoutMs = {
   identity: 15_000,
   /** `getCurrentUser`'s profile lookup runs in the root layout before any byte is sent, so a hung profile service must not hold navigation for the 15 s an interactive sign-in is allowed. */
   identityCurrentUser: 5_000,
+  /** The user lookup typed ahead in the Share dialog: a hung service must not hold the result list for an identity call's 15 s. */
+  userSearch: 10_000,
 } as const;
 
 const timeoutCodes = new Set([

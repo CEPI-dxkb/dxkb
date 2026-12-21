@@ -52,8 +52,7 @@ export function GridFooter({
 
 /**
  * A grid's one body row while its read has failed and it holds no rows, beside the footer's
- * "Results unavailable" (`GridFooterSummary`); the upstream message is shown once, in the card's
- * Alert. The collection tables and the Jobs list share it.
+ * "Results unavailable" (`GridFooterSummary`); a collection draws its upstream message in `errorContent`.
  */
 export const gridTableErrorMessage = "Results could not be loaded.";
 

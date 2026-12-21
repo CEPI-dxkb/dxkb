@@ -21,9 +21,9 @@ export class CommandPalette {
   }
 
   /**
-   * Opens the palette through its open event, which only ever opens it, so
-   * sending it again until the dialog shows is safe (an event sent before the
-   * listener attached is lost).
+   * Resends the open event, which only opens (unlike the Cmd+K toggle), until
+   * the dialog shows, since an event sent before the listener attached is lost;
+   * returns it ready for typing.
    */
   async open(): Promise<Locator> {
     const dialog = this.dialog();
@@ -33,18 +33,28 @@ export class CommandPalette {
       }, openEvent);
       await expect(dialog).toBeVisible();
     }).toPass({ timeout: 10_000 });
-    return dialog;
+    return this.readyForTyping(dialog);
   }
 
   /**
    * Opens the palette with one Cmd+K (Ctrl+K off macOS), pressed once the
-   * page's mount effects have run, so the keydown listener is attached.
+   * page's mount effects have run so the keydown listener is attached, and
+   * returns it ready for typing.
    */
   async openWithShortcut(): Promise<Locator> {
     await waitForMountEffects(this.page);
     await this.page.keyboard.press(`${modifierKey}+K`);
     const dialog = this.dialog();
     await expect(dialog).toBeVisible({ timeout: 10_000 });
+    return this.readyForTyping(dialog);
+  }
+
+  /**
+   * The input takes focus after the dialog shows (WebKit under CI load lags
+   * tens of ms), and keys pressed in between are lost.
+   */
+  private async readyForTyping(dialog: Locator): Promise<Locator> {
+    await expect(dialog.getByRole("combobox")).toBeFocused({ timeout: 10_000 });
     return dialog;
   }
 }

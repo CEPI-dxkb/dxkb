@@ -62,11 +62,27 @@ test.describe("Follow the system color mode", () => {
           attributeFilter: ["data-theme"],
           subtree: true,
         });
+        new PerformanceObserver((list, observer) => {
+          if (list.getEntriesByName("first-paint").length === 0) return;
+          Object.assign(window, {
+            firstFrameTheme: {
+              value: document.documentElement.getAttribute("data-theme"),
+            },
+          });
+          observer.disconnect();
+        }).observe({ type: "paint", buffered: true });
       });
 
       await page.goto("/", { waitUntil: "domcontentloaded" });
 
       await expect(root(page)).toHaveAttribute("data-theme", "dxkb-dark");
+      await page.waitForFunction(() => "firstFrameTheme" in window);
+      const firstFrame = await page.evaluate(
+        () =>
+          (window as unknown as { firstFrameTheme: { value: string | null } })
+            .firstFrameTheme.value,
+      );
+      expect(firstFrame).toBe("dxkb-dark");
       await new ThemeSwitcher(page).expectSelected("System");
       const history = await page.evaluate(
         () => (window as unknown as { themeHistory: string[] }).themeHistory,

@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 import type { ThemeProviderProps } from "next-themes"
 import { useFollowSystem } from "@/hooks/use-follow-system"
+import { readStorageItem } from "@/lib/browser-storage"
 import {
   darkSchemeQuery,
   defaultTheme,
@@ -114,6 +115,7 @@ function FollowSystemSync() {
     if (!following || !theme) return
     const query = window.matchMedia(darkSchemeQuery)
     const apply = () => {
+      if (readStorageItem(followSystemKey) !== "1") return
       const next = query.matches ? "dark" : "light"
       if (parseTheme(theme).mode !== next) {
         setTheme(`${defaultThemeBase}-${next}`)

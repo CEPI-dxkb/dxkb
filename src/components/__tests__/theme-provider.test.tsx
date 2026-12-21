@@ -151,6 +151,8 @@ describe("ThemeProvider follow-system sync", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    setFollowSystem(false);
   });
 
   it("applies the OS mode on mount", async () => {
@@ -259,6 +261,40 @@ describe("ThemeProvider follow-system sync", () => {
       expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-light");
     });
     expect(localStorage.getItem("theme")).toBe("dxkb-light");
+  });
+
+  it("skips the OS write once another tab has cleared the flag", async () => {
+    const os = stubMatchMediaSwitch(false);
+    localStorage.setItem("theme", "dxkb-light");
+    localStorage.setItem("theme-follow-system", "1");
+    render(<ThemeProvider />);
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-light");
+    });
+    localStorage.setItem("theme-follow-system", "0");
+    os.setMatches(true);
+    await settleBackgroundWork();
+    expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-light");
+    expect(localStorage.getItem("theme")).toBe("dxkb-light");
+  });
+
+  it("keeps following when the flag write was refused and is held in memory", async () => {
+    const os = stubMatchMediaSwitch(false);
+    localStorage.setItem("theme", "dxkb-light");
+    const realSetItem = Storage.prototype.setItem.bind(localStorage);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation((key, value) => {
+      if (key === "theme-follow-system") throw new Error("refused");
+      realSetItem(key, value);
+    });
+    setFollowSystem(true);
+    render(<ThemeProvider />);
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-light");
+    });
+    os.setMatches(true);
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-dark");
+    });
   });
 
   it("does not reapply the OS mode over a data-theme set directly", async () => {

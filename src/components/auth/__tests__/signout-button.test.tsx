@@ -48,6 +48,7 @@ describe("SignoutButton", () => {
       expect(queryClient.getQueryData(["private"])).toBeUndefined();
       // Module-level caches (the Genome Browser's) outlive queryClient.clear().
       expect(accountCachesSpy).toHaveBeenCalledOnce();
+      expect(accountCachesSpy).toHaveBeenCalledWith({ signingOut: true });
     },
   );
 });

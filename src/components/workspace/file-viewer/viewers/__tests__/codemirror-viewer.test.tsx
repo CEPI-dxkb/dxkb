@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -425,6 +425,110 @@ describe("CodeMirrorViewer", () => {
 
       await waitForText("second account");
       expect(requests).toHaveLength(2);
+    });
+
+    it("reads a shown file again under the new account when the cache is cleared", async () => {
+      const requests = viewRoute(
+        () => HttpResponse.text("first account"),
+        () => HttpResponse.text("second account"),
+      );
+
+      render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
+      await waitForText("first account");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+
+      act(() => {
+        clearAccountCaches();
+      });
+
+      await waitForText("second account");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+      expect(requests).toHaveLength(2);
+    });
+
+    it("does not read a shown file again when the account signs out", async () => {
+      const requests = viewRoute(() => HttpResponse.text("signing out"));
+
+      const { unmount } = render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
+      await waitForText("signing out");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+
+      act(() => {
+        clearAccountCaches({ signingOut: true });
+      });
+      await settleBackgroundWork();
+
+      expect(requests).toHaveLength(1);
+      expect(viewCache.size).toBe(0);
+      unmount();
+      await settleBackgroundWork();
+      expect(viewCache.size).toBe(0);
+    });
+
+    it("aborts a half-read file when the cache is cleared and reads it again", async () => {
+      let releaseSecond!: () => void;
+      const secondHeld = new Promise<void>((resolve) => {
+        releaseSecond = resolve;
+      });
+      const requests: Request[] = [];
+      server.use(
+        http.get("/api/workspace/view/*", async ({ request }) => {
+          requests.push(request);
+          if (requests.length === 1) return new Promise<Response>(() => void 0);
+          await secondHeld;
+          return HttpResponse.text("after the change");
+        }),
+      );
+
+      render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
+      await waitFor(() => {
+        expect(requests).toHaveLength(1);
+      });
+
+      act(() => {
+        clearAccountCaches();
+      });
+
+      expect(requests[0]?.signal.aborted).toBe(true);
+      await waitFor(() => {
+        expect(requests).toHaveLength(2);
+      });
+      expect(screen.getByText("Loading...")).toBeInTheDocument();
+
+      releaseSecond();
+
+      await waitForText("after the change");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(requests).toHaveLength(2);
+      await settleBackgroundWork();
+      expect(viewCache.has("obj-1:/user/notes.txt")).toBe(true);
     });
 
     it("reads a new object at the same path instead of showing the old one's text", async () => {

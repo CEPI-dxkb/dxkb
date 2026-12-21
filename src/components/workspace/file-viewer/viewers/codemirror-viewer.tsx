@@ -26,9 +26,9 @@ function cachedViewKey(objectId: string, filePath: string): string {
   return `${objectId}:${filePath}`;
 }
 
-function dropCachedView(cacheKey: string): void {
+function dropCachedView(cacheKey: string, entry: CachedEntry): void {
   void loadCodeMirror().then(({ viewCache }) => {
-    viewCache.delete(cacheKey);
+    if (viewCache.get(cacheKey) === entry) viewCache.delete(cacheKey);
   });
 }
 
@@ -111,10 +111,17 @@ export function CodeMirrorViewer({
     const isDestroyed = (): boolean => lifecycle.destroyed;
     const controller = new AbortController();
     let entry: CachedEntry | null = null;
+    let unsubscribe: (() => void) | null = null;
 
     async function init() {
       const codeMirror = await loadCodeMirror();
       if (isDestroyed()) return;
+      unsubscribe = codeMirror.onViewCacheCleared(() => {
+        setStatus("loading");
+        setTruncated(false);
+        setProgress({ bytesLoaded: 0, totalBytes: null });
+        setAttempt((current) => current + 1);
+      });
 
       const cached = codeMirror.viewCache.get(cacheKey);
       if (cached) {
@@ -247,7 +254,7 @@ export function CodeMirrorViewer({
       if (isDestroyed()) return;
       if (entry) {
         entry.status = "error";
-        dropCachedView(cacheKey);
+        dropCachedView(cacheKey, entry);
       }
       setErrorMsg(
         formatUserFacingErrorMessage(err, "An unknown error occurred"),
@@ -257,13 +264,14 @@ export function CodeMirrorViewer({
 
     return () => {
       lifecycle.destroyed = true;
+      unsubscribe?.();
       if (entry?.wrapper.parentNode === container) {
         container.removeChild(entry.wrapper);
       }
       if (entry && entry.status !== "done") {
         controller.abort();
         entry.view?.destroy();
-        dropCachedView(cacheKey);
+        dropCachedView(cacheKey, entry);
       }
     };
   }, [attempt, fileName, filePath, foldable, objectId, startFolded]);

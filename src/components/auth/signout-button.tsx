@@ -49,7 +49,7 @@ export function SignoutButton({
   const prepareSignOut = () => {
     setIsSigningOut(true);
     queryClient.clear();
-    clearAccountCaches();
+    clearAccountCaches({ signingOut: true });
   };
 
   const triggerChildren = (

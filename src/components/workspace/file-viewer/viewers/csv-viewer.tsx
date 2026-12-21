@@ -45,6 +45,7 @@ export function CsvViewer({
       <CodeMirrorViewer
         filePath={filePath}
         fileName={fileName}
+        objectId={objectId}
         fileSize={fileSize}
       />
     );

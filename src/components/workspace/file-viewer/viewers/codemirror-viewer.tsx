@@ -22,9 +22,13 @@ function loadCodeMirror() {
   return import("./codemirror-loader");
 }
 
-function dropCachedView(filePath: string): void {
+function cachedViewKey(objectId: string, filePath: string): string {
+  return `${objectId}:${filePath}`;
+}
+
+function dropCachedView(cacheKey: string): void {
   void loadCodeMirror().then(({ viewCache }) => {
-    viewCache.delete(filePath);
+    viewCache.delete(cacheKey);
   });
 }
 
@@ -67,6 +71,7 @@ async function readStream(
 interface CodeMirrorViewerProps {
   filePath: string;
   fileName: string;
+  objectId: string;
   fileSize?: number;
   foldable?: boolean;
   startFolded?: boolean;
@@ -75,6 +80,7 @@ interface CodeMirrorViewerProps {
 export function CodeMirrorViewer({
   filePath,
   fileName,
+  objectId,
   fileSize,
   foldable = false,
   startFolded = false,
@@ -99,6 +105,7 @@ export function CodeMirrorViewer({
     const currentContainer = containerRef.current;
     if (!currentContainer) return;
     const container = currentContainer;
+    const cacheKey = cachedViewKey(objectId, filePath);
 
     const lifecycle = { destroyed: false };
     const isDestroyed = (): boolean => lifecycle.destroyed;
@@ -109,7 +116,7 @@ export function CodeMirrorViewer({
       const codeMirror = await loadCodeMirror();
       if (isDestroyed()) return;
 
-      const cached = codeMirror.viewCache.get(filePath);
+      const cached = codeMirror.viewCache.get(cacheKey);
       if (cached) {
         entry = cached;
         container.appendChild(cached.wrapper);
@@ -139,7 +146,7 @@ export function CodeMirrorViewer({
       }
       entry.view = view;
 
-      codeMirror.viewCache.set(filePath, entry);
+      codeMirror.viewCache.set(cacheKey, entry);
       codeMirror.evictOldest();
       codeMirror.startThemeObserver();
 
@@ -231,7 +238,7 @@ export function CodeMirrorViewer({
             formatUserFacingErrorMessage(err, "An unknown error occurred"),
           );
           setStatus("error");
-          codeMirror.viewCache.delete(filePath);
+          codeMirror.viewCache.delete(cacheKey);
         }
       }
     }
@@ -240,7 +247,7 @@ export function CodeMirrorViewer({
       if (isDestroyed()) return;
       if (entry) {
         entry.status = "error";
-        dropCachedView(filePath);
+        dropCachedView(cacheKey);
       }
       setErrorMsg(
         formatUserFacingErrorMessage(err, "An unknown error occurred"),
@@ -256,10 +263,10 @@ export function CodeMirrorViewer({
       if (entry && entry.status !== "done") {
         controller.abort();
         entry.view?.destroy();
-        dropCachedView(filePath);
+        dropCachedView(cacheKey);
       }
     };
-  }, [attempt, fileName, filePath, foldable, startFolded]);
+  }, [attempt, fileName, filePath, foldable, objectId, startFolded]);
 
   function retry() {
     setErrorMsg(null);

@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { clearAccountCaches } from "@/lib/account-caches";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { stalledBodyUntilAborted } from "@/test-helpers/upstream-failures";
@@ -51,7 +52,13 @@ describe("CodeMirrorViewer", () => {
       }),
     );
 
-    render(<CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />);
+    render(
+      <CodeMirrorViewer
+        filePath="/user/test.txt"
+        fileName="test.txt"
+        objectId="obj-1"
+      />,
+    );
 
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
@@ -79,7 +86,11 @@ describe("CodeMirrorViewer", () => {
       viewRouteAnswers(gatewayTimeout);
 
       render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/test.txt"
+          fileName="test.txt"
+          objectId="obj-1"
+        />,
       );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(timedOut);
@@ -99,7 +110,11 @@ describe("CodeMirrorViewer", () => {
       );
 
       render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/test.txt"
+          fileName="test.txt"
+          objectId="obj-1"
+        />,
       );
 
       const alert = await screen.findByRole("alert");
@@ -116,7 +131,11 @@ describe("CodeMirrorViewer", () => {
       );
 
       render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/test.txt"
+          fileName="test.txt"
+          objectId="obj-1"
+        />,
       );
 
       const text = (await screen.findByRole("alert")).textContent;
@@ -132,14 +151,18 @@ describe("CodeMirrorViewer", () => {
       });
 
       render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/test.txt"
+          fileName="test.txt"
+          objectId="obj-1"
+        />,
       );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "theme observer failed",
       );
       await waitFor(() => {
-        expect(viewCache.has("/user/test.txt")).toBe(false);
+        expect(viewCache.has("obj-1:/user/test.txt")).toBe(false);
       });
     });
 
@@ -150,7 +173,11 @@ describe("CodeMirrorViewer", () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
       render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/test.txt"
+          fileName="test.txt"
+          objectId="obj-1"
+        />,
       );
 
       await user.click(await screen.findByRole("button", { name: "Retry" }));
@@ -197,6 +224,7 @@ describe("CodeMirrorViewer", () => {
       <CodeMirrorViewer
         filePath="/user/large.json"
         fileName="large.json"
+        objectId="obj-1"
         fileSize={100 * 1024 * 1024}
       />,
     );
@@ -235,6 +263,7 @@ describe("CodeMirrorViewer", () => {
       <CodeMirrorViewer
         filePath="/user/small.txt"
         fileName="small.txt"
+        objectId="obj-1"
         fileSize={content.length}
       />,
     );
@@ -273,7 +302,11 @@ describe("CodeMirrorViewer", () => {
       const requests = viewRoute(() => HttpResponse.text("hello again"));
 
       const first = render(
-        <CodeMirrorViewer filePath="/user/notes.txt" fileName="notes.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
       );
       await waitForText("hello again");
       await waitFor(() => {
@@ -281,7 +314,13 @@ describe("CodeMirrorViewer", () => {
       });
       first.unmount();
 
-      render(<CodeMirrorViewer filePath="/user/notes.txt" fileName="notes.txt" />);
+      render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
 
       await waitForText("hello again");
       expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
@@ -305,6 +344,7 @@ describe("CodeMirrorViewer", () => {
       const props = {
         filePath: "/user/huge.log",
         fileName: "huge.log",
+        objectId: "obj-1",
         fileSize: 40 * 1024 * 1024,
       };
 
@@ -330,16 +370,90 @@ describe("CodeMirrorViewer", () => {
       );
 
       const first = render(
-        <CodeMirrorViewer filePath="/user/stream.txt" fileName="stream.txt" />,
+        <CodeMirrorViewer
+          filePath="/user/stream.txt"
+          fileName="stream.txt"
+          objectId="obj-1"
+        />,
       );
       await waitForText("partial");
       first.unmount();
 
       expect(requests[0]?.signal.aborted).toBe(true);
 
-      render(<CodeMirrorViewer filePath="/user/stream.txt" fileName="stream.txt" />);
+      render(
+        <CodeMirrorViewer
+          filePath="/user/stream.txt"
+          fileName="stream.txt"
+          objectId="obj-1"
+        />,
+      );
 
       await waitForText("complete text");
+      expect(requests).toHaveLength(2);
+    });
+
+    it("reads the file again after an account change, not from memory", async () => {
+      const requests = viewRoute(
+        () => HttpResponse.text("first account"),
+        () => HttpResponse.text("second account"),
+      );
+
+      const first = render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
+      await waitForText("first account");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+      first.unmount();
+
+      clearAccountCaches();
+      expect(viewCache.size).toBe(0);
+
+      render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
+
+      await waitForText("second account");
+      expect(requests).toHaveLength(2);
+    });
+
+    it("reads a new object at the same path instead of showing the old one's text", async () => {
+      const requests = viewRoute(
+        () => HttpResponse.text("old object"),
+        () => HttpResponse.text("new object"),
+      );
+
+      const { rerender } = render(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-1"
+        />,
+      );
+      await waitForText("old object");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+
+      rerender(
+        <CodeMirrorViewer
+          filePath="/user/notes.txt"
+          fileName="notes.txt"
+          objectId="obj-2"
+        />,
+      );
+
+      await waitForText("new object");
       expect(requests).toHaveLength(2);
     });
   });
@@ -361,6 +475,7 @@ describe("CodeMirrorViewer", () => {
       <CodeMirrorViewer
         filePath="/user/big.json"
         fileName="big.json"
+        objectId="obj-1"
         fileSize={20 * 1024 * 1024}
         foldable
         startFolded
@@ -391,7 +506,11 @@ describe("CodeMirrorViewer", () => {
     );
 
     const { unmount } = render(
-      <CodeMirrorViewer filePath="/user/race.txt" fileName="race.txt" />,
+      <CodeMirrorViewer
+        filePath="/user/race.txt"
+        fileName="race.txt"
+        objectId="obj-1"
+      />,
     );
 
     await waitFor(() => {

@@ -39,6 +39,7 @@ export function FileViewerContent({ item }: FileViewerContentProps) {
         <CodeMirrorViewer
           filePath={item.path}
           fileName={item.name}
+          objectId={item.id}
           fileSize={item.size}
         />
       );
@@ -47,13 +48,14 @@ export function FileViewerContent({ item }: FileViewerContentProps) {
         <JsonViewer
           filePath={item.path}
           fileName={item.name}
+          objectId={item.id}
           fileSize={item.size}
         />
       );
     case "image":
       return <ImageViewer filePath={item.path} fileName={item.name} />;
     case "svg":
-      return <SvgViewer filePath={item.path} fileName={item.name} />;
+      return <SvgViewer filePath={item.path} fileName={item.name} objectId={item.id} />;
     case "csv":
       return (
         <CsvViewer

@@ -14,6 +14,8 @@ async function openCalendar(initial: string) {
   render(<DateFieldHarness initial={initial} />);
   await user.click(screen.getByRole("button", { name: "Pick Collected From date" }));
   const popup = await screen.findByRole("dialog");
+  // The calendar's code loads on first open (`LazyCalendar`).
+  await within(popup).findByRole("grid");
   return { user, popup };
 }
 

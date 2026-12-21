@@ -1,10 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import {
-  fromLocalDateParam,
-  toLocalDateParam,
-} from "@/lib/jobs/jobs-url-state";
+import { fromLocalDateParam, toLocalDateParam } from "@/lib/local-date";
 import { GridToolbar } from "@/components/shared/grid/grid-toolbar";
 import { JobsDateFilter } from "../jobs-date-filter";
 

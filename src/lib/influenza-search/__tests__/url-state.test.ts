@@ -442,6 +442,18 @@ describe("parseFluHash", () => {
         expect(result?.notice).toBeUndefined();
       });
 
+      it("reads the legacy decimal type as numeric, so a one-value range still becomes the text value", () => {
+        const result = parseFluHash(legacyContigBookmark({ type: "decimal", from: "1000", to: "1000" }));
+        expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "1000" }]);
+        expect(result?.notice).toBeUndefined();
+      });
+
+      it("reads an unknown type as none, so the row takes its field's kind with nothing dropped", () => {
+        const result = parseFluHash(legacyContigBookmark({ type: "weird", from: "1000", to: "2000" }));
+        expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "" }]);
+        expect(result?.notice).toBeUndefined();
+      });
+
       it("gives no notice when the mismatched row had nothing to lose", () => {
         const result = parseFluHash(legacyContigBookmark({}));
         expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "" }]);

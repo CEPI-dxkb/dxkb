@@ -2,9 +2,8 @@
  * The `#fluSearch=<URL-encoded JSON>` v1 bookmark of the legacy page, whose `fields` keep its key names so bookmarks restore both ways.
  * Reading is defensive: a hash is user input, so a value that does not fit its field is dropped, never thrown, and the rest goes through `applyFluChange`.
  */
-import { z } from "zod";
-
 import { toQueryString } from "@/lib/url";
+import * as z from "@/lib/zod-mini";
 
 import { fluAdvancedField } from "./advanced-fields";
 import { applyFluChange } from "./normalize";
@@ -221,25 +220,30 @@ const advancedKinds = ["str", "numeric", "date"] as const satisfies readonly Flu
 /** The envelope: a wrong `version` or a `fields` that is not an object rejects the whole bookmark, every other part falls back. */
 const bookmarkSchema = z.object({
   version: z.literal(1),
-  dataType: z.enum(["genome", "segment", "protein"]).catch("genome"),
-  virusTypes: z.array(z.unknown()).catch([]),
+  dataType: z.catch(z.enum(["genome", "segment", "protein"]), "genome"),
+  virusTypes: z.catch(z.array(z.unknown()), []),
   fields: z.record(z.string(), z.unknown()),
-  accessions: z.string().catch(""),
-  advanced: z.array(z.unknown()).catch([]),
-  showAdvanced: z.boolean().catch(false),
+  accessions: z.catch(z.string(), ""),
+  advanced: z.catch(z.array(z.unknown()), []),
+  showAdvanced: z.catch(z.boolean(), false),
 });
 
 const advancedRowSchema = z.object({
-  op: z.enum(advancedOperators).catch("AND"),
+  op: z.catch(z.enum(advancedOperators), "AND"),
   column: z.string(),
   // The legacy page wrote "decimal" for a decimal field; it is a numeric row here.
-  type: z
-    .union([z.enum(advancedKinds), z.literal("decimal").transform((): "numeric" => "numeric")])
-    .optional()
-    .catch(undefined),
-  value: z.string().catch(""),
-  from: z.string().catch(""),
-  to: z.string().catch(""),
+  type: z.catch(
+    z.optional(
+      z.union([
+        z.enum(advancedKinds),
+        z.pipe(z.literal("decimal"), z.transform((): "numeric" => "numeric")),
+      ]),
+    ),
+    undefined,
+  ),
+  value: z.catch(z.string(), ""),
+  from: z.catch(z.string(), ""),
+  to: z.catch(z.string(), ""),
 });
 
 function isVirusType(value: unknown): value is FluVirusType {

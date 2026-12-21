@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { CalendarIcon, CircleAlert } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
@@ -11,8 +10,8 @@ import { ServiceCardContent, ServiceCardHeader, ServiceCardTitle } from "@/compo
 import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput, ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { ServiceHelpLabel, ServiceLabel } from "@/components/services/form-ui/service-label";
+import { LazyCalendar } from "@/components/shared/lazy-calendar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -29,6 +28,7 @@ import type { FluFieldVisibility } from "@/lib/influenza-search/normalize";
 import type { FluOptionList, FluOptions } from "@/lib/influenza-search/option-lists";
 import { fluHostGroups } from "@/lib/influenza-search/options";
 import { maxMultiSelect, type FluSearchState } from "@/lib/influenza-search/types";
+import { toLocalDateParam } from "@/lib/local-date";
 
 /** Every edit goes through `applyFluChange`, so a section only says what changed. */
 export type FluChange = (patch: Partial<FluSearchState>) => void;
@@ -350,14 +350,14 @@ export function FluDateField({
           </InputGroupAddon>
         </InputGroup>
         <PopoverContent size="flush" className="w-auto" align="end">
-          <Calendar
+          <LazyCalendar
             mode="single"
             captionLayout="dropdown"
             selected={picked}
             defaultMonth={picked}
             onSelect={(date) => {
               if (!date) return;
-              onChange(format(date, "yyyy-MM-dd"));
+              onChange(toLocalDateParam(date));
               setOpen(false);
             }}
           />

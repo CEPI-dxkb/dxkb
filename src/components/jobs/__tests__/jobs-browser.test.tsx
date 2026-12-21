@@ -26,7 +26,7 @@ import {
 } from "@/test-helpers/resizable";
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
-import { toLocalDateParam } from "@/lib/jobs/jobs-url-state";
+import { toLocalDateParam } from "@/lib/local-date";
 import { JobsBrowser } from "../jobs-browser";
 import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 import { settleBackgroundWork } from "@/test-helpers/settle";

@@ -1,4 +1,5 @@
 import type { FileTableSort } from "@/components/shared/file-table";
+import { fromLocalDateParam, toLocalDateParam } from "@/lib/local-date";
 import { defaultPageSize, pageSizeOptions } from "./constants";
 import {
   canonicalStatusGroups,
@@ -41,15 +42,6 @@ export const defaultJobsUrlState: JobsUrlState = {
 };
 
 const localDatePattern = /^\d{4}-\d{2}-\d{2}$/;
-
-export function toLocalDateParam(date: Date): string {
-  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-export function fromLocalDateParam(value: string): Date {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
 
 function localDate(value: string | null): string | undefined {
   if (!value || !localDatePattern.test(value)) return undefined;

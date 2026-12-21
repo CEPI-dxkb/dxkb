@@ -16,6 +16,7 @@ import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-con
 import { AuthBoundary } from "@/lib/auth/provider";
 import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { server } from "@/test-helpers/msw-server";
+import { rcsbEntryIdHandlers } from "@/test-helpers/rcsb-entry-ids";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -109,7 +110,7 @@ async function submitForm(user: User) {
   });
 }
 
-/** The RCSB entry list the page loads for its PDB ID dropdown. */
+/** RCSB's entry list behind the page's PDB ID box, read through `/api/rcsb/entry-ids`. */
 const rcsbEntryIds = ["1ABC", "1ABD", "1XYZ", "2ABC", "6VXX"];
 
 describe("ProteinMPNN submit", () => {
@@ -119,11 +120,7 @@ describe("ProteinMPNN submit", () => {
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
     server.use(
-      // The PDB ID box lists RCSB's entry IDs, read straight from the browser.
-      http.get(
-        "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
-        () => HttpResponse.json(rcsbEntryIds),
-      ),
+      ...rcsbEntryIdHandlers(rcsbEntryIds),
       http.post("*/api/services/workspace", async ({ request }) => {
         const body = (await request.json()) as {
           method?: string;
@@ -281,16 +278,13 @@ describe("ProteinMPNN submit", () => {
 
   it("still takes a 4-character ID when RCSB's list cannot be loaded, and says so", async () => {
     server.use(
-      http.get(
-        "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
-        () => new HttpResponse("down", { status: 503 }),
-      ),
+      ...rcsbEntryIdHandlers(() => new HttpResponse("down", { status: 503 })),
     );
     const user = userEvent.setup();
     render(<ProteinMpnnPage />, { wrapper: Providers });
 
     expect(
-      await screen.findByText(/RCSB did not return its entry list \(HTTP 503\)/),
+      await screen.findByText(/RCSB PDB data service is unavailable \(HTTP 503/),
     ).toBeVisible();
     await user.type(screen.getByLabelText("PDB ID"), "9zzz");
     await pickOutputFolder(user);

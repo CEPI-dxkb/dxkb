@@ -8,6 +8,7 @@ import FrustraMpnnPage from "@/app/services/(structure-prediction)/frustrampnn/p
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { server } from "@/test-helpers/msw-server";
+import { rcsbEntryIdHandlers } from "@/test-helpers/rcsb-entry-ids";
 import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
@@ -31,15 +32,8 @@ const submissions: Record<string, unknown>[] = [];
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** The RCSB entry list the page loads for its PDB ID dropdown. */
+/** RCSB's entry list behind the page's PDB ID box, read through `/api/rcsb/entry-ids`. */
 const rcsbEntryIds = ["1ABC", "1ABD", "1UBQ", "2ABC", "6VXX"];
-
-function rcsbList(ids: string[] | Response = rcsbEntryIds) {
-  return http.get(
-    "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
-    () => (ids instanceof Response ? ids : HttpResponse.json(ids)),
-  );
-}
 
 function pdbIdBox() {
   return screen.queryByRole("combobox", { name: "PDB ID" });
@@ -63,7 +57,7 @@ describe("FrustraMPNN page", () => {
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
     server.use(
-      rcsbList(),
+      ...rcsbEntryIdHandlers(rcsbEntryIds),
       http.post("*/api/services/workspace", async ({ request }) => {
         const body = (await request.json()) as { method?: string };
         // The Output Name check: nothing by that name in the folder yet.
@@ -216,12 +210,14 @@ describe("FrustraMPNN page", () => {
   });
 
   it("still takes a well-formed ID when RCSB's list cannot be loaded, and says so", async () => {
-    server.use(rcsbList(new Response("down", { status: 503 })));
+    server.use(
+      ...rcsbEntryIdHandlers(() => new HttpResponse("down", { status: 503 })),
+    );
     const user = userEvent.setup();
     render(<FrustraMpnnPage />, { wrapper: Providers });
 
     expect(
-      await screen.findByText(/RCSB did not return its entry list \(HTTP 503\)/),
+      await screen.findByText(/RCSB PDB data service is unavailable \(HTTP 503/),
     ).toBeVisible();
     await fillRequired(user, "9zzz");
     await user.tab();

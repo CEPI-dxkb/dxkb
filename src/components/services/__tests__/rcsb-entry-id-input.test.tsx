@@ -5,9 +5,12 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 
 import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
-import { rcsbEntryIdsUrl } from "@/lib/rcsb/entry-ids";
+import { keywordDebounceMs } from "@/hooks/use-debounced-draft";
 import { server } from "@/test-helpers/msw-server";
+import { rcsbEntryIdHandlers } from "@/test-helpers/rcsb-entry-ids";
 import { createQueryClientHarness } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
+import { neverRespond } from "@/test-helpers/upstream-failures";
 
 /** 45 IDs: 1A00..1A44, so the first page is 20 and three pages in all. */
 const manyIds = Array.from(
@@ -17,8 +20,9 @@ const manyIds = Array.from(
 
 function Harness({ initial = "" }: { initial?: string }) {
   const [value, setValue] = useState(initial);
+  const [queryClient] = useState(() => createQueryClientHarness().queryClient);
   return (
-    <QueryClientProvider client={createQueryClientHarness().queryClient}>
+    <QueryClientProvider client={queryClient}>
       <RcsbEntryIdInput
         id="pdb_id"
         label="PDB ID"
@@ -39,7 +43,7 @@ function optionTexts() {
 
 describe("RcsbEntryIdInput", () => {
   beforeEach(() => {
-    server.use(http.get(rcsbEntryIdsUrl, () => HttpResponse.json(manyIds)));
+    server.use(...rcsbEntryIdHandlers(manyIds));
   });
 
   it("opens a list of IDs when the box is clicked", async () => {
@@ -79,6 +83,23 @@ describe("RcsbEntryIdInput", () => {
     });
     // One page fits, so there is nothing to page through.
     expect(screen.queryByRole("button", { name: "Next options" })).toBeNull();
+  });
+
+  it("asks the route for one page per settled prefix, never RCSB's whole list", async () => {
+    const reads: string[] = [];
+    server.use(...rcsbEntryIdHandlers(manyIds, reads));
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(box());
+    await screen.findAllByRole("option");
+
+    await user.type(box(), "1a4");
+
+    await waitFor(() => {
+      expect(reads).toContain("?prefix=1A4&page=0");
+    });
+    await settleBackgroundWork();
+    expect(reads).toEqual(["?prefix=&page=0", "?prefix=1A4&page=0"]);
   });
 
   it("fills the box and closes the list when an ID is picked", async () => {
@@ -150,6 +171,9 @@ describe("RcsbEntryIdInput", () => {
     });
 
     await user.keyboard("{PageDown}");
+    await waitFor(() => {
+      expect(optionTexts()).toEqual(manyIds.slice(20, 40));
+    });
     await user.type(box(), "1");
     await waitFor(() => {
       expect(optionTexts()).toEqual(manyIds.slice(0, 20));
@@ -184,13 +208,26 @@ describe("RcsbEntryIdInput", () => {
     ).toBeVisible();
   });
 
+  it("does not ask the route for text it would refuse, and says no ID starts with it", async () => {
+    const reads: string[] = [];
+    server.use(...rcsbEntryIdHandlers(manyIds, reads));
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(box());
+    await screen.findAllByRole("option");
+
+    await user.type(box(), "1a-");
+
+    expect(
+      await screen.findByText("No PDB ID starts with “1A-”."),
+    ).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, keywordDebounceMs + 100));
+    expect(reads).toEqual(["?prefix=&page=0"]);
+    expect(screen.queryByText(/RCSB entry list unavailable/)).toBeNull();
+  });
+
   it("says RCSB's list is loading while it is", async () => {
-    server.use(
-      http.get(rcsbEntryIdsUrl, async () => {
-        await new Promise<void>(() => undefined);
-        return HttpResponse.json([]);
-      }),
-    );
+    server.use(http.get("*/api/rcsb/entry-ids", neverRespond));
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -201,26 +238,33 @@ describe("RcsbEntryIdInput", () => {
     ).toBeVisible();
   });
 
-  it("keeps taking text when the list cannot be loaded, and retries on request", async () => {
+  it("keeps taking text when the list cannot be loaded, and Retry reloads it", async () => {
+    const reads: string[] = [];
     server.use(
-      http.get(rcsbEntryIdsUrl, () => new HttpResponse("down", { status: 503 })),
+      ...rcsbEntryIdHandlers(() => new HttpResponse("down", { status: 503 }), reads),
     );
     const user = userEvent.setup();
     render(<Harness />);
 
-    expect(
-      await screen.findByText(/RCSB did not return its entry list \(HTTP 503\)/),
-    ).toBeVisible();
+    const outage =
+      /RCSB entry list unavailable: The RCSB PDB data service is unavailable \(HTTP 503/;
+    expect(await screen.findByText(outage)).toBeVisible();
     await user.type(box(), "9zzz");
     expect(box()).toHaveValue("9ZZZ");
     // An open list hides the rest of the page from the accessibility tree.
     await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(reads).toContain("?prefix=9ZZZ&page=0");
+    });
+    await settleBackgroundWork();
+    expect(screen.getByText(outage)).toBeVisible();
 
-    server.use(http.get(rcsbEntryIdsUrl, () => HttpResponse.json(manyIds)));
+    server.use(...rcsbEntryIdHandlers(manyIds, reads));
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
-      expect(screen.queryByText(/RCSB did not return/)).toBeNull();
+      expect(screen.queryByText(/RCSB entry list unavailable/)).toBeNull();
     });
+    expect(reads.at(-1)).toBe("?prefix=9ZZZ&page=0&retry=1");
   });
 });

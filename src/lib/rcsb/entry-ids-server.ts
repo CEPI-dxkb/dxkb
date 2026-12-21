@@ -14,18 +14,18 @@ import { getOptionalEnv } from "@/lib/env";
 import { isPdbId } from "@/lib/protein-structure-view/mode";
 import {
   entryIdPage,
+  isEntryIdPrefix,
   normalizeEntryIdPrefix,
   parseRcsbEntryIds,
-  rcsbEntryIdsUrl,
   type EntryIdPageResponse,
   type EntryIdVerdict,
 } from "@/lib/rcsb/entry-ids";
 import { createSharedCache } from "@/lib/shared-cache";
 
-export { rcsbEntryIdsUrl };
+export const rcsbEntryIdsUrl =
+  "https://data.rcsb.org/rest/v1/holdings/current/entry_ids";
 
 const rcsbService = upstreamServices.rcsb;
-const entryIdPrefixPattern = /^[A-Z0-9]{0,4}$/;
 const entryIdPagePattern = /^\d{1,5}$/;
 
 export type EntryIdRequest =
@@ -51,7 +51,7 @@ export function parseEntryIdRequest(params: URLSearchParams): EntryIdRequest {
     return { kind: "invalid", error: "Send exactly one of prefix and id." };
   }
   const normalized = normalizeEntryIdPrefix(prefix);
-  if (!entryIdPrefixPattern.test(normalized)) {
+  if (!isEntryIdPrefix(normalized)) {
     return { kind: "invalid", error: "prefix must be at most 4 letters or digits." };
   }
   const page = params.get("page") ?? "0";

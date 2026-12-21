@@ -162,14 +162,7 @@ const serviceOverrides: Partial<Record<string, JsonOverride[]>> = {
   "sars-cov2-genome-analysis": [taxonomyOverride([])],
   // The PDB ID box, shown before each case picks its upload radio, reads RCSB IDs through the app.
   frustrampnn: rcsbEntryIdOverrides,
-  proteinmpnn: [
-    ...rcsbEntryIdOverrides,
-    {
-      url: "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
-      method: "GET",
-      body: ["1ABC", "6VXX", "7BV2"],
-    },
-  ],
+  proteinmpnn: rcsbEntryIdOverrides,
   "stability-prediction": rcsbEntryIdOverrides,
 };
 

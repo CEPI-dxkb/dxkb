@@ -1024,6 +1024,33 @@ describe("api/e2e-mock catch-all — enabled", () => {
       expect(resp.status).toBe(401);
     });
 
+    it.each([
+      ["an unknown trailing clause", "&unexpected()"],
+      ["a second limit", "&limit(5)"],
+    ])("answers a user search with %s with the fail-closed 400", async (_name, extra) => {
+      const resp = await GET(
+        mockNextRequest({
+          url: `http://localhost:3020/api/e2e-mock/user?${buildUserSearchQuery("ali") ?? ""}${extra}`,
+          headers: { Authorization: sessionToken },
+        }),
+        ctx(["user"]),
+      );
+
+      expect(resp.status).toBe(400);
+    });
+
+    it("answers a user search missing its select clause with the fail-closed 400", async () => {
+      const resp = await GET(
+        mockNextRequest({
+          url: "http://localhost:3020/api/e2e-mock/user?or(eq(id,re:^ali),eq(first_name,re:^ali),eq(last_name,re:^ali))&limit(25)",
+          headers: { Authorization: sessionToken },
+        }),
+        ctx(["user"]),
+      );
+
+      expect(resp.status).toBe(400);
+    });
+
     it("answers a query that is not a user search with the fail-closed 400", async () => {
       const resp = await GET(
         mockNextRequest({

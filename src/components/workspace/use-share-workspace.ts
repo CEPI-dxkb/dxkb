@@ -16,6 +16,10 @@ export function useShareWorkspace(path: string) {
       void queryClient.invalidateQueries({ queryKey: workspaceQueryKeys.all });
       toast.success("Permissions updated.");
     },
+    // A reply lost after the Workspace applied the write is a failure here too, so show what it holds.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: workspaceQueryKeys.all });
+    },
   });
   return { save: mutation.mutateAsync, isPending: mutation.isPending };
 }

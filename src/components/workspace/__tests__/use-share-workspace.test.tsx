@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import type { ShareChanges } from "@/lib/services/workspace/share-rules";
@@ -53,7 +54,7 @@ describe("useShareWorkspace", () => {
     expect(result.current.isPending).toBe(false);
   });
 
-  it("rejects with the repository's own error and refreshes nothing", async () => {
+  it("rejects with the repository's own error and still refreshes what the Workspace holds", async () => {
     const failure = new WorkspaceApiError(
       "User lacks permission to /alice@bvbrc/Project for requested action!",
       "Workspace.set_permissions",
@@ -72,6 +73,9 @@ describe("useShareWorkspace", () => {
     });
 
     expect(caught).toBe(failure);
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: workspaceQueryKeys.all,
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

@@ -63,6 +63,8 @@ const e2eSearchUsers = [
 
 const userSearchTerm =
   /^or\(eq\(id,re:(.*)\),eq\(first_name,re:\1\),eq\(last_name,re:\1\)\)$/;
+const userSearchSelect = "select(id,first_name,last_name,source)";
+const userSearchLimit = /^limit\(\d+\)$/;
 
 /**
  * The literal text a user search's anchored, escaped regex stands for, or `null` for any other
@@ -70,9 +72,11 @@ const userSearchTerm =
  * asks `.../user/?...`) rewrites the query as `term=` pairs.
  */
 function searchedText(url: URL): string | null {
-  const [first, ...rest] = [...url.searchParams.keys()];
-  if (rest.length === 0) return null;
-  const pattern = userSearchTerm.exec(first)?.[1];
+  const keys = [...url.searchParams.keys()];
+  if (keys.length !== 3) return null;
+  const [term, select, limit] = keys as [string, string, string];
+  if (select !== userSearchSelect || !userSearchLimit.test(limit)) return null;
+  const pattern = userSearchTerm.exec(term)?.[1];
   if (!pattern?.startsWith("^")) return null;
   return pattern.slice(1).replace(/\\(.)/g, "$1");
 }

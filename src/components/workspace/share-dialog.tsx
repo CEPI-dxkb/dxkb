@@ -49,7 +49,6 @@ import {
   userSearchMinLength,
   type UserSearchHit,
 } from "@/lib/users/user-search";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { ShareMembersList, type AssignablePermission } from "./share-members-list";
 import { useShareWorkspace } from "./use-share-workspace";
 
@@ -85,6 +84,7 @@ interface UserPickerProps {
 function UserPicker({ excluded, onPick, disabled, inputRef }: UserPickerProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const [text, setText] = useDebouncedDraft(query, setQuery);
   const search = useUserSearch(query);
   const typed = text.trim();
@@ -111,6 +111,8 @@ function UserPicker({ excluded, onPick, disabled, inputRef }: UserPickerProps) {
             setText(next);
           }
         }}
+        open={open}
+        onOpenChange={setOpen}
         openOnInputClick
         disabled={disabled}
       >
@@ -151,6 +153,22 @@ function UserPicker({ excluded, onPick, disabled, inputRef }: UserPickerProps) {
           </AutocompleteList>
         </AutocompleteContent>
       </Autocomplete>
+      {settled && typed.length >= userSearchMinLength && search.error && (
+        <RetryAlert
+          size="sm"
+          error={search.error}
+          fallback="The user search did not answer."
+          retrying={search.isFetching}
+          onRetry={() => {
+            // The Retry button leaves with the alert once the search answers, so the input takes its focus and the results.
+            void search.refetch().then((result) => {
+              if (result.isError) return;
+              inputRef.current?.focus();
+              setOpen(true);
+            });
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -170,14 +188,7 @@ function SearchStatus({
     );
   }
   if (settled && search.error) {
-    return (
-      <p className="p-3 text-destructive">
-        {formatUserFacingErrorMessage(
-          search.error,
-          "The user search did not answer.",
-        )}
-      </p>
-    );
+    return <p className="p-3 text-destructive">The search failed.</p>;
   }
   if (!settled || search.data === undefined) {
     return <p className="p-3 text-muted-foreground">Searching…</p>;
@@ -283,7 +294,7 @@ function ShareForm({
   return (
     <>
       <DialogTitle>Share {item.name}</DialogTitle>
-      <div className="grid gap-4 py-2">
+      <div className="-mx-1 grid min-h-0 gap-4 overflow-y-auto px-1 py-2">
         {permissions.error && (
           <RetryAlert
             title={
@@ -406,7 +417,7 @@ export function ShareDialog({
       }}
     >
       <DialogContent
-        className="sm:max-w-lg"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-lg"
         finalFocus={finalFocus}
         // The search box exists only once sharing has loaded; until then the default first control.
         initialFocus={() => searchRef.current ?? true}

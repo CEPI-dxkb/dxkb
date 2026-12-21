@@ -327,10 +327,57 @@ describe("ShareDialog", () => {
     await user.click(box);
     await user.type(box, "am");
 
-    expect(
-      await screen.findByText(/did not respond within 10 seconds/),
-    ).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/did not respond within 10 seconds/);
+    expect(within(alert).getByRole("button", { name: "Retry" })).toBeVisible();
     expect(screen.queryByRole("option")).toBeNull();
+  });
+
+  it("searches again when the failed search's Retry is pressed", async () => {
+    let answers = 0;
+    server.use(
+      http.get("/api/users/search", () => {
+        answers += 1;
+        return answers === 1
+          ? HttpResponse.json(
+              { error: "The BV-BRC user service did not respond within 10 seconds." },
+              { status: 504 },
+            )
+          : HttpResponse.json({ users: [amy] });
+      }),
+    );
+    const user = userEvent.setup();
+    renderDialog();
+    await findMember("bob");
+
+    const box = screen.getByRole("combobox", { name: "Add people" });
+    await user.click(box);
+    await user.type(box, "am");
+    const alert = await screen.findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("option", { name: /amy/ })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(box).toHaveFocus();
+    expect(answers).toBe(2);
+  });
+
+  it("keeps the search and Save outside the one region that scrolls", async () => {
+    renderDialog();
+    await findMember("bob");
+
+    const body = screen
+      .getByRole("combobox", { name: "Add people" })
+      .closest(".overflow-y-auto");
+    expect(body).not.toBeNull();
+    expect(body).toContainElement(
+      screen.getByRole("switch", { name: "Publicly readable" }),
+    );
+    expect(body).not.toContainElement(saveButton());
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "max-h-[calc(100dvh-2rem)]",
+      "overflow-hidden",
+    );
   });
 
   it("shows a read failure with a Retry that reads again, and keeps Save disabled", async () => {

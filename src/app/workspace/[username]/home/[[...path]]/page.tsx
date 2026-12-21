@@ -7,7 +7,7 @@ import {
   encodeWorkspaceSegment,
   workspaceUsername,
 } from "@/lib/services/workspace/path-utils";
-import { safeDecode } from "@/lib/url";
+import { readRouteParam, readRouteParamSegments } from "@/lib/views/route-params";
 import { workspaceFolderTitle } from "@/lib/services/workspace/page-title";
 
 interface WorkspaceHomePageProps {
@@ -23,9 +23,8 @@ export async function generateMetadata({
 export default async function WorkspaceHomePage({ params }: WorkspaceHomePageProps) {
   const user = await requireCurrentUserOrRedirect("/workspace");
   const resolved = await params;
-  const username = safeDecode(resolved.username ?? "");
-  const segments = resolved.path ?? [];
-  const decodedSegments = segments.map((s) => safeDecode(s));
+  const username = readRouteParam(resolved.username ?? "", "page");
+  const decodedSegments = readRouteParamSegments(resolved.path ?? [], "page");
   const decodedPath = decodedSegments.join("/");
 
   if (!username) {

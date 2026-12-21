@@ -25,11 +25,9 @@ route) or `"metadata"` (returns the value as given); it has no default, so every
 caller has to decide which entry point it is in, and `route-params.test.ts`
 guards this framework-internal behaviour. Do not decode in `generateMetadata` or
 in a route handler — both already receive the decoded value, and decoding there
-corrupts an identifier containing a literal `%xx`. (Four pages under
-`workspace/[username]/**` and `workspace/public/**` predate the helper and do the
-same single decode through `safeDecode`; that is correct, just older.
-`workspace/[username]/page.tsx` is no longer among them — it reads through
-`readRouteParam` now.)
+corrupts an identifier containing a literal `%xx`. Every page under
+`workspace/[username]/**` and `workspace/public/**` reads its params through
+these helpers.
 
 - `/` — Public home page (search, news, quick access counts, statistics, DXKB Publications: a curated list in `src/lib/publications.ts`, copied from the legacy dxkb.org "What's New", which `/publications` also lists, grouped by year)
 - `(auth)/` — `sign-in`, `sign-up`, `forgot-password`

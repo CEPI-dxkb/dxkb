@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 
 import {
   resourcesItems,
-  featuredVirusItems,
+  virusItems,
   browseOrganismItems,
   dataTypeItems,
   serviceItems,
@@ -103,7 +103,7 @@ const DesktopNavbar = () => {
                     <div>
                       <h4 className={menuHeadingClass}>Viruses</h4>
                       <div className="grid">
-                        <MenuLinks items={featuredVirusItems} />
+                        <MenuLinks items={virusItems} />
                       </div>
                       <h4 className={menuHeadingClass}>Organisms</h4>
                       <div className="grid">

@@ -5,7 +5,7 @@ import { taxonomyHref } from "@/lib/views/hrefs";
 import {
   browseOrganismItems,
   dataTypeItems,
-  featuredVirusItems,
+  virusItems,
 } from "../navbar-links";
 
 const familyCards = virusFamilies.flatMap((column) =>
@@ -24,27 +24,36 @@ const cepiTaxaNames = [
 ];
 
 describe("organism menu items", () => {
-  it("features the major CEPI taxa", () => {
-    expect(featuredVirusItems.map((item) => item.title)).toEqual(cepiTaxaNames);
+  it("lists the major CEPI taxa, then All Viruses", () => {
+    expect(virusItems.map((item) => item.title)).toEqual([
+      ...cepiTaxaNames,
+      "All Viruses",
+    ]);
   });
 
   it("links each CEPI taxon to its taxon page, matching the virus family cards", () => {
     for (const name of cepiTaxaNames) {
       const card = familyCards.find((family) => family.name === name);
-      const item = featuredVirusItems.find((entry) => entry.title === name);
+      const item = virusItems.find((entry) => entry.title === name);
 
       expect(card, `${name} card`).toBeDefined();
       expect(item?.href, name).toBe(taxonomyHref(card?.taxonId ?? 0));
     }
   });
 
-  it("links the browse items to the organism landing pages", () => {
+  it("links All Viruses to the viruses landing page", () => {
+    expect(virusItems.at(-1)).toEqual({
+      title: "All Viruses",
+      href: "/organisms/viruses",
+    });
+  });
+
+  it("keeps only the bacteria and browse-all links in the Organisms group", () => {
     const hrefs = Object.fromEntries(
       browseOrganismItems.map((item) => [item.title, item.href]),
     );
 
     expect(hrefs).toEqual({
-      "All Viruses": "/organisms/viruses",
       "All Bacteria": "/organisms/bacteria",
       "Browse all": "/organisms/all",
     });

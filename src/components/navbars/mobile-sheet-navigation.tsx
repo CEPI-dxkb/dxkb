@@ -16,7 +16,7 @@ import { MobileWorkspaceSection } from "@/components/navbars/mobile-workspace-se
 import {
   browseOrganismItems,
   dataTypeItems,
-  featuredVirusItems,
+  virusItems,
   resourcesItems,
   serviceItems,
   workspaceNavItems,
@@ -42,7 +42,7 @@ interface MobileSheetNavigationProps {
 }
 
 const dataGroups = [
-  { title: "Viruses", items: featuredVirusItems },
+  { title: "Viruses", items: virusItems },
   { title: "Organisms", items: browseOrganismItems },
   { title: "Data types", items: dataTypeItems },
 ];

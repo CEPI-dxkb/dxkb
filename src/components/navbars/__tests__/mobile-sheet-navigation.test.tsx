@@ -5,7 +5,7 @@ import { MobileSheetNavigation } from "../mobile-sheet-navigation";
 import {
   browseOrganismItems,
   dataTypeItems,
-  featuredVirusItems,
+  virusItems,
 } from "../navbar-links";
 
 const props = {
@@ -58,7 +58,7 @@ describe("MobileSheetNavigation", () => {
 
     // Every other section is collapsed, so the navigation's visible links are the Data items.
     const expectedItems = [
-      ...featuredVirusItems,
+      ...virusItems,
       ...browseOrganismItems,
       ...dataTypeItems,
     ];
@@ -72,6 +72,28 @@ describe("MobileSheetNavigation", () => {
     for (const label of ["Viruses", "Organisms", "Data types"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+  });
+
+  it("lists All Viruses last under Viruses and leaves Organisms with the bacteria links", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} />);
+
+    await user.click(screen.getByRole("button", { name: "Data19" }));
+
+    const container = screen.getByText("Viruses").closest("div")?.parentElement;
+    expect(container).toBeInstanceOf(HTMLElement);
+    const groups = groupedLinkTitles(container as HTMLElement);
+
+    expect(groups.Viruses).toEqual([
+      "Bunyaviricetes",
+      "Coronaviridae",
+      "Filoviridae",
+      "Orthomyxoviridae",
+      "Paramyxoviridae",
+      "Pneumoviridae",
+      "All Viruses",
+    ]);
+    expect(groups.Organisms).toEqual(["All Bacteria", "Browse all"]);
   });
 
   it("retains external-link behavior for sheet destinations", async () => {
@@ -191,4 +213,18 @@ function expectIconAfterLabel(link: HTMLElement, label: string) {
   expect(children.findIndex((node) => node === icon)).toBeGreaterThan(
     labelIndex,
   );
+}
+
+function groupedLinkTitles(container: HTMLElement) {
+  const groups: Record<string, string[]> = {};
+  let current = "";
+  for (const child of Array.from(container.children)) {
+    if (child.matches("a")) {
+      groups[current]?.push(child.textContent);
+    } else {
+      current = child.textContent;
+      groups[current] = [];
+    }
+  }
+  return groups;
 }

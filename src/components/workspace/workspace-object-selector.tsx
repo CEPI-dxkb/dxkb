@@ -47,7 +47,7 @@ interface WorkspaceObjectSelectorProps {
   searchOnInteraction?: boolean;
 }
 
-/** Rows drawn at once. Browse is no full fallback for the rest, because it hides some dot folders. */
+/** Rows drawn at once; typing more of a name or path reaches the rest. */
 const maxSuggestions = 100;
 
 /** A cut list puts exact names first, then prefixes, so a typed name is not crowded out by longer ones. */

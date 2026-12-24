@@ -308,6 +308,40 @@ describe("WorkspaceObjectSelector with more matches than it draws", () => {
     );
   });
 
+  it("reaches a file past the cut by its folder when many share its name", async () => {
+    const folders = numbered("job", 101);
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/testuser@bvbrc/home": folders.map((name) => ({
+          name,
+          type: "folder",
+        })),
+        ...Object.fromEntries(
+          folders.map((name) => [
+            `/testuser@bvbrc/home/${name}`,
+            [{ name: "reads.fq", type: "reads" }],
+          ]),
+        ),
+      },
+    });
+    const { queryClient } = createQueryClientHarness();
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthBoundary user={testAuthUser}>
+          <WorkspaceRepositoryProvider value={{ authenticated: repo, public: repo }}>
+            <WorkspaceObjectSelector preset="reads" />
+          </WorkspaceRepositoryProvider>
+        </AuthBoundary>
+      </QueryClientProvider>,
+    );
+
+    await user.type(screen.getByRole("combobox"), `${folders[100]}/reads`);
+
+    const option = await screen.findByRole("option");
+    expect(option).toHaveTextContent(`/home/${folders[100]}/reads.fq`);
+  });
+
   const exactAndPrefixLast = [
     ...numbered("old run", 120),
     "Run notes",

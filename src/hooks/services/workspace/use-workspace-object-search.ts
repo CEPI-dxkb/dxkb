@@ -57,6 +57,27 @@ export function assertUniqueWorkspaceObjectPaths(
   return items;
 }
 
+/** Name matches first, then path-only ones, shortest first so a typed full path tops longer paths holding it. */
+function matchingItems(items: WorkspaceItem[], term: string): WorkspaceItem[] {
+  const byName: WorkspaceItem[] = [];
+  const byPath: WorkspaceItem[] = [];
+  // Every path holds the username and home, so only a term with a slash is matched against them.
+  const wholePath = term.includes("/");
+  for (const item of items) {
+    if (item.name.toLowerCase().includes(term)) {
+      byName.push(item);
+      continue;
+    }
+    const path = item.path.toLowerCase();
+    const from = wholePath ? 0 : path.indexOf("/home/") + "/home/".length;
+    if (path.includes(term, from)) byPath.push(item);
+  }
+  return [
+    ...byName,
+    ...byPath.toSorted((first, second) => first.path.length - second.path.length),
+  ];
+}
+
 export function useWorkspaceObjectSearch({
   username,
   path = "/home/",
@@ -98,9 +119,7 @@ export function useWorkspaceObjectSearch({
   const items = query.data ?? emptyItems;
   const objects = items.map(toWorkspaceObject);
   const term = searchQuery.trim().toLowerCase();
-  const filteredItems = term
-    ? items.filter((item) => item.name.toLowerCase().includes(term))
-    : items;
+  const filteredItems = term ? matchingItems(items, term) : items;
   const filteredObjects = filteredItems.map(toWorkspaceObject);
 
   const search = (q: string) => {

@@ -1,7 +1,10 @@
 import { renderHook, waitFor, act } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
+import {
+  InMemoryWorkspaceRepository,
+  type InMemoryFixtures,
+} from "@/test-helpers/in-memory-workspace-repository";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import {
   assertUniqueWorkspaceObjectPaths,
@@ -152,6 +155,73 @@ describe("useWorkspaceObjectSearch", () => {
       "apple.fq",
       "apple2.fq",
     ]);
+  });
+
+  async function searchPaths(
+    directories: InMemoryFixtures["directories"],
+    term: string,
+  ) {
+    const repo = new InMemoryWorkspaceRepository({ directories });
+    const { result } = renderHook(
+      () => useWorkspaceObjectSearch({ username: "alice" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    act(() => {
+      result.current.search(term);
+    });
+    return result.current.filteredItems.map((item) =>
+      item.path.replace("/alice@bvbrc/home/", ""),
+    );
+  }
+
+  const jobTree = {
+    "/alice@bvbrc/home": [
+      { name: ".jobA", type: "folder" },
+      { name: ".jobB", type: "folder" },
+      { name: "joba notes.txt", type: "txt" },
+    ],
+    "/alice@bvbrc/home/.jobA": [{ name: "contigs.fa", type: "contigs" }],
+    "/alice@bvbrc/home/.jobB": [{ name: "contigs.fa", type: "contigs" }],
+  };
+
+  it("matches the path below Home, listing name matches first", async () => {
+    await expect(searchPaths(jobTree, "joba")).resolves.toEqual([
+      ".jobA",
+      "joba notes.txt",
+      ".jobA/contigs.fa",
+    ]);
+  });
+
+  it.each(["home", "alice"])(
+    "does not match %s, which every path holds",
+    async (term) => {
+      await expect(searchPaths(jobTree, term)).resolves.toEqual([]);
+    },
+  );
+
+  it("lists the item a typed full path names before longer paths holding it", async () => {
+    const directories = {
+      "/alice@bvbrc/home": [
+        { name: "run2", type: "folder" },
+        { name: "run", type: "folder" },
+      ],
+      "/alice@bvbrc/home/run2": [{ name: "x.fq", type: "reads" }],
+    };
+
+    await expect(searchPaths(directories, "/home/RUN")).resolves.toEqual([
+      "run",
+      "run2",
+      "run2/x.fq",
+    ]);
+  });
+
+  it("matches a full path as the details panel copies it", async () => {
+    await expect(
+      searchPaths(jobTree, "/alice@bvbrc/home/.jobB/contigs.fa"),
+    ).resolves.toEqual([".jobB/contigs.fa"]);
   });
 
   it("reports duplicate paths through the query error state", async () => {

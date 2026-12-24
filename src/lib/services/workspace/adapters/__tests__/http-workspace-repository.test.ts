@@ -255,6 +255,25 @@ describe("HttpWorkspaceRepository", () => {
     });
   });
 
+  it.each([
+    [502, "The BV-BRC workspace service is unavailable (HTTP 502)."],
+    [503, "The BV-BRC workspace service is unavailable (HTTP 503)."],
+    [504, "The BV-BRC workspace service did not respond (HTTP 504)."],
+    [524, "The BV-BRC workspace service did not respond (HTTP 524)."],
+    [418, "HTTP error! status: 418"],
+  ])("words a %i that carries no error text", async (status, message) => {
+    server.use(
+      http.post(
+        "/api/services/workspace",
+        () => new HttpResponse("<html>Gateway</html>", { status }),
+      ),
+    );
+
+    await expect(
+      repository.searchObjects({ username: "user" }),
+    ).rejects.toMatchObject({ message, status });
+  });
+
   it("allows void write methods to omit result", async () => {
     server.use(
       http.post("/api/services/workspace", () =>

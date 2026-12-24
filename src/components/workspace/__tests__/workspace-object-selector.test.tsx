@@ -179,6 +179,154 @@ describe("WorkspaceObjectSelector", () => {
   });
 });
 
+describe("WorkspaceObjectSelector with more matches than it draws", () => {
+  const numbered = (prefix: string, length: number) =>
+    Array.from({ length }, (_, index) => `${prefix} ${String(index)}`);
+
+  function renderGroupField({
+    names = numbered("Group", 150),
+    filter,
+  }: {
+    names?: string[];
+    filter?: React.ComponentProps<typeof WorkspaceObjectSelector>["filter"];
+  } = {}) {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/testuser@bvbrc/home": names.map((name) => ({
+          name,
+          type: "genome_group",
+        })),
+      },
+    });
+    const { queryClient } = createQueryClientHarness();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthBoundary user={testAuthUser}>
+          <WorkspaceRepositoryProvider value={{ authenticated: repo, public: repo }}>
+            <WorkspaceObjectSelector
+              preset="genomeGroup"
+              placeholder="Select group"
+              filter={filter}
+              onSelectedObjectChange={vi.fn()}
+            />
+          </WorkspaceRepositoryProvider>
+        </AuthBoundary>
+      </QueryClientProvider>,
+    );
+    return userEvent.setup();
+  }
+
+  it("draws 100 suggestions and says how many match", async () => {
+    const user = renderGroupField();
+
+    await user.click(screen.getByRole("button", { name: "Show suggestions" }));
+
+    expect(await screen.findAllByRole("option")).toHaveLength(100);
+    expect(
+      screen.getByText("Showing 100 of 150. Type to narrow the list, or use Browse."),
+    ).toBeInTheDocument();
+  });
+
+  it("counts and draws only what the field's filter keeps", async () => {
+    const user = renderGroupField({
+      filter: (object) => !object.name.endsWith("0"),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Show suggestions" }));
+
+    expect(await screen.findAllByRole("option")).toHaveLength(100);
+    expect(
+      screen.getByText("Showing 100 of 135. Type to narrow the list, or use Browse."),
+    ).toBeInTheDocument();
+  });
+
+  it("reaches a row past the first 100 by typing, and drops the note", async () => {
+    const user = renderGroupField();
+
+    await user.type(screen.getByPlaceholderText("Select group"), "Group 14");
+
+    expect(
+      await screen.findByRole("option", { name: /Group 149/ }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(11);
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+  });
+
+  it("stops the arrow keys at the last drawn row", async () => {
+    const user = renderGroupField();
+    const input = screen.getByPlaceholderText("Select group");
+    await user.type(input, "Group");
+    await screen.findByRole("option", { name: /Group 99/ });
+
+    await user.keyboard("{ArrowDown>101/}");
+
+    expect(input.getAttribute("aria-activedescendant")).toMatch(/-option-99$/);
+    await user.keyboard("{Enter}");
+    expect(input).toHaveValue("Group 99");
+  });
+
+  it("tells assistive technology the full size of a cut list", async () => {
+    const user = renderGroupField();
+
+    await user.click(screen.getByRole("button", { name: "Show suggestions" }));
+
+    const options = await screen.findAllByRole("option");
+    expect(options[0]).toHaveAttribute("aria-posinset", "1");
+    expect(options[99]).toHaveAttribute("aria-posinset", "100");
+    expect(options[99]).toHaveAttribute("aria-setsize", "150");
+    expect(screen.getByRole("combobox")).toHaveAccessibleDescription(
+      "Showing 100 of 150. Type to narrow the list, or use Browse.",
+    );
+  });
+
+  const exactAndPrefixLast = [
+    ...numbered("old run", 120),
+    "Run notes",
+    "RUN",
+    "run two",
+  ];
+
+  it("keeps the exact name, then prefixes, when the cut would drop them", async () => {
+    const user = renderGroupField({ names: exactAndPrefixLast });
+    const input = screen.getByPlaceholderText("Select group");
+
+    await user.type(input, "run");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(100);
+    expect(options[0]).toHaveTextContent("RUN/home/RUN");
+    expect(options[1]).toHaveTextContent("Run notes/home/Run notes");
+    expect(options[2]).toHaveTextContent("run two/home/run two");
+    expect(options[3]).toHaveTextContent("old run 0/home/old run 0");
+    expect(options[99]).toHaveTextContent("old run 96/home/old run 96");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(input).toHaveValue("RUN");
+  });
+
+  it("keeps the listing order of a list that needs no cut", async () => {
+    const user = renderGroupField({ names: [...numbered("old run", 99), "run"] });
+
+    await user.type(screen.getByPlaceholderText("Select group"), "run");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(100);
+    expect(options[0]).toHaveTextContent("old run 0/home/old run 0");
+    expect(options[99]).toHaveTextContent("run/home/run");
+  });
+
+  it("keeps the listing order when the whole list is opened over typed text", async () => {
+    const user = renderGroupField({ names: exactAndPrefixLast });
+
+    await user.type(screen.getByPlaceholderText("Select group"), "run");
+    await screen.findAllByRole("option");
+    await user.click(screen.getByRole("button", { name: "Hide suggestions" }));
+    await user.click(screen.getByRole("button", { name: "Show suggestions" }));
+
+    const options = await screen.findAllByRole("option");
+    expect(options[0]).toHaveTextContent("old run 0/home/old run 0");
+  });
+});
+
 describe("WorkspaceObjectSelector searchOnInteraction", () => {
   const home = "/testuser@bvbrc/home";
 

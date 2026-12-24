@@ -18,6 +18,7 @@ import {
   type InMemoryFixtureItem,
 } from "@/test-helpers/in-memory-workspace-repository";
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
+import { rerunJob } from "@/lib/rerun-utility";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
 import {
@@ -40,6 +41,7 @@ vi.mock("@/lib/auth/provider", () => ({
       username: "alice",
       realm: "bvbrc",
       email: "alice@example.test",
+      defaultJobFolder: "/alice@bvbrc/home/Job outputs",
     },
     status: "authed",
     isAuthenticated: true,
@@ -60,6 +62,11 @@ vi.mock("@/components/workspace/file-viewer/file-viewer-content", () => ({
   FileViewerContent: ({ item }: { item: WorkspaceItem }) => (
     <p>Preview of {item.name}</p>
   ),
+}));
+
+vi.mock("@/lib/rerun-utility", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rerun-utility")>()),
+  rerunJob: vi.fn(),
 }));
 
 vi.mock("@/lib/services/workspace/favorites", () => ({
@@ -417,7 +424,7 @@ describe("WorkspaceBrowser rendering", () => {
       "px-gutter",
       "py-flow",
     );
-    // The panel is closed (the context's default): the rail card holds the toggle and ten
+    // The panel is closed (the context's default): the rail card holds the toggle and eleven
     // tile placeholders (a home folder has no Share tile), and no body.
     const railCard = group?.querySelector<HTMLElement>(
       '[data-slot="action-panel-card"]',
@@ -430,15 +437,15 @@ describe("WorkspaceBrowser rendering", () => {
     ).toBeInTheDocument();
     expect(
       railCard?.querySelectorAll('[data-slot="skeleton"].size-15'),
-    ).toHaveLength(10);
+    ).toHaveLength(11);
     expect(
       railCard?.querySelector('[data-slot="action-panel-body"]'),
     ).toBeNull();
   });
 
   it.each([
-    { listsWorkspaces: false, tiles: 10 },
-    { listsWorkspaces: true, tiles: 11 },
+    { listsWorkspaces: false, tiles: 11 },
+    { listsWorkspaces: true, tiles: 12 },
   ])(
     "draws $tiles tile placeholders when the page lists workspaces: $listsWorkspaces",
     ({ listsWorkspaces, tiles }) => {
@@ -1335,6 +1342,47 @@ describe("WorkspaceBrowser rendering", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  describe("the MSA tile", () => {
+    it("launches with the selected feature group and the user's default job folder", async () => {
+      vi.mocked(rerunJob).mockReturnValue({ status: "opened" });
+      const repository = new InMemoryWorkspaceRepository({
+        directories: {
+          "/alice@bvbrc/home": [{ name: "HA features", type: "feature_group" }],
+        },
+      });
+      render(
+        <WorkspaceBrowser
+          mode="home"
+          username="alice@bvbrc"
+          path=""
+          workspaceGuideUrl="https://example.test/workspace-guide"
+        />,
+        { wrapper: makeWrapper(repository) },
+      );
+
+      fireEvent.click(
+        await screen.findByRole(
+          "row",
+          { name: /HA features/ },
+          { timeout: 5_000 },
+        ),
+      );
+      const tile = screen.getByRole("button", { name: "MSA" });
+      await waitFor(() => {
+        expect(tile).not.toHaveAttribute("aria-disabled", "true");
+      });
+      fireEvent.click(tile);
+
+      expect(rerunJob).toHaveBeenCalledWith(
+        expect.objectContaining({
+          feature_groups: ["/alice@bvbrc/home/HA features"],
+          output_path: "/alice@bvbrc/home/Job outputs",
+        }),
+        "MSA",
+      );
+    });
   });
 
   describe("the Share tile", () => {

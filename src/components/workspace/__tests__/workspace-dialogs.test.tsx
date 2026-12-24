@@ -430,6 +430,7 @@ describe("WorkspaceDialogs", () => {
     ["view", null],
     ["viewer3d", null],
     ["msaViewer", null],
+    ["msaService", null],
     ["rename", null],
     ["favorite", null],
     ["share", "share"],

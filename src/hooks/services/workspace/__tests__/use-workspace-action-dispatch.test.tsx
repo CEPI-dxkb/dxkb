@@ -14,6 +14,7 @@ import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-con
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { useWorkspaceActionDispatch } from "@/hooks/services/workspace/use-workspace-action-dispatch";
 import { msaViewerHref } from "@/lib/msa/viewer-url";
+import { msaFeatureGroupPrefill } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-feature-group-prefill";
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
   const { queryClient } = createQueryClientHarness();
@@ -28,9 +29,14 @@ function makeWrapper(repo: InMemoryWorkspaceRepository) {
   };
 }
 
-const { mockDispatch, mockPush } = vi.hoisted(() => ({
+const { mockDispatch, mockPush, mockRerunJob } = vi.hoisted(() => ({
   mockDispatch: vi.fn(),
   mockPush: vi.fn(),
+  mockRerunJob: vi.fn(),
+}));
+vi.mock("@/lib/rerun-utility", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rerun-utility")>()),
+  rerunJob: mockRerunJob,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
@@ -588,6 +594,55 @@ describe("useWorkspaceActionDispatch", () => {
 
     expect(openSpy).not.toHaveBeenCalled();
     openSpy.mockRestore();
+  });
+
+  describe("msaService action", () => {
+    const group = makeItem({
+      name: "HA features",
+      path: "/user@bvbrc/home/Feature Groups/HA features",
+      type: "feature_group",
+    });
+
+    function runMsa(item: WorkspaceItem) {
+      const options = {
+        ...createDefaultOptions(),
+        defaultJobFolder: "/user@bvbrc/home/Out",
+      };
+      const { result } = renderHook(
+        () => useWorkspaceActionDispatch(options as never),
+        { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+      );
+      act(() => {
+        result.current.handleAction("msaService", [item]);
+      });
+    }
+
+    it("opens the MSA service with the group and the default job folder", () => {
+      mockRerunJob.mockReturnValue({ status: "opened" });
+      runMsa(group);
+      expect(mockRerunJob).toHaveBeenCalledWith(
+        msaFeatureGroupPrefill(group.path, "/user@bvbrc/home/Out"),
+        "MSA",
+      );
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("says why when the service tab cannot open", () => {
+      mockRerunJob.mockReturnValue({
+        status: "blockedPopup",
+        message: "Allow pop-ups",
+      });
+      runMsa(group);
+      expect(toast.error).toHaveBeenCalledWith("Allow pop-ups");
+    });
+
+    it.each<[string, Partial<WorkspaceItem>]>([
+      ["a genome group", { type: "genome_group" }],
+      ["a group with no path", { path: "" }],
+    ])("opens nothing for %s", (_, override) => {
+      runMsa({ ...group, ...override });
+      expect(mockRerunJob).not.toHaveBeenCalled();
+    });
   });
 
   describe("view action", () => {

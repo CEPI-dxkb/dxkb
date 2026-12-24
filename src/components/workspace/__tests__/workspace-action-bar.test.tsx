@@ -35,6 +35,12 @@ const genomeGroupItem2 = makeItem({
   name: "Other Group",
   type: "genome_group",
 });
+const featureGroupItem = makeItem({
+  id: "feature-group",
+  type: "feature_group",
+  name: "HA features",
+  path: "/alice@bvbrc/home/Feature Groups/HA features",
+});
 const pdbItem = makeItem({
   id: "pdb-1",
   path: "/user/home/1abc.pdb",
@@ -142,6 +148,7 @@ const tileLabels = [
   "View",
   "3D viewer",
   "MSA viewer",
+  "MSA",
   "Download",
   "Copy",
   "Move",
@@ -151,9 +158,9 @@ const tileLabels = [
   "Delete",
 ];
 const tileLabelsWithShare = [
-  ...tileLabels.slice(0, 9),
+  ...tileLabels.slice(0, 10),
   "Share",
-  ...tileLabels.slice(9),
+  ...tileLabels.slice(10),
 ];
 
 const essentialFolder =
@@ -182,6 +189,12 @@ describe("workspaceActionBlockedReason", () => {
     [[{ ...alignedFastaItem, permissions: { user: "r" } }], "msaViewer", null],
     [[plainTxtItem], "msaViewer", "Select one aligned FASTA file"],
     [[alignedFastaItem, alignedDnaItem], "msaViewer", "Select one item"],
+    [[featureGroupItem], "msaService", null],
+    // Launching the service only reads the group.
+    [[{ ...featureGroupItem, permissions: { user: "r" } }], "msaService", null],
+    [[genomeGroupItem], "msaService", "Select one feature group"],
+    [[], "msaService", "Select one feature group"],
+    [[featureGroupItem, featureGroupItem], "msaService", "Select one item"],
     [[protectedHome], "delete", essentialFolder],
     [[protectedGenomeGroups], "delete", essentialFolder],
     [[folderItem, protectedGenomeGroups], "delete", essentialFolder],
@@ -229,7 +242,7 @@ describe("workspaceActionBlockedReason", () => {
     ).toBe(reason);
   });
 
-  it("public workspaces keep View, Download and MSA viewer, as today", () => {
+  it("public workspaces keep View, MSA viewer, MSA and Download", () => {
     const readOnly = { readOnly: true };
     expect(
       workspaceActionBlockedReason(byId("view"), [genomeGroupItem], readOnly),
@@ -243,6 +256,9 @@ describe("workspaceActionBlockedReason", () => {
         [alignedFastaItem],
         readOnly,
       ),
+    ).toBeNull();
+    expect(
+      workspaceActionBlockedReason(byId("msaService"), [featureGroupItem], readOnly),
     ).toBeNull();
     // Their own reasons still apply.
     expect(
@@ -270,7 +286,7 @@ describe("workspaceActionBlockedReason", () => {
 });
 
 describe("WorkspaceActionBar", () => {
-  it("renders ten tiles without Share, in order, whatever is selected", () => {
+  it("renders eleven tiles without Share, in order, whatever is selected", () => {
     render(<WorkspaceActionBar selection={[]} onAction={vi.fn()} />);
 
     expect(
@@ -278,7 +294,7 @@ describe("WorkspaceActionBar", () => {
     ).toEqual(tileLabels);
   });
 
-  it("renders all eleven tiles, Share in its place, where the page lists workspaces", () => {
+  it("renders all twelve tiles, Share in its place, where the page lists workspaces", () => {
     render(
       <WorkspaceActionBar listsWorkspaces selection={[]} onAction={vi.fn()} />,
     );
@@ -387,6 +403,7 @@ describe("WorkspaceActionBar", () => {
       View: "Select one genome group",
       "3D viewer": "Select one PDB file",
       "MSA viewer": "Select one aligned FASTA file",
+      MSA: "Select one feature group",
       Download: "Select items to download",
       Copy: "Select items to copy",
       Move: "Select items you can edit",
@@ -422,6 +439,7 @@ describe("WorkspaceActionBar", () => {
     ["View", "view", genomeGroupItem],
     ["3D viewer", "viewer3d", pdbItem],
     ["MSA viewer", "msaViewer", alignedFastaItem],
+    ["MSA", "msaService", featureGroupItem],
     ["Copy", "copy", anyFile],
     ["Move", "move", anyFile],
     ["Edit type", "editType", anyFile],

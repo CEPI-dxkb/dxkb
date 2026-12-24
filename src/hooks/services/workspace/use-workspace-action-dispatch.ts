@@ -22,6 +22,8 @@ import { getStructureViewerUrl } from "@/components/workspace/file-viewer/file-v
 import { getGenomeIdsFromGroup } from "@/lib/services/genome";
 import { genomeGroupHref } from "@/lib/genome-view/genome-group-href";
 import { msaViewerHref } from "@/lib/msa/viewer-url";
+import { msaFeatureGroupPrefill } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-feature-group-prefill";
+import { rerunJob } from "@/lib/rerun-utility";
 
 function openInNewTab(url: string) {
   window.open(url, "_blank", "noopener,noreferrer");
@@ -33,6 +35,7 @@ export interface UseWorkspaceActionDispatchOptions {
   queryClient: QueryClient;
   items: WorkspaceItem[];
   isPublic?: boolean;
+  defaultJobFolder: string | undefined;
 }
 
 export function useWorkspaceActionDispatch({
@@ -41,6 +44,7 @@ export function useWorkspaceActionDispatch({
   queryClient,
   items,
   isPublic = false,
+  defaultJobFolder,
 }: UseWorkspaceActionDispatchOptions) {
   const repository = useWorkspaceRepository(
     isPublic ? "public" : "authenticated",
@@ -152,6 +156,17 @@ export function useWorkspaceActionDispatch({
       const single = selection.at(0);
       if (single?.path) {
         openInNewTab(msaViewerHref(single.path));
+      }
+      return;
+    }
+    if (actionId === "msaService") {
+      const single = selection.at(0);
+      if (single?.path && single.type === "feature_group") {
+        const launch = rerunJob(
+          msaFeatureGroupPrefill(single.path, defaultJobFolder),
+          "MSA",
+        );
+        if (launch.status !== "opened") toast.error(launch.message);
       }
       return;
     }

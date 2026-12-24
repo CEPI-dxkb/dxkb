@@ -119,7 +119,7 @@ async function expectTabScrollsDeleteIntoView(
 }
 
 /**
- * Ten tiles in a folder, eleven on the workspace list: the Actions group scrolls on its own under the pinned toggle, the count bubble is not clipped, a focused tile scrolls into view and nothing scrolls sideways. Runs in all three browsers.
+ * Eleven tiles in a folder, twelve on the workspace list: the Actions group scrolls on its own under the pinned toggle, the count bubble is not clipped, a focused tile scrolls into view and nothing scrolls sideways. Runs in all three browsers.
  */
 test.describe("workspace rail in a short window", () => {
   test.beforeEach(async ({ page }) => {
@@ -174,7 +174,7 @@ test.describe("workspace list rail in a short window", () => {
     });
   });
 
-  test("the eleven tiles, Share among them, scroll in their own area and Delete stays reachable", async ({
+  test("the twelve tiles, Share among them, scroll in their own area and Delete stays reachable", async ({
     page,
   }) => {
     const workspace = new WorkspacePage(page);
@@ -185,7 +185,7 @@ test.describe("workspace list rail in a short window", () => {
     );
     await expect(workspace.hideDetailsButton).toBeVisible();
     await workspace.panels.settle();
-    await expect(workspace.rail.tiles().getByRole("button")).toHaveCount(11);
+    await expect(workspace.rail.tiles().getByRole("button")).toHaveCount(12);
     await expect(workspace.tile("Share")).toBeVisible();
 
     await expectTilesScrollInOwnArea(page, workspace, "1");

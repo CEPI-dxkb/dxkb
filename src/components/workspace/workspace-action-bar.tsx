@@ -23,6 +23,10 @@ import { cn } from "@/lib/utils";
 import { findProtectedFolders } from "@/lib/services/workspace/protected-folders";
 import { canEditWorkspaceItem } from "@/lib/services/workspace/helpers";
 import { shareBlockedReason } from "@/lib/services/workspace/share-rules";
+import {
+  downloadableItems,
+  downloadBlockedReason,
+} from "@/lib/services/workspace/download-rules";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 
@@ -51,8 +55,8 @@ export interface WorkspaceActionConfig {
   readOnlyAllowed?: boolean;
   destructive?: boolean;
   onlyWhenListingWorkspaces?: boolean;
-  /** The tile counts the items it acts on (its bubble and "(N selected)"). */
-  counts?: boolean;
+  /** The items the tile acts on, for its bubble and "N selected". */
+  counts?: (selection: Selection) => Selection;
 }
 
 const editReason = "Select items you can edit";
@@ -101,9 +105,8 @@ export const workspaceActions: readonly WorkspaceActionConfig[] = [
     label: "Download",
     icon: Download,
     readOnlyAllowed: true,
-    counts: true,
-    disabledReason: (selection) =>
-      selection.length > 0 ? null : "Select items to download",
+    counts: downloadableItems,
+    disabledReason: downloadBlockedReason,
   },
   {
     id: "copy",
@@ -185,6 +188,11 @@ export function workspaceActionBlockedReason(
   return action.disabledReason(selection);
 }
 
+function selectedNoteFor(acted: number, selected: number): string {
+  const total = `${formatInteger(selected)} selected`;
+  return acted === selected ? total : `${formatInteger(acted)} of ${total}`;
+}
+
 /** The Favorite tile's star while the selected folder is a favorite. */
 const FilledStar = forwardRef<SVGSVGElement, LucideProps>(
   function FilledStar(props, ref) {
@@ -234,7 +242,10 @@ export function WorkspaceActionBar({
             selection,
             { readOnly },
           );
-          const counted = action.counts === true && disabledReason === null;
+          const counted =
+            disabledReason === null
+              ? action.counts?.(selection).length
+              : undefined;
           // A blocked tile cannot open what its action loads, so hovering or focusing it starts nothing.
           const intent =
             disabledReason === null
@@ -256,11 +267,11 @@ export function WorkspaceActionBar({
               }
               disabledReason={disabledReason}
               destructive={action.destructive}
-              badge={counted ? railBadge(selection.length, false) : null}
+              badge={counted === undefined ? null : railBadge(counted, false)}
               selectedNote={
-                counted
-                  ? `${formatInteger(selection.length)} selected`
-                  : undefined
+                counted === undefined
+                  ? undefined
+                  : selectedNoteFor(counted, selection.length)
               }
               loading={loadingActionIds?.includes(action.id) ?? false}
               busy={busyActionIds?.includes(action.id) ?? false}

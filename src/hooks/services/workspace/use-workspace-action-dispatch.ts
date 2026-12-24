@@ -13,9 +13,7 @@ import {
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { toggleFavorite } from "@/lib/services/workspace/favorites";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
-import { forbiddenDownloadTypes } from "@/lib/services/workspace/types";
-
-const forbiddenDownloadTypeSet = new Set<string>(forbiddenDownloadTypes);
+import { downloadableItems } from "@/lib/services/workspace/download-rules";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
 import { getStructureViewerUrl } from "@/components/workspace/file-viewer/file-viewer-registry";
@@ -169,18 +167,8 @@ export function useWorkspaceActionDispatch({
       return;
     }
     if (actionId !== "download") return;
-    const downloadable = selection.filter(
-      (item) =>
-        Boolean(item.path) &&
-        !forbiddenDownloadTypeSet.has(item.type.toLowerCase()),
-    );
-    if (downloadable.length === 0) {
-      toast.error("Nothing to download for this selection.", {
-        description:
-          "Some object types are not downloadable. Try selecting files or standard folders.",
-      });
-      return;
-    }
+    const downloadable = downloadableItems(selection);
+    if (downloadable.length === 0) return;
 
     const mappedPaths = expandDownloadPaths(downloadable, items);
     const singleFile =

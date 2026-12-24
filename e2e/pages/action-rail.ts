@@ -28,12 +28,13 @@ async function boxOf(locator: Locator): Promise<RailBox> {
 }
 
 /**
- * A rail tile's accessible name: its sentence-case label, plus " (N selected)"
- * on a tile with a count bubble ("Download (3 selected)"). A letter tile's
- * letter is hidden, so "Genome" names the "G" tile.
+ * A rail tile's accessible name: its label, plus " (N selected)" or " (N of M selected)" on a tile
+ * with a count bubble. A letter tile's letter is hidden, so "Genome" names the "G" tile.
  */
 export function railTileName(label: string): RegExp {
-  return new RegExp(`^${escapeRegExp(label)}(?: \\([\\d,]+ selected\\))?$`);
+  return new RegExp(
+    `^${escapeRegExp(label)}(?: \\((?:[\\d,]+ of )?[\\d,]+ selected\\))?$`,
+  );
 }
 
 /**

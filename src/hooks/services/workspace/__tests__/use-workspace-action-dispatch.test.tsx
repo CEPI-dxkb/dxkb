@@ -331,27 +331,50 @@ describe("useWorkspaceActionDispatch", () => {
     expect(calls).toEqual([]);
   });
 
-  it("shows error toast when all selected items are forbidden download types", async () => {
-    const { toast } = await import("sonner");
-
+  it("starts nothing when no selected item can be downloaded", async () => {
     const options = createDefaultOptions();
-    const forbiddenItem = makeItem({ name: "genomes", path: "/user@bvbrc/home/genomes", type: "genome_group" });
+    const groupItem = makeItem({ name: "genomes", path: "/user@bvbrc/home/genomes", type: "genome_group" });
+    const repo = new InMemoryWorkspaceRepository();
 
     const { result } = renderHook(
       () => useWorkspaceActionDispatch(options as never),
-      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+      { wrapper: makeWrapper(repo) },
     );
 
     act(() => {
-      result.current.handleAction("download", [forbiddenItem]);
+      result.current.handleAction("download", [groupItem]);
     });
 
-    expect(toast.error).toHaveBeenCalledWith(
-      "Nothing to download for this selection.",
-      expect.objectContaining({
-        description: expect.stringContaining("not downloadable") as string,
-      }),
+    await settleBackgroundWork();
+    expect(repo.calls).toEqual([]);
+    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("downloads only the downloadable items of a mixed selection", async () => {
+    const options = createDefaultOptions();
+    const groupItem = makeItem({ name: "genomes", path: "/user@bvbrc/home/genomes", type: "genome_group" });
+    const fileItem = makeItem({ name: "data.txt", path: "/user@bvbrc/home/data.txt", type: "txt" });
+    options.items = [groupItem, fileItem];
+    const repo = new InMemoryWorkspaceRepository({
+      downloadUrls: { [fileItem.path]: [] },
+    });
+
+    const { result } = renderHook(
+      () => useWorkspaceActionDispatch(options as never),
+      { wrapper: makeWrapper(repo) },
     );
+
+    act(() => {
+      result.current.handleAction("download", [groupItem, fileItem]);
+    });
+
+    await waitFor(() => {
+      expect(repo.calls).toContainEqual({
+        method: "getDownloadUrls",
+        paths: [fileItem.path],
+      });
+    });
   });
 
   it("triggers download mutation for single downloadable file", async () => {
@@ -743,6 +766,7 @@ describe("useWorkspaceActionDispatch", () => {
     const items = [
       makeItem({ name: "a.txt", path: "/user@bvbrc/home/a.txt" }),
       makeItem({ name: "b.txt", path: "/user@bvbrc/home/b.txt" }),
+      makeItem({ name: "genomes", path: "/user@bvbrc/home/genomes", type: "genome_group" }),
     ];
     options.items = items;
 

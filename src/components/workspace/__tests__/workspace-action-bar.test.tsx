@@ -182,6 +182,18 @@ describe("workspaceActionBlockedReason", () => {
     ],
     [[], "download", "Select items to download"],
     [[anyFile, folderItem], "download", null],
+    [[jobResultItem], "download", null],
+    [[genomeGroupItem, anyFile], "download", null],
+    [
+      [genomeGroupItem],
+      "download",
+      "Select files, folders or job results to download",
+    ],
+    [
+      [genomeGroupItem, genomeGroupItem2],
+      "download",
+      "Select files, folders or job results to download",
+    ],
     [[], "copy", "Select items to copy"],
     [[readOnlyFile], "copy", null],
     [[], "move", "Select items you can edit"],
@@ -215,6 +227,13 @@ describe("workspaceActionBlockedReason", () => {
     expect(
       workspaceActionBlockedReason(byId("download"), [], readOnly),
     ).toBe("Select items to download");
+    expect(
+      workspaceActionBlockedReason(
+        byId("download"),
+        [genomeGroupItem],
+        readOnly,
+      ),
+    ).toBe("Select files, folders or job results to download");
     for (const id of [
       "viewer3d",
       "copy",
@@ -424,6 +443,23 @@ describe("WorkspaceActionBar", () => {
     expect(onAction).toHaveBeenCalledWith("download", selection);
   });
 
+  it("counts only what Download will fetch from a mixed selection", () => {
+    const { container } = render(
+      <WorkspaceActionBar
+        selection={[anyFile, genomeGroupItem]}
+        onAction={vi.fn()}
+      />,
+    );
+
+    expect(tile("Download (1 of 2 selected)")).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(
+      container.querySelector('[data-slot="rail-tile-badge"]'),
+    ).toHaveTextContent("1");
+  });
+
   it("draws no bubble on a blocked Download", () => {
     const { container } = render(
       <WorkspaceActionBar selection={[]} onAction={vi.fn()} />,
@@ -432,6 +468,27 @@ describe("WorkspaceActionBar", () => {
     expect(
       container.querySelector('[data-slot="rail-tile-badge"]'),
     ).toBeNull();
+  });
+
+  it("disables Download in place on a selection it cannot download, with its reason and no bubble", async () => {
+    const onAction = vi.fn();
+    const onActionIntent = vi.fn();
+    const { container } = render(
+      <WorkspaceActionBar
+        selection={[genomeGroupItem]}
+        onAction={onAction}
+        onActionIntent={onActionIntent}
+      />,
+    );
+
+    expect(tile("Download")).toHaveAttribute("aria-disabled", "true");
+    expect(tile("Download")).toHaveAccessibleDescription(
+      "Select files, folders or job results to download",
+    );
+    expect(container.querySelector('[data-slot="rail-tile-badge"]')).toBeNull();
+    await userEvent.click(tile("Download"));
+    expect(onAction).not.toHaveBeenCalled();
+    expect(onActionIntent).not.toHaveBeenCalled();
   });
 
   it("draws Delete red", () => {

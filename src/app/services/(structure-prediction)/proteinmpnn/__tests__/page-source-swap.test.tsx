@@ -8,6 +8,7 @@ import ProteinMpnnPage from "@/app/services/(structure-prediction)/proteinmpnn/p
 import { ServiceDebuggingProvider } from "@/contexts/service-debugging-context";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { server } from "@/test-helpers/msw-server";
+import { rcsbEntryIdHandlers } from "@/test-helpers/rcsb-entry-ids";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { createQueryClientHarness, testAuthUser } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -25,7 +26,7 @@ function Providers({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The RCSB entry list the page loads for its PDB ID dropdown. */
+/** RCSB's entry list behind the page's PDB ID box, read through `/api/rcsb/entry-ids`. */
 const rcsbEntryIds = ["1ABC", "1ABD", "1XYZ", "2ABC", "6VXX"];
 
 describe("ProteinMPNN PDB source swap", () => {
@@ -33,11 +34,7 @@ describe("ProteinMPNN PDB source swap", () => {
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
     server.use(
-      // The PDB ID box lists RCSB's entry IDs, read straight from the browser.
-      http.get(
-        "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
-        () => HttpResponse.json(rcsbEntryIds),
-      ),
+      ...rcsbEntryIdHandlers(rcsbEntryIds),
       http.post("*/api/services/workspace", async ({ request }) => {
         const body = (await request.json()) as { method?: string };
         if (body.method === "Workspace.get") return workspaceObjectNotFound();

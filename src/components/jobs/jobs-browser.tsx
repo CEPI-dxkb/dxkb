@@ -98,11 +98,8 @@ import {
   type MergedJobs,
 } from "@/lib/jobs/external-runs";
 import { compareJobsBy } from "@/lib/jobs/job-sort";
-import {
-  fromLocalDateParam,
-  toLocalDateParam,
-} from "@/lib/jobs/jobs-url-state";
 import { nothingToKillText, recheckKillJobs } from "@/lib/jobs/kill-recheck";
+import { fromLocalDateParam, toLocalDateParam } from "@/lib/local-date";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { clsx } from "cn";
 

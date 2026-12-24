@@ -62,8 +62,14 @@ export function loadArchaeopteryx(): Promise<Archaeopteryx> {
   return loader;
 }
 
+/** Starts the viewer's download ahead of the tree; a failure is left to the viewer's own load, which tries again. */
+export function preloadArchaeopteryx(): void {
+  void loadArchaeopteryx().catch(() => undefined);
+}
+
 async function loadDependencies(): Promise<Archaeopteryx> {
   const globals = window as ArchaeopteryxGlobals;
+  // svg2pdf.js registers jsPDF.API.svg on the jspdf module it imports, the one published below, so it joins this batch.
   const [d3Module, foresterModule, phyloXmlModule, canvgModule, jspdfModule] =
     await Promise.all([
       import("d3") as Promise<unknown>,
@@ -71,6 +77,7 @@ async function loadDependencies(): Promise<Archaeopteryx> {
       import("phyloxml"),
       import("canvg") as Promise<CanvgModule>,
       import("jspdf") as Promise<JspdfModule>,
+      import("svg2pdf.js"),
     ]);
   // The bundler cannot resolve the viewer's guarded require() calls, so it reads its dependencies from these globals.
   globals.d3 = d3Module;
@@ -79,8 +86,6 @@ async function loadDependencies(): Promise<Archaeopteryx> {
   // Archaeopteryx offers PNG/PDF downloads only when these globals exist.
   globals.Canvg = canvgModule.Canvg;
   globals.jspdf = { jsPDF: jspdfModule.jsPDF };
-  // svg2pdf.js registers jsPDF.API.svg on the jspdf it imports, or on the global when loaded as a script.
-  await import("svg2pdf.js");
 
   const archaeopteryxModule = await import("archaeopteryx");
   return archaeopteryxModule.archaeopteryx;

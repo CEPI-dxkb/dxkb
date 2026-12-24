@@ -46,6 +46,17 @@ vi.mock("../lazy-charts", async () => {
   };
 });
 
+// Render the Charts menu synchronously; its lazy wrapper is covered by lazy-chart-visibility-menu.test.tsx.
+vi.mock(
+  "@/components/organisms/overview-chart-visibility/lazy-chart-visibility-menu",
+  async () => {
+    const { ChartVisibilityMenu } = await import(
+      "@/components/organisms/overview-chart-visibility/chart-visibility-menu"
+    );
+    return { LazyChartVisibilityMenu: ChartVisibilityMenu };
+  },
+);
+
 import { MetadataDistributions } from "../metadata-distributions";
 import { fetchOrganismMetadataFacets } from "@/lib/services/organisms/metadata-facets";
 import { fetchTaxonomicDistribution } from "@/lib/services/organisms/taxonomic-distribution";

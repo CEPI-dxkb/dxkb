@@ -1,17 +1,10 @@
-import { http, HttpResponse } from "msw";
-
 import {
   entryIdPage,
   entryIdPageSize,
-  entryIdSet,
-  fetchRcsbEntryIds,
-  filterEntryIds,
+  isEntryIdPrefix,
+  normalizeEntryIdPrefix,
   parseRcsbEntryIds,
-  rcsbEntryIdsUrl,
 } from "@/lib/rcsb/entry-ids";
-import { server } from "@/test-helpers/msw-server";
-
-const ids = ["1ABC", "1ABD", "1XYZ", "2ABC", "6VXX"];
 
 describe("parseRcsbEntryIds", () => {
   it("upper-cases the IDs", () => {
@@ -26,45 +19,27 @@ describe("parseRcsbEntryIds", () => {
       );
     },
   );
-});
 
-describe("fetchRcsbEntryIds", () => {
-  it("reads RCSB's current entry list", async () => {
-    server.use(http.get(rcsbEntryIdsUrl, () => HttpResponse.json(ids)));
-
-    await expect(fetchRcsbEntryIds()).resolves.toEqual(ids);
-  });
-
-  it("names the HTTP status when RCSB refuses", async () => {
-    server.use(
-      http.get(rcsbEntryIdsUrl, () => new HttpResponse("down", { status: 503 })),
-    );
-
-    await expect(fetchRcsbEntryIds()).rejects.toThrow(
-      "RCSB did not return its entry list (HTTP 503).",
+  it("rejects an empty list, which would report every ID as absent", () => {
+    expect(() => parseRcsbEntryIds([])).toThrow(
+      "RCSB returned its entry list in an unexpected format.",
     );
   });
 });
 
-describe("filterEntryIds", () => {
-  it("keeps the IDs that start with the query, ignoring case and spaces", () => {
-    expect(filterEntryIds(ids, " 1ab ")).toEqual(["1ABC", "1ABD"]);
-  });
-
-  it("matches only at the start", () => {
-    expect(filterEntryIds(ids, "ABC")).toEqual([]);
-  });
-
-  it("returns the whole list for an empty query", () => {
-    expect(filterEntryIds(ids, "  ")).toBe(ids);
+describe("normalizeEntryIdPrefix", () => {
+  it("trims and upper-cases what is typed", () => {
+    expect(normalizeEntryIdPrefix(" 1ab ")).toBe("1AB");
   });
 });
 
-describe("entryIdSet", () => {
-  it("looks IDs up, and builds the set once per list", () => {
-    expect(entryIdSet(ids).has("6VXX")).toBe(true);
-    expect(entryIdSet(ids).has("9ZZZ")).toBe(false);
-    expect(entryIdSet(ids)).toBe(entryIdSet(ids));
+describe("isEntryIdPrefix", () => {
+  it.each(["", "1", "1A", "1AB4"])("accepts %j", (prefix) => {
+    expect(isEntryIdPrefix(prefix)).toBe(true);
+  });
+
+  it.each(["1A-", "6V X", "1ABCD", "1a"])("refuses %j", (prefix) => {
+    expect(isEntryIdPrefix(prefix)).toBe(false);
   });
 });
 

@@ -83,6 +83,28 @@ describe("phylogeny services", () => {
     await expect(fetchBacterialTreeXml(562)).resolves.toBe("<phyloxml />");
   });
 
+  it("reports a named tree before reading its file, and never a missing one", async () => {
+    const events: string[] = [];
+    server.use(
+      http.get(treeLookupUrl, ({ params }) =>
+        HttpResponse.json({ filename: params.taxonId === "562" ? "ecoli.xml" : null }),
+      ),
+      http.get(treeFileUrl, () => {
+        events.push("tree file");
+        return new HttpResponse("<phyloxml />", {
+          headers: { "Content-Type": "application/xml" },
+        });
+      }),
+    );
+    const onTreeFound = () => {
+      events.push("found");
+    };
+
+    await expect(fetchBacterialTreeXml(562, { onTreeFound })).resolves.toBe("<phyloxml />");
+    await expect(fetchBacterialTreeXml(2, { onTreeFound })).resolves.toBeNull();
+    expect(events).toEqual(["found", "tree file"]);
+  });
+
   it("keeps the server's error message", async () => {
     server.use(
       http.get(treeLookupUrl, () =>

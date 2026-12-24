@@ -140,6 +140,39 @@ describe("loadArchaeopteryx", () => {
 
     vi.doUnmock("d3");
   });
+
+  it("asks for svg2pdf.js in the first batch, before the other libraries arrive", async () => {
+    vi.resetModules();
+    const actualD3 = await vi.importActual<Record<string, unknown>>("d3");
+    let releaseD3: () => void = () => undefined;
+    const d3Held = new Promise<void>((resolve) => {
+      releaseD3 = resolve;
+    });
+    let svg2pdfRequested = false;
+    vi.doMock("d3", async () => {
+      await d3Held;
+      return actualD3;
+    });
+    vi.doMock("svg2pdf.js", () => {
+      svg2pdfRequested = true;
+      return vi.importActual("svg2pdf.js");
+    });
+
+    try {
+      const fresh = await import("../archaeopteryx");
+      const loading = fresh.loadArchaeopteryx();
+
+      await vi.waitFor(() => {
+        expect(svg2pdfRequested).toBe(true);
+      });
+      releaseD3();
+      expect(typeof (await loading).launch).toBe("function");
+    } finally {
+      releaseD3();
+      vi.doUnmock("d3");
+      vi.doUnmock("svg2pdf.js");
+    }
+  });
 });
 
 describe("createViewerConfig", () => {

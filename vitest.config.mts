@@ -5,6 +5,14 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     tsconfigPaths: true,
+    // Node loads svg2pdf.js's UMD `main` as ESM, where it reads `globalThis.jspdf` while evaluating. The browser
+    // bundle resolves the ES build, which imports jspdf, so tests take that one too.
+    alias: [
+      {
+        find: /^svg2pdf\.js$/,
+        replacement: "svg2pdf.js/dist/svg2pdf.es.min.js",
+      },
+    ],
   },
   css: {
     postcss: {},

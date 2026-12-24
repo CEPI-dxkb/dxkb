@@ -1,9 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import { CalendarIcon, ChevronDown, X } from "lucide-react";
 import { useGridToolbarFolds } from "@/components/shared/grid/grid-toolbar";
+import { LazyCalendar } from "@/components/shared/lazy-calendar";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -18,21 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { toLocalDateParam } from "@/lib/jobs/jobs-url-state";
+import { toLocalDateParam } from "@/lib/local-date";
 import { cn } from "@/lib/utils";
-
-const LazyCalendar = dynamic(
-  () => import("@/components/ui/calendar").then((module) => module.Calendar),
-  {
-    ssr: false,
-    loading: () => (
-      <div role="status" aria-label="Loading calendar" className="p-3">
-        <Skeleton className="size-64" />
-      </div>
-    ),
-  },
-);
 
 const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",

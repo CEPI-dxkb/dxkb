@@ -117,6 +117,12 @@ export class InfluenzaSearchPage {
     );
   }
 
+  /** Opens a date field's calendar, which loads on first open, and picks the day whose name matches. */
+  async pickCalendarDay(field: string, day: RegExp): Promise<void> {
+    await this.page.getByRole("button", { name: `Pick ${field} date` }).click();
+    await this.page.getByRole("dialog").getByRole("button", { name: day }).click();
+  }
+
   private presetGroup(): Locator {
     return this.page.getByRole("group", { name: "Presets" });
   }

@@ -1,6 +1,6 @@
 import type { JobListItem } from "@/types/workspace";
 
-import { toLocalDateParam } from "./jobs-url-state";
+import { toLocalDateParam } from "@/lib/local-date";
 
 /**
  * GoWe runs merged into the Jobs list: BV-BRC pages on its server and the runs are all in the

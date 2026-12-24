@@ -143,6 +143,7 @@ function parseFamilyBlock(value: unknown): PhyloFamilyBlock {
 
 export async function fetchBacterialTreeXml(
   taxonId: number,
+  { onTreeFound }: { onTreeFound?: () => void } = {},
 ): Promise<string | null> {
   // The server holds BV-BRC's ~32 MB taxon-to-tree dictionary; its first lookup
   // after a restart downloads it, so this waits as long as a tree download.
@@ -169,6 +170,7 @@ export async function fetchBacterialTreeXml(
   const url = new URL(value.filename, bacterialTreeBaseUrl);
   if (url.origin !== contentOrigin)
     throw new Error("tree dictionary returned an unsafe URL");
+  onTreeFound?.();
   return fetchTreeXml(url.toString());
 }
 

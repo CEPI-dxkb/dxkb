@@ -11,6 +11,7 @@ const classicZod = /^zod$/;
 
 const guardedFiles = [
   "lib/table-layout.ts",
+  "lib/influenza-search/url-state.ts",
   "app/(auth)/forgot-password/forgot-password-view.tsx",
   "app/(auth)/sign-up/use-signup-form.ts",
   "lib/forms/settings/settings-form-utils.ts",

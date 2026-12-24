@@ -94,7 +94,16 @@ function genomeDataResponse({ parsedBody }: { parsedBody: unknown }) {
   return buildGatewayCollectionEnvelope(genomeRows);
 }
 
+/**
+ * The PDB ID box's reads. The app's route answers them from the loopback's list
+ * (`RCSB_ENTRY_IDS_URL`), which a browser-side mock cannot reach.
+ */
+export const rcsbEntryIdOverrides: JsonOverride[] = [
+  { url: /\/api\/rcsb\/entry-ids(?:\?|$)/, method: "GET", passthrough: true },
+];
+
 export const emptyBackendFallbackOverrides: JsonOverride[] = [
+  ...rcsbEntryIdOverrides,
   { url: /\/api\/auth\//, method: "GET", body: {} },
   { url: /\/api\/auth\//, method: "POST", body: {} },
   { url: /\/api\/services\//, method: "GET", body: {} },
@@ -105,12 +114,6 @@ export const emptyBackendFallbackOverrides: JsonOverride[] = [
   },
   { url: /\/api\/workspace\//, method: "GET", body: { items: [] } },
   { url: /\/api\/workspace\//, method: "POST", body: {} },
-  // The ThermoMPNN PDB ID dropdown reads RCSB's entry list straight from the browser.
-  {
-    url: "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
-    method: "GET",
-    body: ["1ABC", "6VXX", "7BV2"],
-  },
 ];
 
 /**

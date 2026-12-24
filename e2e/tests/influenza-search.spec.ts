@@ -105,6 +105,13 @@ test.describe("Influenza Search", () => {
     expect(rql).toContain("eq(isolation_country,USA)");
   });
 
+  test("the calendar loads on first open and writes the picked day", async () => {
+    await form.goto();
+    await form.collectedTo.fill("2024-05-01");
+    await form.pickCalendarDay("Collected To", /May 15, 2024/);
+    await expect(form.collectedTo).toHaveValue("2024-05-15");
+  });
+
   test.describe("legacy bookmark", () => {
     const ticketPayload = JSON.stringify(ticketFluSearch);
     const bookmarks = [

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { preloadArchaeopteryx } from "@/lib/phylogeny/archaeopteryx";
 import {
   fetchBacterialTreeXml,
   fetchNextstrainInventory,
@@ -12,7 +13,8 @@ import {
 export function useBacterialTreeXml(taxonId: number) {
   return useQuery({
     queryKey: ["phylogeny", "bacterial", taxonId],
-    queryFn: () => fetchBacterialTreeXml(taxonId),
+    queryFn: () =>
+      fetchBacterialTreeXml(taxonId, { onTreeFound: preloadArchaeopteryx }),
     staleTime: 60 * 60 * 1000,
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ServiceAutocompleteInput } from "@/components/services/form-ui/service-autocomplete";
 import { RetryAlert } from "@/components/errors/retry-alert";
@@ -12,9 +12,10 @@ import {
   AutocompleteList,
 } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
-import { useRcsbEntryIds } from "@/hooks/services/use-rcsb-entry-ids";
+import { useRcsbEntryIdPage } from "@/hooks/services/use-rcsb-entry-ids";
+import { keywordDebounceMs } from "@/hooks/use-debounced-draft";
 import { formatInteger } from "@/lib/number-format";
-import { entryIdPage, filterEntryIds } from "@/lib/rcsb/entry-ids";
+import { isEntryIdPrefix, normalizeEntryIdPrefix } from "@/lib/rcsb/entry-ids";
 
 interface RcsbEntryIdInputProps {
   id: string;
@@ -28,10 +29,24 @@ interface RcsbEntryIdInputProps {
   placeholder?: string;
 }
 
+/** `prefix` once it has stayed the same for `keywordDebounceMs`. */
+function useSettledPrefix(prefix: string): string {
+  const [settled, setSettled] = useState(prefix);
+  useEffect(() => {
+    if (prefix === settled) return;
+    const timeout = setTimeout(() => {
+      setSettled(prefix);
+    }, keywordDebounceMs);
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [prefix, settled]);
+  return settled;
+}
+
 /**
- * A text box for an RCSB PDB ID that lists the IDs starting with what is typed,
- * 20 at a time, from RCSB's current entry list. If the list cannot be loaded it
- * still takes any text, and the page's own checks apply.
+ * A text box for an RCSB PDB ID that lists the IDs starting with what is typed, 20 at a time, from `/api/rcsb/entry-ids`.
+ * If the list cannot be loaded it still takes any text, and the page's own checks apply.
  */
 export function RcsbEntryIdInput({
   id,
@@ -43,29 +58,38 @@ export function RcsbEntryIdInput({
   describedBy,
   placeholder = "e.g. 1ABC",
 }: RcsbEntryIdInputProps) {
-  const { ids, isLoading, error, retry } = useRcsbEntryIds();
+  const typedPrefix = normalizeEntryIdPrefix(value);
+  const settledPrefix = useSettledPrefix(typedPrefix);
   const [open, setOpen] = useState(false);
-  // Which page of which query; a different query is back on its first page.
-  const [pageAt, setPageAt] = useState({ query: "", page: 0 });
-
-  const matches = ids ? filterEntryIds(ids, value) : [];
-  const page = entryIdPage(matches, pageAt.query === value ? pageAt.page : 0);
-  const showPaging = page.pageCount > 1;
+  // Which page of which prefix; a different prefix is back on its first page.
+  const [pageAt, setPageAt] = useState({ prefix: "", page: 0 });
+  const { page, error, retrying, retry } = useRcsbEntryIdPage(
+    settledPrefix,
+    pageAt.prefix === settledPrefix ? pageAt.page : 0,
+  );
+  const settledPage = page?.prefix === typedPrefix ? page : undefined;
+  // Until the typed prefix's page arrives, the held page's IDs that match it stand in.
+  const items = page
+    ? page.items.filter((entryId) => entryId.startsWith(typedPrefix))
+    : [];
+  const pager = (settledPage?.pageCount ?? 0) > 1 ? settledPage : undefined;
 
   function goToPage(next: number) {
-    setPageAt({ query: value, page: next });
+    // The typed prefix: after a quick retype the settled one is still the text typed in between.
+    setPageAt({ prefix: typedPrefix, page: next });
   }
 
   function emptyMessage() {
-    if (isLoading) return "Loading the RCSB entry list…";
+    if (!isEntryIdPrefix(typedPrefix)) return `No PDB ID starts with “${value.trim()}”.`;
     if (error) return "The RCSB entry list is not available.";
+    if (!settledPage) return "Loading the RCSB entry list…";
     return `No PDB ID starts with “${value.trim()}”.`;
   }
 
   return (
     <div className="space-y-2">
       <Autocomplete
-        items={page.items}
+        items={items}
         filter={null}
         value={value}
         onValueChange={(next) => {
@@ -93,12 +117,12 @@ export function RcsbEntryIdInput({
             if (event.key === "Enter") {
               // Enter picks a highlighted ID; otherwise it would submit the whole job.
               event.preventDefault();
-            } else if (event.key === "PageDown" && open && page.hasNext) {
+            } else if (event.key === "PageDown" && open && settledPage?.hasNext) {
               event.preventDefault();
-              goToPage(page.page + 1);
-            } else if (event.key === "PageUp" && open && page.hasPrevious) {
+              goToPage(settledPage.page + 1);
+            } else if (event.key === "PageUp" && open && settledPage?.hasPrevious) {
               event.preventDefault();
-              goToPage(page.page - 1);
+              goToPage(settledPage.page - 1);
             }
           }}
         />
@@ -113,20 +137,20 @@ export function RcsbEntryIdInput({
               </AutocompleteItem>
             )}
           </AutocompleteList>
-          {showPaging && (
+          {pager && (
             <div className="flex items-center justify-between gap-1 border-t p-1">
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
                 tabIndex={-1}
-                disabled={!page.hasPrevious}
+                disabled={!pager.hasPrevious}
                 // Keeps focus in the text box, so the list stays open.
                 onMouseDown={(event) => {
                   event.preventDefault();
                 }}
                 onClick={() => {
-                  goToPage(page.page - 1);
+                  goToPage(pager.page - 1);
                 }}
               >
                 Previous options
@@ -135,21 +159,21 @@ export function RcsbEntryIdInput({
                 className="text-xs text-muted-foreground tabular-nums"
                 aria-live="polite"
               >
-                {formatInteger(page.start + 1)}–
-                {formatInteger(page.start + page.items.length)} of{" "}
-                {formatInteger(page.total)}
+                {formatInteger(pager.start + 1)}–
+                {formatInteger(pager.start + pager.items.length)} of{" "}
+                {formatInteger(pager.total)}
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
                 tabIndex={-1}
-                disabled={!page.hasNext}
+                disabled={!pager.hasNext}
                 onMouseDown={(event) => {
                   event.preventDefault();
                 }}
                 onClick={() => {
-                  goToPage(page.page + 1);
+                  goToPage(pager.page + 1);
                 }}
               >
                 Next options
@@ -162,6 +186,7 @@ export function RcsbEntryIdInput({
         <RetryAlert
           size="sm"
           retrySize="xs"
+          retrying={retrying}
           message={`${error} Any 4-character PDB ID can still be entered.`}
           onRetry={retry}
         />

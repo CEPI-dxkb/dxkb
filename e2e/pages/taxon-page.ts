@@ -82,7 +82,7 @@ export class TaxonPage {
     return this.viewNav.tab(name);
   }
 
-  /** The Metadata Distributions section's "Charts N/M" dropdown. Its name carries the count and ", customised" once a chart is hidden. */
+  /** The Metadata Distributions section's "Charts N/M" dropdown. Its name carries the count and ", customised" once a chart is hidden; the disabled "Charts" stand-in drawn while its chunk loads has no count, so this never matches it. */
   get chartsMenu(): Locator {
     return this.page.getByRole("button", { name: /^Charts \d+\/\d+ shown/ });
   }

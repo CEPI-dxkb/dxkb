@@ -353,6 +353,7 @@ function useWorkspaceBrowser({
       queryClient,
       items,
       isPublic,
+      defaultJobFolder: user?.defaultJobFolder,
     });
 
   const { currentDirectoryPath, currentUserWorkspaceRoot } =

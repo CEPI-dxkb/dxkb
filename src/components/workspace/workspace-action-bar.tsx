@@ -2,6 +2,7 @@
 
 import { forwardRef, type RefObject } from "react";
 import {
+  AlignJustify,
   Box,
   Copy,
   Download,
@@ -30,6 +31,7 @@ export type WorkspaceActionId =
   | "view"
   | "viewer3d"
   | "msaViewer"
+  | "msaService"
   | "download"
   | "copy"
   | "move"
@@ -62,7 +64,7 @@ function canEditAll(selection: Selection): boolean {
   return selection.length > 0 && selection.every(canEditWorkspaceItem);
 }
 
-/** A viewer opens one item of its types: more than one asks for one, ahead of the type. */
+/** An action takes one item of its types: more than one asks for one, ahead of the type. */
 function oneOf(types: readonly string[], typeReason: string) {
   return (selection: Selection): string | null => {
     if (selection.length > 1) return "Select one item";
@@ -95,6 +97,13 @@ export const workspaceActions: readonly WorkspaceActionConfig[] = [
       ["aligned_protein_fasta", "aligned_dna_fasta"],
       "Select one aligned FASTA file",
     ),
+  },
+  {
+    id: "msaService",
+    label: "MSA",
+    icon: AlignJustify,
+    readOnlyAllowed: true,
+    disabledReason: oneOf(["feature_group"], "Select one feature group"),
   },
   {
     id: "download",

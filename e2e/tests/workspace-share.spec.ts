@@ -28,7 +28,7 @@ test.describe("Share tile", () => {
     await workspace.selectFile("home");
     const share = workspace.tile("Share");
     await expect(share).toHaveAttribute("aria-disabled", "false");
-    await expect(workspace.rail.tiles().getByRole("button")).toHaveCount(11);
+    await expect(workspace.rail.tiles().getByRole("button")).toHaveCount(12);
 
     await workspace.selectFile("Shared Project");
     await expect(share).toHaveAttribute("aria-disabled", "true");
@@ -50,7 +50,7 @@ test.describe("Share tile", () => {
     await expect(workspace.rail.tiles()).toBeVisible();
 
     await expect(workspace.tile("Share")).toHaveCount(0);
-    await expect(workspace.rail.tiles().getByRole("button")).toHaveCount(10);
+    await expect(workspace.rail.tiles().getByRole("button")).toHaveCount(11);
     await expect(workspace.rail.lastTile()).toHaveAccessibleName(/^Delete\b/);
   });
 

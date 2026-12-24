@@ -75,7 +75,8 @@ export function RcsbEntryIdInput({
   const pager = (settledPage?.pageCount ?? 0) > 1 ? settledPage : undefined;
 
   function goToPage(next: number) {
-    setPageAt({ prefix: settledPrefix, page: next });
+    // The typed prefix: after a quick retype the settled one is still the text typed in between.
+    setPageAt({ prefix: typedPrefix, page: next });
   }
 
   function emptyMessage() {

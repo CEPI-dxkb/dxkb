@@ -182,6 +182,42 @@ describe("RcsbEntryIdInput", () => {
     });
   });
 
+  it("pages the typed prefix when Next is pressed before the box settles back on it", async () => {
+    const arrived: string[] = [];
+    let release = noop;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("*/api/rcsb/entry-ids", async ({ request }) => {
+        const { search, searchParams } = new URL(request.url);
+        arrived.push(search);
+        if (searchParams.get("prefix") === "1B") await held;
+      }),
+      ...rcsbEntryIdHandlers(manyIds),
+    );
+    const user = userEvent.setup();
+    render(<Harness initial="1A" />);
+    try {
+      await user.click(box());
+      await screen.findByText("1–20 of 45");
+      await user.type(box(), "{Backspace}B");
+      await waitFor(() => {
+        expect(arrived).toContain("?prefix=1B&page=0");
+      });
+
+      await user.type(box(), "{Backspace}A");
+      await user.click(screen.getByRole("button", { name: "Next options" }));
+
+      await waitFor(() => {
+        expect(optionTexts()).toEqual(manyIds.slice(20, 40));
+      });
+      expect(arrived).not.toContain("?prefix=1B&page=1");
+    } finally {
+      release();
+    }
+  });
+
   it("does not submit the form on Enter", async () => {
     const onSubmit = vi.fn((event: React.SyntheticEvent) => {
       event.preventDefault();

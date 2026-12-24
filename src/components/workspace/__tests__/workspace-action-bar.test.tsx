@@ -109,6 +109,25 @@ const viewOnlyWorkspace = makeItem({
   path: "/bob@bvbrc/Shared",
   permissions: { user: "r", global: "n" },
 });
+function sharedWorkspaceAs(user: string): WorkspaceItem {
+  return makeItem({
+    id: `shared-${user}`,
+    type: "folder",
+    name: "Team",
+    path: "/bob@bvbrc/Team",
+    ownerId: "bob@bvbrc",
+    permissions: { user, global: "n" },
+  });
+}
+const writableWorkspace = sharedWorkspaceAs("w");
+const administeredWorkspace = sharedWorkspaceAs("a");
+const fileInSharedWorkspace = makeItem({
+  id: "shared-file",
+  path: "/bob@bvbrc/Team/reads.fq",
+  name: "reads.fq",
+  ownerId: "bob@bvbrc",
+  permissions: { user: "w", global: "n" },
+});
 const readOnlyFile = makeItem({
   id: "read-only",
   permissions: { user: "r", global: "n" },
@@ -148,6 +167,8 @@ const essentialFolder =
   "This folder is essential to your workspace and cannot be deleted.";
 const renameOff =
   "Rename has been temporarily disabled while we address a technical issue.";
+const ownerOnlyDelete = "Only a workspace's owner can delete it";
+const ownerOnlyMove = "Only a workspace's owner can move it";
 
 function tile(name: string | RegExp) {
   return screen.getByRole("button", { name });
@@ -181,6 +202,12 @@ describe("workspaceActionBlockedReason", () => {
     [[], "delete", "Select items you can edit"],
     [[readOnlyFile], "delete", "Select items you can edit"],
     [[globallyWritableFile], "delete", "Select items you can edit"],
+    [[ownedWorkspace], "delete", null],
+    [[writableWorkspace], "delete", ownerOnlyDelete],
+    [[administeredWorkspace], "delete", ownerOnlyDelete],
+    [[ownedWorkspace, writableWorkspace], "delete", ownerOnlyDelete],
+    [[viewOnlyWorkspace], "delete", "Select items you can edit"],
+    [[fileInSharedWorkspace], "delete", null],
     [[jobResultItem], "editType", 'Cannot change "job_result" type'],
     [[anyFile], "editType", null],
     [[readOnlyFile], "editType", "Select items you can edit"],
@@ -200,6 +227,12 @@ describe("workspaceActionBlockedReason", () => {
     [[], "move", "Select items you can edit"],
     [[readOnlyFile], "move", "Select items you can edit"],
     [[anyFile], "move", null],
+    [[ownedWorkspace], "move", null],
+    [[writableWorkspace], "move", ownerOnlyMove],
+    [[administeredWorkspace], "move", ownerOnlyMove],
+    [[ownedWorkspace, writableWorkspace], "move", ownerOnlyMove],
+    [[viewOnlyWorkspace], "move", "Select items you can edit"],
+    [[fileInSharedWorkspace], "move", null],
     [[folderItem], "favorite", null],
     [[anyFile], "favorite", "Only folders can be favorites"],
     [[], "favorite", "Only folders can be favorites"],

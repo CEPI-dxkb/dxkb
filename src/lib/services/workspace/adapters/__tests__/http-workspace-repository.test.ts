@@ -255,6 +255,39 @@ describe("HttpWorkspaceRepository", () => {
     });
   });
 
+  it.each([
+    [502, "The BV-BRC workspace service is unavailable (HTTP 502)."],
+    [503, "The BV-BRC workspace service is unavailable (HTTP 503)."],
+    [504, "The BV-BRC workspace service did not respond (HTTP 504)."],
+    [524, "The BV-BRC workspace service did not respond (HTTP 524)."],
+    [418, "HTTP error! status: 418"],
+  ])("words a %i that carries no error text", async (status, message) => {
+    server.use(
+      http.post(
+        "/api/services/workspace",
+        () => new HttpResponse("<html>Gateway</html>", { status }),
+      ),
+    );
+
+    await expect(
+      repository.searchObjects({ username: "user" }),
+    ).rejects.toMatchObject({ message, status });
+  });
+
+  it("keeps the error text a 504 names over the status wording", async () => {
+    const message =
+      "The workspace service did not respond (timed out after 90 s).";
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({ error: message }, { status: 504 }),
+      ),
+    );
+
+    await expect(
+      repository.searchObjects({ username: "user" }),
+    ).rejects.toMatchObject({ message, status: 504 });
+  });
+
   it("allows void write methods to omit result", async () => {
     server.use(
       http.post("/api/services/workspace", () =>
@@ -390,6 +423,33 @@ describe("HttpWorkspaceRepository", () => {
       types: ["folder"],
     });
     expect(items.map((item) => item.name)).toEqual(["raw"]);
+  });
+
+  it("asks the server to leave hidden folders out of a folder search", async () => {
+    let body: {
+      params?: { query?: { path?: { $regex: string } } }[];
+    } = {};
+    server.use(
+      http.post("/api/services/workspace", async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ result: [{}] });
+      }),
+    );
+
+    await repository.searchObjects({
+      username: "user",
+      types: ["folder"],
+      excludeHidden: true,
+    });
+
+    expect(body.params?.[0]?.query).toEqual({
+      type: ["folder"],
+      name: { $regex: "^(?!\\.)" },
+      path: { $regex: "^(?!\\.|.*/\\.)" },
+    });
+    const parentPath = new RegExp(body.params?.[0]?.query?.path?.$regex ?? "");
+    expect(["", "a", "a/b.c"].every((path) => parentPath.test(path))).toBe(true);
+    expect([".job", "a/.job", "a/.job/x"].some((path) => parentPath.test(path))).toBe(false);
   });
 
   it("creates an upload node of the requested type and returns its Shock link", async () => {

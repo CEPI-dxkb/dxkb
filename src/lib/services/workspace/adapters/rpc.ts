@@ -3,6 +3,7 @@
  * errors, and unwrapping `{ result, error }`.
  */
 
+import { isGatewayTimeoutStatus } from "@/lib/api/upstream-failure";
 import { errorMessageOf, isRecord } from "@/lib/utils";
 
 import { WorkspaceApiError } from "../domain";
@@ -29,6 +30,17 @@ function getErrorMessage(value: unknown): string | null {
     if (typeof message === "string" && message.trim()) return message;
   }
   return null;
+}
+
+/** For a body that names no error: a proxy or gateway in front of our route answered. */
+function statusMessage(status: number): string {
+  if (isGatewayTimeoutStatus(status)) {
+    return `The BV-BRC workspace service did not respond (HTTP ${String(status)}).`;
+  }
+  if (status === 502 || status === 503) {
+    return `The BV-BRC workspace service is unavailable (HTTP ${String(status)}).`;
+  }
+  return `HTTP error! status: ${String(status)}`;
 }
 
 /**
@@ -62,7 +74,7 @@ export async function rpc<T = unknown>({
       const message =
         getErrorMessage(apiResponse) ||
         getErrorMessage(errorValue) ||
-        `HTTP error! status: ${String(response.status)}`;
+        statusMessage(response.status);
       throw new WorkspaceApiError(message, method, apiResponse, response.status);
     }
 

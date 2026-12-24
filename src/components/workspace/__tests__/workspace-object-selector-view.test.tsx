@@ -136,6 +136,50 @@ describe("WorkspaceObjectSelectorView", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("says how many of the matches are drawn, and offers Browse only when the field has it", () => {
+    const { setProps } = renderView([readsObject], { matchCount: 1500 });
+
+    expect(screen.getByRole("listbox")).toContainElement(
+      screen.getByText("Showing 1 of 1,500. Type to narrow the list."),
+    );
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+
+    setProps({
+      browse: { label: "Browse workspace files", disabled: false, onClick: vi.fn() },
+    });
+    expect(
+      screen.getByText("Showing 1 of 1,500. Type to narrow the list, or use Browse."),
+    ).toBeInTheDocument();
+
+    setProps({ matchCount: 1 });
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+  });
+
+  it("gives options their place in all matches, and describes the combobox only while the note shows", () => {
+    const { setProps } = renderView([readsObject], { matchCount: 1500 });
+    const combobox = screen.getByRole("combobox");
+
+    expect(screen.getByRole("option")).toHaveAttribute("aria-posinset", "1");
+    expect(screen.getByRole("option")).toHaveAttribute("aria-setsize", "1500");
+    expect(combobox).toHaveAccessibleDescription(
+      "Showing 1 of 1,500. Type to narrow the list.",
+    );
+
+    for (const hidden of [
+      { loading: true },
+      { error: "Gateway timeout" },
+      { showDropdown: false },
+      { matchCount: 1 },
+    ]) {
+      setProps(hidden);
+      expect(combobox).not.toHaveAttribute("aria-describedby");
+      setProps({ loading: false, error: null, showDropdown: true, matchCount: 1500 });
+      expect(combobox).toHaveAttribute("aria-describedby");
+    }
+    setProps({ matchCount: undefined });
+    expect(screen.getByRole("option")).toHaveAttribute("aria-setsize", "1");
+  });
+
   it("announces the loading state, and says nothing matched for an empty list", () => {
     const { unmount } = renderView([], { loading: true });
     expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();

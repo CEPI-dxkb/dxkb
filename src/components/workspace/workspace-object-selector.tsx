@@ -47,6 +47,28 @@ interface WorkspaceObjectSelectorProps {
   searchOnInteraction?: boolean;
 }
 
+/** Rows drawn at once; typing more of a name or path reaches the rest. */
+const maxSuggestions = 100;
+
+/** A cut list puts exact names first, then prefixes, so a typed name is not crowded out by longer ones. */
+function drawnSuggestions(
+  matches: WorkspaceObject[],
+  typed: string,
+): WorkspaceObject[] {
+  const term = typed.trim().toLowerCase();
+  if (matches.length <= maxSuggestions || !term) {
+    return matches.slice(0, maxSuggestions);
+  }
+  const rank = ({ name }: WorkspaceObject) => {
+    const lowered = name.toLowerCase();
+    if (lowered === term) return 0;
+    return lowered.startsWith(term) ? 1 : 2;
+  };
+  return matches
+    .toSorted((first, second) => rank(first) - rank(second))
+    .slice(0, maxSuggestions);
+}
+
 function useWorkspaceObjectSelector({
   id,
   onObjectSelect,
@@ -124,6 +146,7 @@ function useWorkspaceObjectSelector({
     path,
     types: resolvedTypes,
     autoLoad: searchEnabled,
+    excludeHidden: preset === "folder",
   });
 
   const handleSearchChange = (value: string) => {
@@ -222,9 +245,14 @@ function useWorkspaceObjectSelector({
   }, [highlightedIndex]);
 
   const candidateObjects = isManualTrigger ? objects : filteredObjects;
-  const displayObjects = filter
+  const matchingObjects = filter
     ? candidateObjects.filter(filter)
     : candidateObjects;
+  // The list opened by the chevron is not matched against the text, so it keeps its order.
+  const displayObjects = drawnSuggestions(
+    matchingObjects,
+    isManualTrigger ? "" : searchQuery,
+  );
 
   const previousValueRef = React.useRef<string | undefined>(value);
   // Track which value is already resolved so derivation does not rerun on every objects
@@ -330,6 +358,7 @@ function useWorkspaceObjectSelector({
         inputValue={searchQuery || displayName || value || ""}
         searchQuery={searchQuery}
         objects={displayObjects}
+        matchCount={matchingObjects.length}
         loading={loading}
         error={error}
         onRetry={refresh}

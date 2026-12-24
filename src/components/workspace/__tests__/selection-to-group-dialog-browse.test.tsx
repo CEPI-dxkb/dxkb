@@ -53,8 +53,9 @@ describe("SelectionToGroupDialog browse", () => {
     await user.clear(folderField);
     await user.type(folderField, "Exp");
     const listbox = await screen.findByRole("listbox");
+    // Folders inside Experiments match by path too; theirs start with their own name.
     const option = await within(listbox).findByRole("option", {
-      name: /Experiments/,
+      name: /^Experiments/,
     });
 
     // jsdom does not paint, so compare what decides paint order: the portaled suggestions

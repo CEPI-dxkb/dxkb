@@ -17,6 +17,7 @@ export interface UseWorkspaceObjectSearchOptions {
   /** Sent as the listing's type filter; each distinct type set is its own query. */
   types?: string[];
   autoLoad?: boolean;
+  excludeHidden?: boolean;
 }
 
 export interface UseWorkspaceObjectSearchReturn {
@@ -56,11 +57,33 @@ export function assertUniqueWorkspaceObjectPaths(
   return items;
 }
 
+/** Name matches first, then path-only ones, shortest first so a typed full path tops longer paths holding it. */
+function matchingItems(items: WorkspaceItem[], term: string): WorkspaceItem[] {
+  const byName: WorkspaceItem[] = [];
+  const byPath: WorkspaceItem[] = [];
+  // Every path holds the username and home, so only a term with a slash is matched against them.
+  const wholePath = term.includes("/");
+  for (const item of items) {
+    if (item.name.toLowerCase().includes(term)) {
+      byName.push(item);
+      continue;
+    }
+    const path = item.path.toLowerCase();
+    const from = wholePath ? 0 : path.indexOf("/home/") + "/home/".length;
+    if (path.includes(term, from)) byPath.push(item);
+  }
+  return [
+    ...byName,
+    ...byPath.toSorted((first, second) => first.path.length - second.path.length),
+  ];
+}
+
 export function useWorkspaceObjectSearch({
   username,
   path = "/home/",
   types,
   autoLoad = true,
+  excludeHidden = false,
 }: UseWorkspaceObjectSearchOptions): UseWorkspaceObjectSearchReturn {
   const repository = useWorkspaceRepository("authenticated");
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,22 +93,33 @@ export function useWorkspaceObjectSearch({
   const typesKey = typeFilter ? JSON.stringify([...typeFilter].sort()) : "";
 
   const query = useQuery<WorkspaceItem[]>({
-    queryKey: workspaceQueryKeys.search(username, path, typesKey),
+    queryKey: workspaceQueryKeys.search(
+      username,
+      path,
+      typesKey,
+      excludeHidden,
+    ),
     queryFn: async () =>
       assertUniqueWorkspaceObjectPaths(
-        await repository.searchObjects({ username, path, types: typeFilter }),
+        await repository.searchObjects({
+          username,
+          path,
+          types: typeFilter,
+          excludeHidden,
+        }),
       ),
     enabled: autoLoad && !!username,
     staleTime: 5 * 60 * 1000,
   });
-  const retry = useRetryKeepingError(query, `${username}\n${path}\n${typesKey}`);
+  const retry = useRetryKeepingError(
+    query,
+    `${username}\n${path}\n${typesKey}\n${String(excludeHidden)}`,
+  );
 
   const items = query.data ?? emptyItems;
   const objects = items.map(toWorkspaceObject);
   const term = searchQuery.trim().toLowerCase();
-  const filteredItems = term
-    ? items.filter((item) => item.name.toLowerCase().includes(term))
-    : items;
+  const filteredItems = term ? matchingItems(items, term) : items;
   const filteredObjects = filteredItems.map(toWorkspaceObject);
 
   const search = (q: string) => {

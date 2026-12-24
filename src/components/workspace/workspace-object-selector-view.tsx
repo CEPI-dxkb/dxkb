@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { AnchoredSuggestionPortal } from "@/components/shared/anchored-suggestion-portal";
 import { SuggestionListStatus } from "@/components/shared/suggestion-list-status";
+import { formatInteger } from "@/lib/number-format";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export function WorkspaceObjectSelectorView({
   inputValue,
   searchQuery,
   objects,
+  matchCount,
   loading,
   error,
   onRetry,
@@ -45,12 +47,14 @@ export function WorkspaceObjectSelectorView({
 }: WorkspaceObjectSelectorViewProps) {
   const generatedListboxId = useId();
   const resolvedListboxId = listboxId ?? generatedListboxId;
+  const showsOptions = showDropdown && !loading && !error;
   const hasActiveOption =
-    showDropdown &&
-    !loading &&
-    !error &&
+    showsOptions &&
     highlightedIndex >= 0 &&
     highlightedIndex < objects.length;
+  const setSize = matchCount ?? objects.length;
+  const cutNoteId =
+    setSize > objects.length ? `${resolvedListboxId}-cut-note` : undefined;
 
   return (
     <div
@@ -78,6 +82,7 @@ export function WorkspaceObjectSelectorView({
                 ? `${resolvedListboxId}-option-${String(highlightedIndex)}`
                 : undefined
             }
+            aria-describedby={showsOptions ? cutNoteId : undefined}
             aria-invalid={invalid || undefined}
             placeholder={placeholder}
             value={inputValue}
@@ -114,6 +119,9 @@ export function WorkspaceObjectSelectorView({
           >
             <WorkspaceObjectDropdown
               objects={objects}
+              setSize={setSize}
+              cutNoteId={cutNoteId}
+              browse={browse}
               loading={loading}
               error={error}
               onRetry={onRetry}
@@ -155,6 +163,8 @@ interface WorkspaceObjectSelectorViewProps {
   inputValue: string;
   searchQuery: string;
   objects: WorkspaceObject[];
+  /** All matches, when `objects` holds only the drawn ones. */
+  matchCount?: number;
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
@@ -183,6 +193,9 @@ interface WorkspaceObjectSelectorViewProps {
 
 function WorkspaceObjectDropdown({
   objects,
+  setSize,
+  cutNoteId,
+  browse,
   loading,
   error,
   onRetry,
@@ -195,6 +208,7 @@ function WorkspaceObjectDropdown({
 }: Pick<
   WorkspaceObjectSelectorViewProps,
   | "objects"
+  | "browse"
   | "loading"
   | "error"
   | "onRetry"
@@ -203,7 +217,7 @@ function WorkspaceObjectDropdown({
   | "itemRefs"
   | "onObjectClick"
   | "onObjectHighlight"
-> & { listboxId: string }) {
+> & { listboxId: string; setSize: number; cutNoteId: string | undefined }) {
   return (
     <SuggestionListStatus
       loading={loading}
@@ -217,50 +231,63 @@ function WorkspaceObjectDropdown({
       }
       loadingLabel="Loading..."
     >
-      {objects.map((object, index) => {
-        const cleanPath =
-          object.path.replace(/^\/[^/]+@[^/]+/, "") ||
-          object.path ||
-          object.name ||
-          "Unnamed Object";
-        return (
-          <button
-            id={`${listboxId}-option-${String(index)}`}
-            type="button"
-            role="option"
-            tabIndex={-1}
-            aria-selected={highlightedIndex === index}
-            key={object.path}
-            ref={(element) => {
-              itemRefs.current[index] = element;
-            }}
-            className={cn(
-              "group/option flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent",
-              highlightedIndex === index && "bg-accent",
-            )}
-            onClick={() => {
-              onObjectClick(object);
-            }}
-            onMouseEnter={() => {
-              onObjectHighlight(index);
-            }}
+      <>
+        {objects.map((object, index) => {
+          const cleanPath =
+            object.path.replace(/^\/[^/]+@[^/]+/, "") ||
+            object.path ||
+            object.name ||
+            "Unnamed Object";
+          return (
+            <button
+              id={`${listboxId}-option-${String(index)}`}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={highlightedIndex === index}
+              aria-posinset={index + 1}
+              aria-setsize={setSize}
+              key={object.path}
+              ref={(element) => {
+                itemRefs.current[index] = element;
+              }}
+              className={cn(
+                "group/option flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent",
+                highlightedIndex === index && "bg-accent",
+              )}
+              onClick={() => {
+                onObjectClick(object);
+              }}
+              onMouseEnter={() => {
+                onObjectHighlight(index);
+              }}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  {object.name}
+                </span>
+                <span
+                  className={cn(
+                    "block truncate text-xs text-muted-foreground group-hover/option:text-accent-foreground",
+                    highlightedIndex === index && "text-accent-foreground",
+                  )}
+                >
+                  {cleanPath}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+        {cutNoteId ? (
+          <div
+            id={cutNoteId}
+            role="presentation"
+            className="p-2 text-xs text-muted-foreground"
           >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                {object.name}
-              </span>
-              <span
-                className={cn(
-                  "block truncate text-xs text-muted-foreground group-hover/option:text-accent-foreground",
-                  highlightedIndex === index && "text-accent-foreground",
-                )}
-              >
-                {cleanPath}
-              </span>
-            </span>
-          </button>
-        );
-      })}
+            {`Showing ${formatInteger(objects.length)} of ${formatInteger(setSize)}. Type to narrow the list${browse ? ", or use Browse" : ""}.`}
+          </div>
+        ) : null}
+      </>
     </SuggestionListStatus>
   );
 }

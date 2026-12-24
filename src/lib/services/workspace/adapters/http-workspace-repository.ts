@@ -401,6 +401,10 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
 
     const query: Record<string, unknown> = {};
     if (input.types && input.types.length > 0) query.type = input.types;
+    if (input.excludeHidden) {
+      query.name = { $regex: "^(?!\\.)" };
+      query.path = { $regex: "^(?!\\.|.*/\\.)" };
+    }
     if (input.name) query.name = input.name;
 
     const rawResult = await rpc({

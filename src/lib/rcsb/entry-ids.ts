@@ -9,7 +9,12 @@ export const rcsbEntryIdsRoute = "/api/rcsb/entry-ids";
 export const entryIdPageSize = 20;
 
 export function parseRcsbEntryIds(body: unknown): string[] {
-  if (!Array.isArray(body) || !body.every((id) => typeof id === "string")) {
+  // An empty list is refused too: cached, it would report every ID as absent.
+  if (
+    !Array.isArray(body) ||
+    body.length === 0 ||
+    !body.every((id) => typeof id === "string")
+  ) {
     throw new Error("RCSB returned its entry list in an unexpected format.");
   }
   return body.map((id: string) => id.toUpperCase());

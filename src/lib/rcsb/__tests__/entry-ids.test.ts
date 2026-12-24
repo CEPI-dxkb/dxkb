@@ -19,6 +19,12 @@ describe("parseRcsbEntryIds", () => {
       );
     },
   );
+
+  it("rejects an empty list, which would report every ID as absent", () => {
+    expect(() => parseRcsbEntryIds([])).toThrow(
+      "RCSB returned its entry list in an unexpected format.",
+    );
+  });
 });
 
 describe("normalizeEntryIdPrefix", () => {

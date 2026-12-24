@@ -118,6 +118,15 @@ describe("getRcsbEntryIdVerdict", () => {
       ) as unknown,
     });
   });
+
+  it("fails on an empty list instead of answering that an ID is absent", async () => {
+    upstreamList([]);
+
+    const verdict = getRcsbEntryIdVerdict("1ABC");
+
+    await expect(verdict).rejects.toBeInstanceOf(UpstreamError);
+    await expect(verdict).rejects.toMatchObject({ status: 502 });
+  });
 });
 
 describe("the shared list", () => {
@@ -157,6 +166,20 @@ describe("the shared list", () => {
 
     await expect(getRcsbEntryIdVerdict("1ABC")).resolves.toMatchObject({ exists: true });
     await settleBackgroundWork();
+    await expect(getRcsbEntryIdVerdict("1ABC")).resolves.toMatchObject({ exists: true });
+  });
+
+  it("keeps serving the list it holds when a refresh comes back empty", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    upstreamList(["1ABC"]);
+    await expect(getRcsbEntryIdVerdict("1ABC")).resolves.toMatchObject({ exists: true });
+
+    const reads = upstreamList([]);
+    vi.setSystemTime(Date.now() + 6 * 60 * 60 * 1000 + 1);
+
+    await expect(getRcsbEntryIdVerdict("1ABC")).resolves.toMatchObject({ exists: true });
+    await settleBackgroundWork();
+    expect(reads).toHaveLength(1);
     await expect(getRcsbEntryIdVerdict("1ABC")).resolves.toMatchObject({ exists: true });
   });
 

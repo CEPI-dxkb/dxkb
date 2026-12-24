@@ -1,8 +1,12 @@
 import { test, expect, applyBackendMocks } from "../mocks/backends";
 import {
   authSessionOverrides,
+  buildSharedListingOverrides,
   buildWorkspaceOverrides,
   e2eHomePath,
+  e2eUsername,
+  mockWorkspaceFavorites,
+  mockWorkspacePermissions,
   headerJobPillOverrides,
   journeyOverrides,
   workspacePopulatedOverrides,
@@ -296,6 +300,60 @@ test.describe("workspace browse", () => {
     const content = JSON.parse(tuple[3]) as { folders?: string[] };
     expect(content.folders).toContain(`${e2eHomePath}/Datasets`);
     expect(body.params?.[0]?.overwrite).toBe(1);
+  });
+});
+
+/** Sharing and favorites load after the listing, so a drawn row must redraw for them. */
+test.describe("workspace rows redraw when their sharing or favorite state arrives", () => {
+  test("a shared folder shows its icon and member count without a click", async ({
+    page,
+  }) => {
+    const permissions = mockWorkspacePermissions({
+      initial: {
+        [`/${e2eUsername}/home`]: [
+          ["e2e-collaborator@patricbrc.org", "r"],
+          ["global_permission", "n"],
+        ],
+      },
+    });
+    await applyBackendMocks(page, {
+      overrides: [
+        ...buildSharedListingOverrides({
+          permissions,
+          extraRpc: [permissions.setOverride],
+        }),
+        ...journeyOverrides,
+      ],
+    });
+    const workspace = new WorkspacePage(page);
+    await workspace.goto(`/workspace/${e2eUsername}`);
+
+    await expect(workspace.rowByName("home")).toContainText("2 members");
+    await expect(workspace.rowTypeIcon("home")).toHaveClass(
+      /lucide-folder-open-dot/,
+    );
+  });
+
+  test("a folder shows the favorite icon as soon as it is favorited", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...mockWorkspaceFavorites(),
+        ...buildWorkspaceOverrides(),
+        ...journeyOverrides,
+      ],
+    });
+    const workspace = new WorkspacePage(page);
+    await workspace.goto();
+    await workspace.selectFile("Datasets");
+
+    await workspace.tile("Favorite").click();
+
+    await expect(workspace.toast("Added to favorites")).toBeVisible();
+    await expect(workspace.rowTypeIcon("Datasets")).toHaveClass(
+      /lucide-folder-heart/,
+    );
   });
 });
 

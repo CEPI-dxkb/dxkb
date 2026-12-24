@@ -10,6 +10,7 @@ export {
   workspaceObjectContentOverride,
   buildSharedListingOverrides,
   mockWorkspacePermissions,
+  mockWorkspaceFavorites,
   userSearchOverrides,
   e2eUsername,
   e2eHomePath,

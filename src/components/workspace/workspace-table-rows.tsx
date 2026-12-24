@@ -154,8 +154,8 @@ interface DataRowProps {
   // See orderedCells: the cells are cached on `row`, which a column reorder does not replace.
   columnOrder: string[];
   /**
-   * The table's column definitions, compared only: the Name cell's icon reads the favorites and
-   * the member counts through them, and a new set keeps `row` while it changes the cells.
+   * The table's column definitions: the cells read the favorites and the member counts through
+   * them, and a new set keeps `row` while it changes the cells.
    */
   columns: unknown;
   useSelectionMode: boolean;
@@ -193,6 +193,7 @@ export const DataRow = memo(function DataRow({
   index,
   ariaRowIndex,
   columnOrder,
+  columns,
   useSelectionMode,
   isSelected,
   isActive,
@@ -286,7 +287,7 @@ export const DataRow = memo(function DataRow({
       onClick={handleRowClick}
       onDoubleClick={handleRowDoubleClick}
     >
-      {orderedCells(row, columnOrder).map((cell) => {
+      {orderedCells(row, columnOrder, columns).map((cell) => {
         if (cell.column.id === workspaceSelectColumnId) {
           return (
             <TableCell

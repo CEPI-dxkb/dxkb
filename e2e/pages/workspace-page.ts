@@ -210,6 +210,11 @@ export class WorkspacePage {
     return this.rowByName(name).locator('[data-reveal="row"]');
   }
 
+  /** The type icon in a row's chip; a shared or favorite folder draws its own. */
+  rowTypeIcon(name: string): Locator {
+    return this.rowByName(name).locator("[data-kind] svg");
+  }
+
   /** One rail tile by its sentence-case label ("MSA viewer"); a count suffix still matches. */
   tile(label: string): Locator {
     return this.rail.tile(label);

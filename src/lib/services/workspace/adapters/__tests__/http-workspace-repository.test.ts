@@ -274,6 +274,20 @@ describe("HttpWorkspaceRepository", () => {
     ).rejects.toMatchObject({ message, status });
   });
 
+  it("keeps the error text a 504 names over the status wording", async () => {
+    const message =
+      "The workspace service did not respond (timed out after 90 s).";
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({ error: message }, { status: 504 }),
+      ),
+    );
+
+    await expect(
+      repository.searchObjects({ username: "user" }),
+    ).rejects.toMatchObject({ message, status: 504 });
+  });
+
   it("allows void write methods to omit result", async () => {
     server.use(
       http.post("/api/services/workspace", () =>

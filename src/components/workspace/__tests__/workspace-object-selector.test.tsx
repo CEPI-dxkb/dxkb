@@ -177,6 +177,35 @@ describe("WorkspaceObjectSelector", () => {
       });
     });
   });
+
+  it("offers a folder field neither a dot folder nor a folder inside one", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/testuser@bvbrc/home": [
+          { name: "Visible", type: "folder" },
+          { name: ".Hidden", type: "folder" },
+        ],
+        "/testuser@bvbrc/home/.Hidden": [{ name: "Child", type: "folder" }],
+      },
+    });
+    const { queryClient } = createQueryClientHarness();
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthBoundary user={testAuthUser}>
+          <WorkspaceRepositoryProvider value={{ authenticated: repo, public: repo }}>
+            <WorkspaceObjectSelector preset="folder" />
+          </WorkspaceRepositoryProvider>
+        </AuthBoundary>
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Show suggestions" }));
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent("Visible/home/Visible");
+  });
 });
 
 describe("WorkspaceObjectSelector with more matches than it draws", () => {

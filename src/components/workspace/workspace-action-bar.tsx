@@ -21,7 +21,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatInteger } from "@/lib/number-format";
 import { cn } from "@/lib/utils";
 import { findProtectedFolders } from "@/lib/services/workspace/protected-folders";
-import { canEditWorkspaceItem } from "@/lib/services/workspace/helpers";
+import {
+  canEditWorkspaceItem,
+  isUnownedWorkspace,
+} from "@/lib/services/workspace/helpers";
 import { shareBlockedReason } from "@/lib/services/workspace/share-rules";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
@@ -60,6 +63,16 @@ const readOnlyReason = `${publicWorkspacesLabel} are read-only`;
 
 function canEditAll(selection: Selection): boolean {
   return selection.length > 0 && selection.every(canEditWorkspaceItem);
+}
+
+function removalBlockedReason(
+  selection: Selection,
+  verb: "delete" | "move",
+): string | null {
+  if (!canEditAll(selection)) return editReason;
+  return selection.some(isUnownedWorkspace)
+    ? `Only a workspace's owner can ${verb} it`
+    : null;
 }
 
 /** A viewer opens one item of its types: more than one asks for one, ahead of the type. */
@@ -116,7 +129,7 @@ export const workspaceActions: readonly WorkspaceActionConfig[] = [
     id: "move",
     label: "Move",
     icon: Move,
-    disabledReason: (selection) => (canEditAll(selection) ? null : editReason),
+    disabledReason: (selection) => removalBlockedReason(selection, "move"),
   },
   {
     id: "rename",
@@ -162,7 +175,7 @@ export const workspaceActions: readonly WorkspaceActionConfig[] = [
       if (findProtectedFolders(paths).length > 0) {
         return "This folder is essential to your workspace and cannot be deleted.";
       }
-      return canEditAll(selection) ? null : editReason;
+      return removalBlockedReason(selection, "delete");
     },
   },
 ];

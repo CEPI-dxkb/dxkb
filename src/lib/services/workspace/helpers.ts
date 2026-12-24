@@ -1,5 +1,5 @@
 import { formatInteger } from "@/lib/number-format";
-import { lastSegment, sanitizePathSegment } from "./path-utils";
+import { lastSegment, pathSegments, sanitizePathSegment } from "./path-utils";
 import {
   ValidWorkspaceObjectTypes,
   knownUploadTypes,
@@ -130,12 +130,16 @@ export function hasWriteAccess(item: WorkspaceItem): boolean {
 const editPermissions = new Set(["o", "a", "w"]);
 
 /**
- * Whether the user can change an item (move it, edit its type, delete it): their own permission
- * decides, not the global one (unlike `hasWriteAccess`). The Workspace rail's edit tiles and the
- * details panel's Type select follow it.
+ * Whether the user has write permission on an item: their own permission decides, not the global one (unlike `hasWriteAccess`).
+ * Moving or deleting a top-level workspace also needs ownership (`isUnownedWorkspace`).
  */
 export function canEditWorkspaceItem(item: WorkspaceItem): boolean {
   return editPermissions.has(item.permissions?.user ?? "");
+}
+
+/** The Workspace lets only the owner delete or move a top-level workspace; inside one, write permission is enough. */
+export function isUnownedWorkspace(item: WorkspaceItem): boolean {
+  return pathSegments(item.path).length === 2 && item.permissions?.user !== "o";
 }
 
 /** An item's member count as the details panel shows it: "Only me", "3 members", "—" for none. */

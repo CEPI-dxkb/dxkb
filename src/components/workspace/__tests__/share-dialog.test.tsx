@@ -481,6 +481,7 @@ describe("ShareDialog", () => {
   describe("when a save is applied but its reply is lost", () => {
     class LostReplyRepository extends InMemoryWorkspaceRepository {
       failReads = false;
+      omitEntry = false;
       private lostReplies = 1;
       override async setPermissions(
         sharedPath: string,
@@ -502,6 +503,7 @@ describe("ShareDialog", () => {
             }),
           );
         }
+        if (this.omitEntry) return Promise.resolve({});
         return super.listPermissions(paths);
       }
     }
@@ -567,6 +569,72 @@ describe("ShareDialog", () => {
       });
       expect(setPermissionCalls(repository)[1]?.changes).toEqual({ users: [], global: "n" });
       expect(await globalPermission(repository)).toBe("n");
+    });
+
+    it("offers a Retry again when a later background read clears the failure before the baseline was reconciled", async () => {
+      const user = userEvent.setup();
+      const repository = new LostReplyRepository({ permissions: seeded });
+      const { queryClient } = renderDialog({ repository });
+      await findMember("bob");
+      const publicSwitch = screen.getByRole("switch", { name: "Publicly readable" });
+      await user.click(publicSwitch);
+      repository.failReads = true;
+      await user.click(saveButton());
+      expect(await screen.findByText("Sharing could not be refreshed")).toBeInTheDocument();
+
+      repository.failReads = false;
+      await act(() =>
+        queryClient.invalidateQueries({ queryKey: workspaceQueryKeys.all }),
+      );
+
+      expect(await screen.findByText("Sharing may have changed")).toBeInTheDocument();
+      expect(saveButton()).toBeDisabled();
+      expect(publicSwitch).toBeChecked();
+
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => {
+        expect(saveButton()).toBeDisabled();
+        expect(screen.queryByText("Sharing may have changed")).toBeNull();
+      });
+      await user.click(publicSwitch);
+      await waitFor(() => {
+        expect(saveButton()).toBeEnabled();
+      });
+      await user.click(saveButton());
+
+      await waitFor(() => {
+        expect(setPermissionCalls(repository)).toHaveLength(2);
+      });
+      expect(setPermissionCalls(repository)[1]?.changes).toEqual({ users: [], global: "n" });
+      expect(await globalPermission(repository)).toBe("n");
+    });
+
+    it("does not take a reply with no entry for the workspace as the baseline", async () => {
+      const user = userEvent.setup();
+      const repository = new LostReplyRepository({ permissions: seeded });
+      renderDialog({ repository });
+      await findMember("bob");
+      const publicSwitch = screen.getByRole("switch", { name: "Publicly readable" });
+      await user.click(publicSwitch);
+      repository.omitEntry = true;
+      await user.click(saveButton());
+
+      expect(await screen.findByText("Sharing may have changed")).toBeInTheDocument();
+      expect(saveButton()).toBeDisabled();
+
+      repository.omitEntry = false;
+      await user.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => {
+        expect(screen.queryByText("Sharing may have changed")).toBeNull();
+      });
+      await user.click(publicSwitch);
+      await waitFor(() => {
+        expect(saveButton()).toBeEnabled();
+      });
+      await user.click(saveButton());
+      await waitFor(() => {
+        expect(setPermissionCalls(repository)[1]?.changes).toEqual({ users: [], global: "n" });
+      });
     });
   });
 

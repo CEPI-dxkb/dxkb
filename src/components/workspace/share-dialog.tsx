@@ -254,10 +254,11 @@ function ShareForm({
   const changes = saved && draft ? diffShare(saved, draft) : null;
   const canSave =
     changes !== null && hasShareChanges(changes) && !isPending && !unconfirmed;
+  const awaitingRecheck = unconfirmed && !permissions.error && !permissions.isFetching;
 
   // A failed save may still have been applied, so the next read becomes the baseline; the draft stays.
   const adoptRead = (read: QueryObserverResult<ListPermissionsResult>) => {
-    if (read.status !== "success") return;
+    if (read.status !== "success" || !Object.hasOwn(read.data, item.path)) return;
     const fresh = splitPermissionEntries(read.data[item.path] ?? [], ownerId);
     setEdit((current) => current && { saved: fresh, draft: current.draft });
     setUnconfirmed(false);
@@ -318,18 +319,24 @@ function ShareForm({
     <>
       <DialogTitle>Share {item.name}</DialogTitle>
       <div className="-mx-1 grid min-h-0 gap-4 overflow-y-auto px-1 py-2">
-        {permissions.error && (
+        {(permissions.error || awaitingRecheck) && (
           <RetryAlert
             title={
-              draft === undefined
-                ? "Sharing could not be read"
-                : "Sharing could not be refreshed"
+              awaitingRecheck
+                ? "Sharing may have changed"
+                : draft === undefined
+                  ? "Sharing could not be read"
+                  : "Sharing could not be refreshed"
             }
             size={draft === undefined ? "default" : "sm"}
-            message={workspaceErrorMessage(
-              permissions.error,
-              "The Workspace did not answer.",
-            )}
+            message={
+              awaitingRecheck
+                ? "The last save may have been applied. Retry to read the current sharing before saving again."
+                : workspaceErrorMessage(
+                    permissions.error,
+                    "The Workspace did not answer.",
+                  )
+            }
             retrying={permissions.isFetching}
             onRetry={() => {
               void permissions.refetch().then((read) => {

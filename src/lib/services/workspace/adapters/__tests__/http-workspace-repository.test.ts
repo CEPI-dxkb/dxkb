@@ -392,6 +392,33 @@ describe("HttpWorkspaceRepository", () => {
     expect(items.map((item) => item.name)).toEqual(["raw"]);
   });
 
+  it("asks the server to leave hidden folders out of a folder search", async () => {
+    let body: {
+      params?: { query?: { path?: { $regex: string } } }[];
+    } = {};
+    server.use(
+      http.post("/api/services/workspace", async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ result: [{}] });
+      }),
+    );
+
+    await repository.searchObjects({
+      username: "user",
+      types: ["folder"],
+      excludeHidden: true,
+    });
+
+    expect(body.params?.[0]?.query).toEqual({
+      type: ["folder"],
+      name: { $regex: "^(?!\\.)" },
+      path: { $regex: "^(?!\\.|.*/\\.)" },
+    });
+    const parentPath = new RegExp(body.params?.[0]?.query?.path?.$regex ?? "");
+    expect(["", "a", "a/b.c"].every((path) => parentPath.test(path))).toBe(true);
+    expect([".job", "a/.job", "a/.job/x"].some((path) => parentPath.test(path))).toBe(false);
+  });
+
   it("creates an upload node of the requested type and returns its Shock link", async () => {
     let body: unknown;
     server.use(

@@ -124,6 +124,7 @@ function useWorkspaceObjectSelector({
     path,
     types: resolvedTypes,
     autoLoad: searchEnabled,
+    excludeHidden: preset === "folder",
   });
 
   const handleSearchChange = (value: string) => {

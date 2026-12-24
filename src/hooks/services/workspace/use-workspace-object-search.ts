@@ -17,6 +17,7 @@ export interface UseWorkspaceObjectSearchOptions {
   /** Sent as the listing's type filter; each distinct type set is its own query. */
   types?: string[];
   autoLoad?: boolean;
+  excludeHidden?: boolean;
 }
 
 export interface UseWorkspaceObjectSearchReturn {
@@ -61,6 +62,7 @@ export function useWorkspaceObjectSearch({
   path = "/home/",
   types,
   autoLoad = true,
+  excludeHidden = false,
 }: UseWorkspaceObjectSearchOptions): UseWorkspaceObjectSearchReturn {
   const repository = useWorkspaceRepository("authenticated");
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,15 +72,28 @@ export function useWorkspaceObjectSearch({
   const typesKey = typeFilter ? JSON.stringify([...typeFilter].sort()) : "";
 
   const query = useQuery<WorkspaceItem[]>({
-    queryKey: workspaceQueryKeys.search(username, path, typesKey),
+    queryKey: workspaceQueryKeys.search(
+      username,
+      path,
+      typesKey,
+      excludeHidden,
+    ),
     queryFn: async () =>
       assertUniqueWorkspaceObjectPaths(
-        await repository.searchObjects({ username, path, types: typeFilter }),
+        await repository.searchObjects({
+          username,
+          path,
+          types: typeFilter,
+          excludeHidden,
+        }),
       ),
     enabled: autoLoad && !!username,
     staleTime: 5 * 60 * 1000,
   });
-  const retry = useRetryKeepingError(query, `${username}\n${path}\n${typesKey}`);
+  const retry = useRetryKeepingError(
+    query,
+    `${username}\n${path}\n${typesKey}\n${String(excludeHidden)}`,
+  );
 
   const items = query.data ?? emptyItems;
   const objects = items.map(toWorkspaceObject);

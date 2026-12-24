@@ -61,6 +61,8 @@ export interface SearchWorkspaceObjectsInput {
   path?: string;
   types?: string[];
   name?: string;
+  /** Leaves out dot-named items and everything inside a dot folder. */
+  excludeHidden?: boolean;
 }
 
 export interface WorkspaceReadOptions {

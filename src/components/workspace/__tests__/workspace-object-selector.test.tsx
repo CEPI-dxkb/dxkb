@@ -150,6 +150,33 @@ describe("WorkspaceObjectSelector", () => {
       expect.objectContaining({ name: "Group A" }),
     );
   });
+
+  it.each([
+    ["folder", true],
+    ["reads", false],
+  ] as const)("a %s field excludes hidden items: %s", async (preset, excluded) => {
+    const repo = new InMemoryWorkspaceRepository({ directories: {} });
+    const { queryClient } = createQueryClientHarness();
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthBoundary user={testAuthUser}>
+          <WorkspaceRepositoryProvider value={{ authenticated: repo, public: repo }}>
+            <WorkspaceObjectSelector preset={preset} />
+          </WorkspaceRepositoryProvider>
+        </AuthBoundary>
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Show suggestions" }));
+
+    await waitFor(() => {
+      expect(repo.calls).toContainEqual({
+        method: "searchObjects",
+        input: expect.objectContaining({ excludeHidden: excluded }) as unknown,
+      });
+    });
+  });
 });
 
 describe("WorkspaceObjectSelector searchOnInteraction", () => {

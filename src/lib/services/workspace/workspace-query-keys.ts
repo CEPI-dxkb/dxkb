@@ -49,8 +49,13 @@ export const workspaceQueryKeys = {
   miniBrowser: (path: string) =>
     [...workspaceQueryKeys.all, "mini-browser", path] as const,
 
-  search: (username: string, path: string, typesKey: string) =>
-    [...workspaceQueryKeys.all, "search", username, path, typesKey] as const,
+  search: (
+    username: string,
+    path: string,
+    typesKey: string,
+    excludeHidden = false,
+  ) =>
+    [...workspaceQueryKeys.all, "search", username, path, typesKey, excludeHidden] as const,
 };
 
 /**

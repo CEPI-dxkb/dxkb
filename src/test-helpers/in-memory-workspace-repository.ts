@@ -641,8 +641,9 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
           const typeMatches = !typeFilter || typeFilter.has(item.type);
           const nameMatches =
             !nameFilter || item.name.toLowerCase().includes(nameFilter);
-          if (typeMatches && nameMatches) results.push(item);
-          if (isFolderLike) visit(item.path);
+          const hidden = !!input.excludeHidden && item.name.startsWith(".");
+          if (!hidden && typeMatches && nameMatches) results.push(item);
+          if (isFolderLike && !hidden) visit(item.path);
         });
       };
       visit(rootPath);

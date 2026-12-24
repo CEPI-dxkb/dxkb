@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
+import {
+  usePickCheck,
+  type PickRejection,
+} from "@/hooks/services/use-pick-check";
 import { normalizeToArray } from "@/lib/rerun-utility";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
@@ -87,16 +91,61 @@ import { lastSegment } from "@/lib/services/workspace/path-utils";
 const emptyAutoGroups: NonNullable<MetaCatsFormData["auto_groups"]> = [];
 const emptyFeatureGroups: string[] = [];
 
-// Outside the hook so the add handler's `try` holds no `||`, which would make
-// the React Compiler skip the whole page.
-function autoGroupsOrEmpty(autoGroups: MetaCatsFormData["auto_groups"]) {
-  return autoGroups || [];
+interface AutoGroupFeatures {
+  genomes: (GenomeSummary & Record<string, unknown>)[];
+  genomeIdMap: Map<string, string[]>;
+}
+
+type AutoGroupLoad =
+  | { status: "loaded"; features: AutoGroupFeatures }
+  | { status: "rejected"; rejection: PickRejection };
+
+// Module-level: the React Compiler skips a hook whose `try` holds a ternary, `||`, `??` or `?.`.
+async function loadAutoGroupFeatures(
+  featureGroupPath: string,
+  metadataGroup: string,
+): Promise<AutoGroupLoad> {
+  try {
+    const features = await fetchFeaturesFromGroup(featureGroupPath);
+    if (features.length === 0) {
+      return {
+        status: "rejected",
+        rejection: {
+          title: "Empty feature group",
+          message: "The selected feature group has no features.",
+        },
+      };
+    }
+    const genomeIdMap = createGenomeIdMapFromFeatures(features);
+    const genomes = await fetchGenomesByIds(Array.from(genomeIdMap.keys()), {
+      fields: metaCatsGenomeFields(metadataGroup),
+    });
+    return {
+      status: "loaded",
+      features: {
+        genomes: genomes as unknown as (GenomeSummary &
+          Record<string, unknown>)[],
+        genomeIdMap,
+      },
+    };
+  } catch (error) {
+    console.error("Failed to add feature group:", error);
+    return {
+      status: "rejected",
+      rejection: {
+        title: "Failed to add feature group",
+        message: formatUserFacingErrorMessage(
+          error,
+          "Failed to add feature group",
+        ),
+      },
+    };
+  }
 }
 
 function useMetaCATSPage() {
   const [selectedAutoFeatureGroupObject, setSelectedAutoFeatureGroupObject] =
     useState<WorkspaceObject | null>(null);
-  const [isLoadingAutoGroup, setIsLoadingAutoGroup] = useState(false);
   const [gridSelection, setGridSelection] = useState<RowSelectionState>({});
   const [groupNames, setGroupNames] = useState<string[]>([]);
   const [selectedGroupName, setSelectedGroupName] = useState<string>("");
@@ -110,6 +159,7 @@ function useMetaCATSPage() {
     useState<WorkspaceObject | null>(null);
 
   const [isOutputNameValid, setIsOutputNameValid] = useState(true);
+  const autoGroupAdd = usePickCheck();
 
   const form = useForm({
     defaultValues: defaultMetaCatsFormValues,
@@ -120,6 +170,7 @@ function useMetaCATSPage() {
   });
 
   function handleReset() {
+    autoGroupAdd.cancel();
     form.reset(defaultMetaCatsFormValues);
     setSelectedAutoFeatureGroupObject(null);
     setSelectedFeatureGroupObject(null);
@@ -217,7 +268,7 @@ function useMetaCATSPage() {
     form.setFieldValue("year_ranges", value);
   }
 
-  async function handleAddAutoFeatureGroup() {
+  function handleAddAutoFeatureGroup() {
     if (!selectedAutoFeatureGroupObject?.path) {
       toast.error("No feature group selected", {
         description: "Please select a feature group before adding.",
@@ -230,73 +281,52 @@ function useMetaCATSPage() {
     const currentMetadataGroup =
       form.state.values.metadata_group || "host_name";
     const yearRanges = form.state.values.year_ranges || "";
+    const loaded: { features: AutoGroupFeatures | null } = { features: null };
 
-    setIsLoadingAutoGroup(true);
+    void autoGroupAdd.start(featureGroupPath, {
+      check: async () => {
+        const load = await loadAutoGroupFeatures(
+          featureGroupPath,
+          currentMetadataGroup,
+        );
+        if (load.status === "rejected") return load.rejection;
+        loaded.features = load.features;
+        return null;
+      },
+      onPass: () => {
+        const { features } = loaded;
+        if (!features) return;
+        const currentAutoGroups = form.state.values.auto_groups ?? [];
+        const { newAutoGroups, nextGroupNames } =
+          buildMetaCatsAutoGroupsFromGenomes({
+            genomes: features.genomes,
+            genomeIdMap: features.genomeIdMap,
+            metadataGroup: currentMetadataGroup,
+            yearRanges,
+            existingAutoGroups: currentAutoGroups,
+            existingGroupNames: groupNames,
+          });
 
-    try {
-      const features = await fetchFeaturesFromGroup(featureGroupPath).finally(
-        () => {
-          setIsLoadingAutoGroup(false);
-        },
-      );
+        form.setFieldValue("auto_groups", [
+          ...currentAutoGroups,
+          ...newAutoGroups,
+        ]);
+        setGroupNames(nextGroupNames);
+        setSelectedAutoFeatureGroupObject(null);
 
-      if (features.length === 0) {
-        toast.error("Empty feature group", {
-          description: "The selected feature group has no features.",
-          closeButton: true,
-        });
-        return;
-      }
-
-      const genomeIdMap = createGenomeIdMapFromFeatures(features);
-      const genomeIds = Array.from(genomeIdMap.keys());
-
-      const genomes = await fetchGenomesByIds(genomeIds, {
-        fields: metaCatsGenomeFields(currentMetadataGroup),
-      });
-
-      const currentAutoGroups = autoGroupsOrEmpty(
-        form.state.values.auto_groups,
-      );
-
-      const { newAutoGroups, nextGroupNames } =
-        buildMetaCatsAutoGroupsFromGenomes({
-          genomes: genomes as unknown as (GenomeSummary &
-            Record<string, unknown>)[],
-          genomeIdMap,
-          metadataGroup: currentMetadataGroup,
-          yearRanges,
-          existingAutoGroups: currentAutoGroups,
-          existingGroupNames: groupNames,
-        });
-
-      form.setFieldValue("auto_groups", [
-        ...currentAutoGroups,
-        ...newAutoGroups,
-      ]);
-      setGroupNames(nextGroupNames);
-      setSelectedAutoFeatureGroupObject(null);
-
-      if (newAutoGroups.length > 0) {
-        toast.success(`Added ${String(newAutoGroups.length)} feature(s)`, {
-          closeButton: true,
-        });
-      } else {
-        toast.info("No new features added", {
-          description: "All features from this group are already in the grid.",
-          closeButton: true,
-        });
-      }
-    } catch (error) {
-      console.error("Failed to add feature group:", error);
-      toast.error("Failed to add feature group", {
-        description: formatUserFacingErrorMessage(
-          error,
-          "Failed to add feature group",
-        ),
-        closeButton: true,
-      });
-    }
+        if (newAutoGroups.length > 0) {
+          toast.success(`Added ${String(newAutoGroups.length)} feature(s)`, {
+            closeButton: true,
+          });
+        } else {
+          toast.info("No new features added", {
+            description: "All features from this group are already in the grid.",
+            closeButton: true,
+          });
+        }
+      },
+      onReject: () => undefined,
+    });
   }
 
   function handleDeleteSelectedRows() {
@@ -589,11 +619,9 @@ function useMetaCATSPage() {
                       />
                       <ServiceAddButton
                         aria-label="Add feature group"
-                        onClick={() => {
-                          void handleAddAutoFeatureGroup();
-                        }}
+                        onClick={handleAddAutoFeatureGroup}
                         disabled={!selectedAutoFeatureGroupObject}
-                        pending={isLoadingAutoGroup}
+                        pending={autoGroupAdd.isValidating}
                       />
                     </div>
                   </div>

@@ -24,19 +24,19 @@ describe("shared workspace functions", () => {
       expect(calls).toEqual([]);
     });
 
-    it("sends metadata_only: true with decoded paths", async () => {
+    it("sends the paths as given, so a name holding % reaches the Workspace unchanged", async () => {
       const metadata = [["some-metadata"]];
       const calls = answerWorkspaceGet(metadata);
 
       const result = await getWorkspaceMetadata([
-        "/owner%40bvbrc/file.txt",
-        "/user%40bvbrc/file2",
+        "/owner@bvbrc/a%20b",
+        "/owner@bvbrc/50%",
       ]);
 
       expect(calls.map((call) => call.params)).toEqual([
         [
           {
-            objects: ["/owner@bvbrc/file.txt", "/user@bvbrc/file2"],
+            objects: ["/owner@bvbrc/a%20b", "/owner@bvbrc/50%"],
             metadata_only: true,
           },
         ],

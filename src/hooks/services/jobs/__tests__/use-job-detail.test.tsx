@@ -1,8 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { neverRespond } from "@/test-helpers/upstream-failures";
 import { ApiCallError } from "@/lib/api/types";
 
 import { useJobDetail, useJobOutput } from "../use-job-detail";
@@ -330,6 +334,29 @@ describe("useJobOutput", () => {
       expect(result.current.error?.status).toBe(status);
     },
   );
+
+  it("aborts the read on the wire when its query is cancelled", async () => {
+    const { queryClient, wrapper } = createQueryClientHarness();
+    const received: Request[] = [];
+    server.use(
+      http.get("/api/services/app-service/jobs/abc-123/stdout", ({ request }) => {
+        received.push(request);
+        return neverRespond();
+      }),
+    );
+    renderHook(() => useJobOutput("abc-123", "stdout", true), { wrapper });
+    await waitFor(() => {
+      expect(received).toHaveLength(1);
+    });
+
+    await act(async () => {
+      await queryClient.cancelQueries({ queryKey: ["job-output", "abc-123"] });
+    });
+
+    await waitFor(() => {
+      expect(received[0]?.signal.aborted).toBe(true);
+    });
+  });
 
   describe("live", () => {
     useFakePollTimers();

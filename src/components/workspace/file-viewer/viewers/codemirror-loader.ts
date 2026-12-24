@@ -2,6 +2,8 @@ import type { Extension } from "@codemirror/state";
 import type { EditorView as EditorViewType } from "@codemirror/view";
 
 import { getLanguageExtension } from "./codemirror-languages";
+import type { AccountCacheClearOptions } from "@/lib/account-caches";
+import { registerAccountCacheClear } from "@/lib/account-caches";
 
 /**
  * How a text editor (`createTextEditor`) is built: its text, its accessible name, whether it wraps lines and the
@@ -362,6 +364,28 @@ export function evictOldest() {
     }
   }
 }
+
+const viewCacheClearedListeners = new Set<() => void>();
+
+export function onViewCacheCleared(listener: () => void): () => void {
+  viewCacheClearedListeners.add(listener);
+  return () => {
+    viewCacheClearedListeners.delete(listener);
+  };
+}
+
+function clearViewCache({ signingOut = false }: AccountCacheClearOptions): void {
+  for (const entry of viewCache.values()) {
+    entry.abort.abort();
+    entry.view?.destroy();
+  }
+  viewCache.clear();
+  if (signingOut) return;
+  for (const listener of [...viewCacheClearedListeners]) listener();
+}
+
+// Finished views hold another account's file text, and `queryClient.clear()` cannot reach this module.
+registerAccountCacheClear(clearViewCache);
 
 export function startThemeObserver() {
   if (lastDark !== null || !runtime) return;

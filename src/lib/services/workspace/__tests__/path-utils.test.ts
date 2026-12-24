@@ -170,14 +170,15 @@ describe("canWriteToCurrentDir", () => {
     ).toBe(true);
   });
 
-  it("finds the permission row through an encoded path key", () => {
+  it("reads the permission row under the folder's own name, % included", () => {
     expect(
       canWriteToCurrentDir({
         ...base,
         mode: "shared",
-        fullPath: "/bob%40bvbrc/my%20project",
+        fullPath: "/bob@bvbrc/a%20b",
         currentDirPermissions: {
-          "/bob@bvbrc/my project": [["alice@bvbrc", "w"]],
+          "/bob@bvbrc/a%20b": [["alice@bvbrc", "w"]],
+          "/bob@bvbrc/a b": [["alice@bvbrc", "r"]],
         },
       }),
     ).toBe(true);
@@ -185,10 +186,8 @@ describe("canWriteToCurrentDir", () => {
       canWriteToCurrentDir({
         ...base,
         mode: "shared",
-        fullPath: "/bob%40bvbrc/my%20project",
-        currentDirPermissions: {
-          "/bob%40bvbrc/my%20project": [["alice@bvbrc", "w"]],
-        },
+        fullPath: "/bob@bvbrc/50%",
+        currentDirPermissions: { "/bob@bvbrc/50%": [["alice@bvbrc", "w"]] },
       }),
     ).toBe(true);
   });
@@ -440,6 +439,23 @@ describe("buildWorkspaceBreadcrumbs", () => {
       currentUsername: "alice",
     });
     expect(steps.at(-1)?.label).toBe("alice@bvbrc");
+  });
+
+  it("labels a folder whose name holds % by its own name", () => {
+    const steps = buildWorkspaceBreadcrumbs({
+      mode: "home",
+      path: "a%20b/50%",
+      username: "alice@bvbrc",
+      currentUsername: "alice",
+    });
+    expect(steps.slice(-2)).toEqual([
+      {
+        label: "a%20b",
+        href: "/workspace/alice@bvbrc/home/a%2520b",
+        muted: true,
+      },
+      { label: "50%", href: undefined, muted: false },
+    ]);
   });
 
   it("describes public and shared roots with their navigation policy", () => {

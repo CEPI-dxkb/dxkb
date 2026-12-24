@@ -238,15 +238,38 @@ function LogSection({
 /**
  * Refetches every output of `jobId`, cancelling reads in flight first: one answered before the job's last lines were
  * written would otherwise be reused, since invalidation replaces an in-flight request only for a query that already
- * has data. Shared with `JobLogsView`.
+ * has data.
  */
-export async function refetchFinalOutput(
+async function refetchFinalOutput(
   queryClient: QueryClient,
   jobId: string,
 ) {
   const queryKey = ["job-output", jobId];
   await queryClient.cancelQueries({ queryKey });
   await queryClient.invalidateQueries({ queryKey });
+}
+
+function outputReadEarlier(queryClient: QueryClient, jobId: string): boolean {
+  return queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ["job-output", jobId] })
+    .some(
+      ({ state }) => state.data !== undefined || state.fetchStatus === "fetching",
+    );
+}
+
+/**
+ * Refetches every output of a finished job once after mount when one was cached or in flight before it (the Jobs
+ * panel, an earlier visit), since that read may predate the job's last lines; a mount that finds none reads each once.
+ */
+export function useRefreshEarlierOutput(jobId: string, finished: boolean) {
+  const queryClient = useQueryClient();
+  const [readEarlier] = useState(
+    () => finished && outputReadEarlier(queryClient, jobId),
+  );
+  useEffect(() => {
+    if (readEarlier) void refetchFinalOutput(queryClient, jobId);
+  }, [readEarlier, jobId, queryClient]);
 }
 
 /**
@@ -261,9 +284,8 @@ export function JobLogTail({
   active: boolean;
 }) {
   const queryClient = useQueryClient();
-  // Starts as "was active" so a page that opens on a finished job also refreshes once: an output viewed earlier
-  // (in the Jobs panel, or here while the job ran) is cached for 60 s and would otherwise show without its last lines.
-  const wasActiveRef = useRef(true);
+  useRefreshEarlierOutput(jobId, !active);
+  const wasActiveRef = useRef(active);
   const [openAtStart] = useState(active);
 
   // Polling stops at a terminal status and the output has a 60 s stale time, which would miss the last lines, so

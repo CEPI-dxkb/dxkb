@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getFastaErrorMessage, validateFastaForBlast } from "@/lib/fasta-validation";
 
 export const baseFormSchema = z.object({
   input_type: z.enum(["aa", "dna"]),
@@ -44,7 +45,9 @@ export const baseFormSchema = z.object({
 export const inputSourceFormSchema = z.discriminatedUnion("input_source", [
   z.object({
     input_source: z.literal("fasta_data"),
-    input_fasta_data: z.string().min(1, "FASTA sequence is required"),
+    input_fasta_data: z
+      .string()
+      .refine((text) => text.trim() !== "", "FASTA sequence is required"),
   }),
   z.object({
     input_source: z.literal("fasta_file"),
@@ -106,6 +109,22 @@ export const completeFormSchema = baseFormSchema
           code: "custom",
           message: "FASTA file is required",
           path: ["db_fasta_file"],
+        });
+      }
+    }
+    if (
+      data.input_source === "fasta_data" &&
+      data.input_fasta_data.trim() !== ""
+    ) {
+      const fasta = validateFastaForBlast(
+        data.input_fasta_data,
+        data.blast_program,
+      );
+      if (!fasta.valid) {
+        ctx.addIssue({
+          code: "custom",
+          message: getFastaErrorMessage(fasta, data.blast_program.toUpperCase()),
+          path: ["input_fasta_data"],
         });
       }
     }

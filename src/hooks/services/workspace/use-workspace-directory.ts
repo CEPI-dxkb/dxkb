@@ -9,7 +9,6 @@ import {
   buildHomePath,
   withWorkspaceRealm,
 } from "@/lib/services/workspace/path-utils";
-import { safeDecode } from "@/lib/url";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 
@@ -43,8 +42,7 @@ export interface UseWorkspaceDirectoryReturn {
 }
 
 function normalizeFullPath(raw: string): string {
-  const decoded = safeDecode(raw);
-  return decoded.startsWith("/") ? decoded : `/${decoded}`;
+  return raw.startsWith("/") ? raw : `/${raw}`;
 }
 
 /** Merges the user's own top-level workspaces with those shared with them, de-duped by `path`. */

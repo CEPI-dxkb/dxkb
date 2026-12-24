@@ -19,6 +19,19 @@ const outage = () =>
     { status: 503 },
   );
 
+function fakeTaxonomyForm() {
+  const values = new Map<string, string>();
+  return {
+    getFieldValue: (field: "taxonomy_id" | "scientific_name") =>
+      values.get(field),
+    setFieldValue: vi.fn(
+      (field: "taxonomy_id" | "scientific_name", value: string) => {
+        values.set(field, value);
+      },
+    ),
+  };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -65,7 +78,7 @@ describe("fetchTaxonNameById", () => {
 describe("applyTaxonomyIdWithLookup", () => {
   it("keeps the restored name and reports why it could not be verified", async () => {
     server.use(http.get(taxonomyUrl, outage));
-    const form = { setFieldValue: vi.fn() };
+    const form = fakeTaxonomyForm();
     const onFailed = vi.fn();
     const onResolved = vi.fn();
 
@@ -87,7 +100,7 @@ describe("applyTaxonomyIdWithLookup", () => {
         HttpResponse.json([{ taxon_id: 83332, taxon_name: "Mycobacterium tuberculosis H37Rv" }]),
       ),
     );
-    const form = { setFieldValue: vi.fn() };
+    const form = fakeTaxonomyForm();
     const onResolved = vi.fn();
 
     applyTaxonomyIdWithLookup("83332", form, { onResolved });
@@ -101,6 +114,41 @@ describe("applyTaxonomyIdWithLookup", () => {
     );
   });
 
+  it("leaves a newer pick alone when the rerun's lookup answers late", async () => {
+    const lookupArrived = Promise.withResolvers<undefined>();
+    const releaseLookup = Promise.withResolvers<undefined>();
+    server.use(
+      http.get(taxonomyUrl, async () => {
+        lookupArrived.resolve(undefined);
+        await releaseLookup.promise;
+        return HttpResponse.json([
+          { taxon_id: 83332, taxon_name: "Mycobacterium tuberculosis H37Rv" },
+        ]);
+      }),
+    );
+    const form = fakeTaxonomyForm();
+    const getFieldValue = vi.spyOn(form, "getFieldValue");
+    const onResolved = vi.fn();
+
+    applyTaxonomyIdWithLookup("83332", form, { onResolved });
+    await lookupArrived.promise;
+    form.setFieldValue("taxonomy_id", "1773");
+    form.setFieldValue("scientific_name", "Mycobacterium tuberculosis");
+    releaseLookup.resolve(undefined);
+    await vi.waitFor(() => {
+      expect(getFieldValue).toHaveBeenCalledWith("taxonomy_id");
+    });
+
+    expect(form.getFieldValue("scientific_name")).toBe(
+      "Mycobacterium tuberculosis",
+    );
+    expect(form.setFieldValue).not.toHaveBeenCalledWith(
+      "scientific_name",
+      "Mycobacterium tuberculosis H37Rv",
+    );
+    expect(onResolved).not.toHaveBeenCalled();
+  });
+
   it("records the failure for its form until the next lookup succeeds", async () => {
     let attempts = 0;
     server.use(
@@ -111,7 +159,7 @@ describe("applyTaxonomyIdWithLookup", () => {
           : HttpResponse.json([{ taxon_id: 83332, taxon_name: "Mycobacterium tuberculosis H37Rv" }]);
       }),
     );
-    const form = { setFieldValue: vi.fn() };
+    const form = fakeTaxonomyForm();
     const otherForm = { setFieldValue: vi.fn() };
     const { result } = renderHook(() => ({
       failure: useTaxonomyLookupFailure(form),

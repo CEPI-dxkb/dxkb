@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
+import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
 import { downloadBlob } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
 import {
@@ -15,6 +16,7 @@ import {
   createQueryClientHarness,
   createQueryClientWrapper,
 } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { JobLogsView } from "../job-logs-view";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -46,6 +48,12 @@ function renderLogs() {
 /** The log of the output on show (the file viewer's CodeMirror text), once it has loaded. */
 async function findLog(name = "Standard output log") {
   return findCodeMirrorText(name);
+}
+
+/** A reader the Jobs panel stands for: it starts the stdout read before the Logs view opens. */
+function EarlierReader() {
+  useJobOutput("123", "stdout", true);
+  return null;
 }
 
 beforeEach(() => {
@@ -115,9 +123,27 @@ describe("JobLogsView", () => {
     });
   });
 
+  it("reads each output once when nothing was cached or being read before the view opened", async () => {
+    const requests = { stdout: 0, stderr: 0 };
+    server.use(
+      http.get(stdoutUrl, () => {
+        requests.stdout += 1;
+        return text("out\n");
+      }),
+      http.get(stderrUrl, () => {
+        requests.stderr += 1;
+        return text("err\n");
+      }),
+    );
+    renderLogs();
+
+    await findLog();
+    await settleBackgroundWork();
+    expect(requests).toEqual({ stdout: 1, stderr: 1 });
+  });
+
   it("shows the final text when the first read, sent before the job finished, is answered after the view opened", async () => {
-    // The Jobs panel started this read while the job ran; it is answered with the text it had then, and the
-    // refresh on mount must not reuse it (a query with no data would otherwise return the running request).
+    // The Jobs panel started this read while the job ran and answers it with the text it had then.
     const { promise: firstReadHeld, resolve: answerFirstRead } =
       Promise.withResolvers<undefined>();
     const requests = { count: 0 };
@@ -132,10 +158,21 @@ describe("JobLogsView", () => {
       }),
       http.get(stderrUrl, () => text("")),
     );
-    renderLogs();
+    const { queryClient } = createQueryClientHarness();
+    const view = render(
+      <QueryClientProvider client={queryClient}>
+        <EarlierReader />
+      </QueryClientProvider>,
+    );
     await vi.waitFor(() => {
-      expect(requests.count).toBeGreaterThanOrEqual(1);
+      expect(requests.count).toBe(1);
     });
+    view.rerender(
+      <QueryClientProvider client={queryClient}>
+        <EarlierReader />
+        <JobLogsView jobId="123" />
+      </QueryClientProvider>,
+    );
 
     answerFirstRead(undefined);
 

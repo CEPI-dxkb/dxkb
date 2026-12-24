@@ -2,7 +2,7 @@
 
 import type { ListPermissionsResult, WorkspaceItem } from "./domain";
 import type { WorkspaceViewMode } from "@/types/workspace-browser";
-import { encodePathSegment, safeDecode } from "@/lib/url";
+import { encodePathSegment } from "@/lib/url";
 import { defaultRealm } from "./realm";
 
 /**
@@ -109,14 +109,14 @@ export function canWriteToCurrentDir({
 }: CanWriteInput): boolean {
   if (mode === "public") return false;
   if (!fullPath) return false;
-  const decodedFullPath = safeDecode(fullPath);
   const isOwnedPath =
-    decodedFullPath.startsWith(`/${myWorkspaceRoot}/`) ||
-    decodedFullPath.startsWith(`/${currentUser}/`);
+    fullPath.startsWith(`/${myWorkspaceRoot}/`) ||
+    fullPath.startsWith(`/${currentUser}/`);
   if (isOwnedPath) return true;
   if (!currentDirPermissions) return false;
-  const perms = (currentDirPermissions[decodedFullPath] ??
-    currentDirPermissions[fullPath]) as [string, string][] | undefined;
+  const perms = currentDirPermissions[fullPath] as
+    | [string, string][]
+    | undefined;
   if (!perms) return false;
   const writePerms = new Set(["w", "a", "o"]);
   return perms.some(
@@ -236,7 +236,7 @@ function formatBreadcrumbLabel(
   segment: string,
   currentUsername?: string,
 ): string {
-  const safe = sanitizePathSegment(safeDecode(segment));
+  const safe = sanitizePathSegment(segment);
   if (!currentUsername || safe === currentUsername) return safe;
   return safe.startsWith(`${currentUsername}@`) ? currentUsername : safe;
 }

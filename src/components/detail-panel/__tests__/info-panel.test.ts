@@ -1,3 +1,6 @@
+import { genomeFields } from "@/constants/datafields/genome";
+import type { DataFieldMap } from "@/constants/datafields/types";
+import { genomePanelFieldIds } from "../info-panel";
 import { getItemFullPath } from "../info-panel-utils";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
@@ -75,5 +78,21 @@ describe("getItemFullPath", () => {
       name: null as unknown as string,
     });
     expect(getItemFullPath(item)).toBe("/user/home/");
+  });
+});
+
+function fieldIdsMissingFromMap(
+  ids: readonly string[],
+  fieldMap: DataFieldMap,
+): string[] {
+  const fields = new Set(Object.values(fieldMap).map((entry) => entry.field));
+  return ids.filter((id) => !fields.has(id));
+}
+
+describe("InfoPanel genome spec", () => {
+  it("lists only ids that are a genome field's Data API name", () => {
+    expect(fieldIdsMissingFromMap(genomePanelFieldIds, genomeFields)).toEqual(
+      [],
+    );
   });
 });

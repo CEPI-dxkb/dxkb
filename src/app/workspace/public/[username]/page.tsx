@@ -4,7 +4,7 @@ import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
 import { getRequiredEnv } from "@/lib/env";
 import { workspaceFolderTitle } from "@/lib/services/workspace/page-title";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
-import { safeDecode } from "@/lib/url";
+import { readRouteParam } from "@/lib/views/route-params";
 
 interface PublicUserWorkspacesPageProps {
   params: Promise<{ username: string }>;
@@ -27,7 +27,7 @@ export default async function PublicUserWorkspacesPage({
 }: PublicUserWorkspacesPageProps) {
   await requireCurrentUserOrRedirect("/workspace/public");
   const { username: rawUsername } = await params;
-  const username = safeDecode(rawUsername);
+  const username = readRouteParam(rawUsername, "page");
   const workspaceGuideUrl = getRequiredEnv("WORKSPACE_GUIDE_URL");
 
   return (

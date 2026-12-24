@@ -11,9 +11,10 @@ import { ZoomableImage } from "./zoomable-image";
 interface SvgViewerProps {
   filePath: string;
   fileName: string;
+  objectId: string;
 }
 
-export function SvgViewer({ filePath, fileName }: SvgViewerProps) {
+export function SvgViewer({ filePath, fileName, objectId }: SvgViewerProps) {
   const [viewMode, setViewMode] = useState<"image" | "code">("image");
 
   const modeToggle = (
@@ -44,7 +45,7 @@ export function SvgViewer({ filePath, fileName }: SvgViewerProps) {
           {modeToggle}
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
-          <CodeMirrorViewer filePath={filePath} fileName={fileName} />
+          <CodeMirrorViewer filePath={filePath} fileName={fileName} objectId={objectId} />
         </div>
       </div>
     );

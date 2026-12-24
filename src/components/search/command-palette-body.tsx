@@ -95,7 +95,7 @@ export function CommandPaletteBody({
   const handleSignOut = () => {
     runCommand(() => {
       queryClient.clear();
-      clearAccountCaches();
+      clearAccountCaches({ signingOut: true });
       signOutFormRef.current?.requestSubmit();
     });
   };

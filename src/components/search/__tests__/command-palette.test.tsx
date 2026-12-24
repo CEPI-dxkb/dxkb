@@ -468,6 +468,7 @@ describe("CommandPalette", () => {
         expect(mockSignOut).toHaveBeenCalled();
       });
       expect(clearSpy).toHaveBeenCalledOnce();
+      expect(clearSpy).toHaveBeenCalledWith({ signingOut: true });
     });
 
     it("empties the query cache, so the next account never reads this one's data", async () => {

@@ -22,9 +22,12 @@ function jobApiUrl(jobId: string): string {
  * empty log, because the service answers 404 until the job writes to that stream (a missing job surfaces
  * through the status query); other statuses stay errors.
  */
-async function fetchJobOutputText(url: string): Promise<string> {
+async function fetchJobOutputText(
+  url: string,
+  signal: AbortSignal,
+): Promise<string> {
   try {
-    return await apiGetText(url);
+    return await apiGetText(url, { signal });
   } catch (error) {
     if (error instanceof ApiCallError && error.status === 404) return "";
     throw error;
@@ -60,8 +63,8 @@ export function useJobOutput(
 ) {
   return useApiQuery<string>({
     queryKey: ["job-output", jobId, outputType],
-    queryFn: () =>
-      fetchJobOutputText(`${jobApiUrl(jobId ?? "")}/${outputType}`),
+    queryFn: ({ signal }) =>
+      fetchJobOutputText(`${jobApiUrl(jobId ?? "")}/${outputType}`, signal),
     enabled: !!jobId && enabled,
     staleTime: 60_000,
     refetchInterval:

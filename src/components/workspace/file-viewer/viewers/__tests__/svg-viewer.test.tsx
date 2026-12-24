@@ -15,13 +15,21 @@ vi.mock("../zoomable-image", () => ({
 
 describe("SvgViewer", () => {
   it("defaults to image mode", () => {
-    render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
+    render(<SvgViewer
+        filePath="/user/diagram.svg"
+        fileName="diagram.svg"
+        objectId="obj-1"
+      />);
     expect(screen.getByTestId("zoomable-image")).toBeInTheDocument();
     expect(screen.queryByTestId("codemirror-viewer")).not.toBeInTheDocument();
   });
 
   it("switches back to image mode when Image button is clicked", () => {
-    render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
+    render(<SvgViewer
+        filePath="/user/diagram.svg"
+        fileName="diagram.svg"
+        objectId="obj-1"
+      />);
     fireEvent.click(screen.getByText("Code"));
     expect(screen.getByTestId("codemirror-viewer")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Image"));
@@ -29,7 +37,11 @@ describe("SvgViewer", () => {
   });
 
   it("passes proxy URL to ZoomableImage in image mode", () => {
-    render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
+    render(<SvgViewer
+        filePath="/user/diagram.svg"
+        fileName="diagram.svg"
+        objectId="obj-1"
+      />);
     const image = screen.getByTestId("zoomable-image");
     expect(image).toHaveAttribute("data-src", "/api/workspace/view/user/diagram.svg");
   });

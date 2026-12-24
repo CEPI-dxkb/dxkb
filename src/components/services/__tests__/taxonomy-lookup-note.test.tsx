@@ -18,7 +18,7 @@ describe("TaxonomyLookupNote", () => {
   });
 
   it("says the rerun's taxonomy ID could not be verified, and why", async () => {
-    const form = { setFieldValue: vi.fn() };
+    const form = { getFieldValue: () => "83332", setFieldValue: vi.fn() };
     render(<TaxonomyLookupNote form={form} taxonomyId="83332" />);
 
     applyTaxonomyIdWithLookup("83332", form);
@@ -29,7 +29,7 @@ describe("TaxonomyLookupNote", () => {
   });
 
   it("goes once the form holds another taxonomy ID", async () => {
-    const form = { setFieldValue: vi.fn() };
+    const form = { getFieldValue: () => "83332", setFieldValue: vi.fn() };
     const { rerender } = render(
       <TaxonomyLookupNote form={form} taxonomyId="83332" />,
     );

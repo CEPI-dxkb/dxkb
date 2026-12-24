@@ -3,7 +3,7 @@ import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
 import { getRequiredEnv } from "@/lib/env";
 import { workspaceFolderTitle } from "@/lib/services/workspace/page-title";
-import { safeDecode } from "@/lib/url";
+import { readRouteParam, readRouteParamSegments } from "@/lib/views/route-params";
 
 interface WorkspaceFolderPageProps {
   params: Promise<{ username: string; folder: string; path?: string[] }>;
@@ -21,10 +21,9 @@ export default async function WorkspaceFolderPage({
 }: WorkspaceFolderPageProps) {
   await requireCurrentUserOrRedirect("/workspace");
   const resolved = await params;
-  const username = safeDecode(resolved.username);
-  const folder = safeDecode(resolved.folder);
-  const segments = resolved.path ?? [];
-  const rest = segments.map((s) => safeDecode(s)).join("/");
+  const username = readRouteParam(resolved.username, "page");
+  const folder = readRouteParam(resolved.folder, "page");
+  const rest = readRouteParamSegments(resolved.path ?? [], "page").join("/");
   const path = rest ? `${username}/${folder}/${rest}` : `${username}/${folder}`;
   const workspaceGuideUrl = getRequiredEnv("WORKSPACE_GUIDE_URL");
 

@@ -179,6 +179,47 @@ export function workspaceRpcOverride(
 }
 
 /**
+ * A favorites.json that keeps what is written to it, so a toggle shows on the next read.
+ * List before `buildWorkspaceOverrides(...)`.
+ */
+export function mockWorkspaceFavorites(): JsonOverride[] {
+  let folders: string[] = [];
+  interface FavoritesRpc {
+    method?: string;
+    params?: [{ objects?: (string | string[])[] }];
+  }
+  const override = (
+    method: string,
+    body: (rpc: FavoritesRpc) => unknown,
+  ): JsonOverride => ({
+    url: /\/api\/services\/workspace(?:$|\?)/,
+    method: "POST",
+    matchBody: (parsed) => {
+      const rpc = parsed as FavoritesRpc | null;
+      const first = rpc?.params?.[0].objects?.[0];
+      return (
+        rpc?.method === method &&
+        (Array.isArray(first) ? first[0] : first) === favoritesPath
+      );
+    },
+    body: ({ parsedBody }) => body(parsedBody as FavoritesRpc),
+  });
+
+  return [
+    override("Workspace.get", () =>
+      buildBrowserRpcSuccess(
+        mockWorkspaceGetContent(JSON.stringify({ folders })),
+      ),
+    ),
+    override("Workspace.create", (rpc) => {
+      const content = rpc.params?.[0].objects?.[0]?.[3] ?? "{}";
+      folders = (JSON.parse(content) as { folders: string[] }).folders;
+      return buildBrowserRpcSuccess([[]]);
+    }),
+  ];
+}
+
+/**
  * List before `buildWorkspaceOverrides(...)`: its `Workspace.get` entries
  * answer every path and the first match wins.
  */

@@ -268,6 +268,9 @@ test.describe("workspace browse", () => {
     const workspace = new WorkspacePage(page);
     await workspace.goto();
     await workspace.selectFile("HA features");
+    // Selecting opens the details panel, and a tile clicked while it moves the rail is lost.
+    await expect(workspace.hideDetailsButton).toBeVisible();
+    await workspace.panels.settle();
 
     const serviceTab = context.waitForEvent("page");
     await workspace.tile("MSA").click();

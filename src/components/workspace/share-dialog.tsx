@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type RefObject } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryObserverResult } from "@tanstack/react-query";
 import { AlertCircle, Info } from "lucide-react";
 import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -29,7 +29,10 @@ import { useWorkspaceRepository } from "@/contexts/workspace-repository-context"
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
 import { useUserSearch } from "@/hooks/use-user-search";
 import { useAuth } from "@/lib/auth/provider";
-import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import type {
+  ListPermissionsResult,
+  WorkspaceItem,
+} from "@/lib/services/workspace/domain";
 import { formatOwner } from "@/lib/services/workspace/helpers";
 import {
   pathSegments,
@@ -239,6 +242,7 @@ function ShareForm({
     draft: ShareDraft;
   } | null>(null);
   const [saveError, setSaveError] = useState<unknown>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const ownerId = item.ownerId ?? pathSegments(item.path).at(0) ?? "";
@@ -248,7 +252,17 @@ function ShareForm({
   const saved = edit?.saved ?? loaded;
   const draft = edit?.draft ?? loaded;
   const changes = saved && draft ? diffShare(saved, draft) : null;
-  const canSave = changes !== null && hasShareChanges(changes) && !isPending;
+  const canSave =
+    changes !== null && hasShareChanges(changes) && !isPending && !unconfirmed;
+  const awaitingRecheck = unconfirmed && !permissions.error && !permissions.isFetching;
+
+  // A failed save may still have been applied, so the next read becomes the baseline; the draft stays.
+  const adoptRead = (read: QueryObserverResult<ListPermissionsResult>) => {
+    if (read.status !== "success" || !Object.hasOwn(read.data, item.path)) return;
+    const fresh = splitPermissionEntries(read.data[item.path] ?? [], ownerId);
+    setEdit((current) => current && { saved: fresh, draft: current.draft });
+    setUnconfirmed(false);
+  };
 
   const update = (next: (current: ShareDraft) => ShareDraft) => {
     if (!saved || !draft) return;
@@ -288,7 +302,11 @@ function ShareForm({
   const handleSave = () => {
     if (!changes) return;
     setSaveError(null);
-    void save(changes).then(onClose, setSaveError);
+    void save(changes).then(onClose, (error: unknown) => {
+      setSaveError(error);
+      setUnconfirmed(true);
+      void permissions.refetch({ cancelRefetch: false }).then(adoptRead);
+    });
   };
 
   const excluded = new Set(
@@ -301,21 +319,29 @@ function ShareForm({
     <>
       <DialogTitle>Share {item.name}</DialogTitle>
       <div className="-mx-1 grid min-h-0 gap-4 overflow-y-auto px-1 py-2">
-        {permissions.error && (
+        {(permissions.error || awaitingRecheck) && (
           <RetryAlert
             title={
-              draft === undefined
-                ? "Sharing could not be read"
-                : "Sharing could not be refreshed"
+              awaitingRecheck
+                ? "Sharing may have changed"
+                : draft === undefined
+                  ? "Sharing could not be read"
+                  : "Sharing could not be refreshed"
             }
             size={draft === undefined ? "default" : "sm"}
-            message={workspaceErrorMessage(
-              permissions.error,
-              "The Workspace did not answer.",
-            )}
+            message={
+              awaitingRecheck
+                ? "The last save may have been applied. Retry to read the current sharing before saving again."
+                : workspaceErrorMessage(
+                    permissions.error,
+                    "The Workspace did not answer.",
+                  )
+            }
             retrying={permissions.isFetching}
             onRetry={() => {
-              void permissions.refetch();
+              void permissions.refetch().then((read) => {
+                if (unconfirmed) adoptRead(read);
+              });
             }}
           />
         )}

@@ -8,7 +8,7 @@ import {
   workspacePopulatedOverrides,
   type TupleItem,
 } from "../fixtures/overrides";
-import { WorkspacePage } from "../pages";
+import { ServiceFormPage, WorkspacePage } from "../pages";
 import { failOnRuntimeErrors } from "../support/runtime-errors";
 import { recordedTestUserId } from "../scripts/har-constants";
 import { harOverridesFor } from "../scripts/har-overrides";
@@ -242,6 +242,48 @@ test.describe("workspace browse", () => {
         await expect(workspace.notFoundDialog).toBeHidden();
       });
     }
+  });
+
+  test("the MSA tile opens the MSA service with the selected feature group", async ({
+    page,
+    context,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...buildWorkspaceOverrides({
+          pathItems: {
+            [e2eHomePath]: [
+              {
+                name: "HA features",
+                type: "feature_group",
+                parentPath: e2eHomePath,
+                creationTime: "2026-02-01T00:00:00Z",
+              },
+            ],
+          },
+        }),
+        ...journeyOverrides,
+      ],
+    });
+    const workspace = new WorkspacePage(page);
+    await workspace.goto();
+    await workspace.selectFile("HA features");
+
+    const serviceTab = context.waitForEvent("page");
+    await workspace.tile("MSA").click();
+    const opened = await serviceTab;
+
+    await expect(opened).toHaveURL(/\/services\/msa-snp-analysis\?rerun_key=/);
+    await expect(
+      new ServiceFormPage(opened, /msa\s*&\s*snp/i).heading,
+    ).toBeVisible();
+    await expect(opened.getByPlaceholder("Select feature group")).toHaveValue(
+      "HA features",
+    );
+    // The form's own default is Protein; exact, since a FASTA radio's name also holds "DNA".
+    await expect(
+      opened.getByRole("radio", { name: "DNA", exact: true }),
+    ).toBeChecked();
   });
 
   test("toggling FAVORITE on a folder POSTs the updated favorites.json", async ({
